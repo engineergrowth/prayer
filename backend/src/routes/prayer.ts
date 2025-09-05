@@ -1,0 +1,570 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { getPrismaClient } from '../lib/database';
+import { authenticateToken } from '../middleware/auth';
+import { ValidationError, NotFoundError, ConflictError } from '../middleware/errorHandler';
+
+const router = Router();
+
+const createPrayerRequestSchema = z.object({
+  title: z.string().min(1, 'Title is required').max(200, 'Title too long'),
+  details: z.string().max(1000, 'Details too long').optional(),
+  unlockedByMatchId: z.string().uuid('Invalid match ID'),
+});
+
+const paginationSchema = z.object({
+  page: z.string().optional().transform(val => val ? parseInt(val, 10) : 1),
+  limit: z.string().optional().transform(val => val ? parseInt(val, 10) : 20),
+  mine: z.string().optional().transform(val => val === 'true'),
+});
+
+/**
+ * @swagger
+ * /api/prayer/tasks/next:
+ *   get:
+ *     summary: Get next prayer task (pray for someone)
+ *     tags: [Prayer]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Prayer task retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 match:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: string
+ *                     request:
+ *                       type: object
+ *                       properties:
+ *                         id:
+ *                           type: string
+ *                         title:
+ *                           type: string
+ *                         details:
+ *                           type: string
+ *                         user:
+ *                           type: object
+ *                           properties:
+ *                             displayName:
+ *                               type: string
+ *       404:
+ *         description: No prayer tasks available
+ *       401:
+ *         description: Unauthorized
+ */
+router.get('/tasks/next', authenticateToken, async (req, res, next) => {
+  try {
+    const prisma = getPrismaClient();
+    
+    // Find an active prayer request that the user hasn't already been assigned to
+    const availableRequest = await prisma.prayerRequest.findFirst({
+      where: {
+        status: 'ACTIVE',
+        userId: { not: req.user!.id }, // Not the user's own request
+        matches: {
+          none: {
+            intercessorUserId: req.user!.id, // User hasn't already been assigned
+          },
+        },
+      },
+      include: {
+        user: {
+          select: {
+            displayName: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: 'asc', // Oldest first
+      },
+    });
+    
+    if (!availableRequest) {
+      res.status(404).json({ message: 'No prayer tasks available at this time' });
+      return;
+    }
+    
+    // Create a prayer match for this user
+    const match = await prisma.prayerMatch.create({
+      data: {
+        requestId: availableRequest.id,
+        intercessorUserId: req.user!.id,
+        status: 'PENDING',
+      },
+      include: {
+        request: {
+          include: {
+            user: {
+              select: {
+                displayName: true,
+              },
+            },
+          },
+        },
+      },
+    });
+    
+    res.json({
+      match: {
+        id: match.id,
+        request: {
+          id: match.request.id,
+          title: match.request.title,
+          details: match.request.details,
+          user: {
+            displayName: match.request.user.displayName,
+          },
+        },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/prayer/matches/{matchId}/complete:
+ *   post:
+ *     summary: Mark a prayer match as completed
+ *     tags: [Prayer]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: matchId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Match ID
+ *     responses:
+ *       200:
+ *         description: Prayer match completed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                 unlocked:
+ *                   type: boolean
+ *                   description: Whether this completion unlocks the ability to post a request
+ *       404:
+ *         description: Match not found
+ *       401:
+ *         description: Unauthorized
+ */
+router.post('/matches/:matchId/complete', authenticateToken, async (req, res, next) => {
+  try {
+    const { matchId } = req.params;
+    
+    const prisma = getPrismaClient();
+    
+    // Find and update the match
+    const match = await prisma.prayerMatch.findFirst({
+      where: {
+        id: matchId,
+        intercessorUserId: req.user!.id,
+        status: 'PENDING',
+      },
+    });
+    
+    if (!match) {
+      throw new NotFoundError('Prayer match');
+    }
+    
+    // Update match status
+    await prisma.prayerMatch.update({
+      where: { id: matchId },
+      data: {
+        status: 'COMPLETED',
+        completedAt: new Date(),
+      },
+    });
+    
+    res.json({
+      message: 'Prayer completed successfully',
+      unlocked: true, // This completion unlocks the ability to post a request
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/prayer/requests:
+ *   post:
+ *     summary: Create a new prayer request
+ *     tags: [Prayer]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - title
+ *               - unlockedByMatchId
+ *             properties:
+ *               title:
+ *                 type: string
+ *                 minLength: 1
+ *                 maxLength: 200
+ *               details:
+ *                 type: string
+ *                 maxLength: 1000
+ *               unlockedByMatchId:
+ *                 type: string
+ *                 format: uuid
+ *     responses:
+ *       201:
+ *         description: Prayer request created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 request:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: string
+ *                     title:
+ *                       type: string
+ *                     details:
+ *                       type: string
+ *                     status:
+ *                       type: string
+ *                     createdAt:
+ *                       type: string
+ *                       format: date-time
+ *       400:
+ *         description: Validation error
+ *       401:
+ *         description: Unauthorized
+ *       409:
+ *         description: Invalid unlock match or already used
+ */
+router.post('/requests', authenticateToken, async (req, res, next) => {
+  try {
+    const { title, details, unlockedByMatchId } = createPrayerRequestSchema.parse(req.body);
+    
+    const prisma = getPrismaClient();
+    
+    // Verify the unlock match exists and belongs to the user
+    const unlockMatch = await prisma.prayerMatch.findFirst({
+      where: {
+        id: unlockedByMatchId,
+        intercessorUserId: req.user!.id,
+        status: 'COMPLETED',
+        unlocksRequest: null, // Not already used to unlock another request
+      },
+    });
+    
+    if (!unlockMatch) {
+      throw new ConflictError('Invalid or already used unlock match');
+    }
+    
+    // Create the prayer request
+    const request = await prisma.prayerRequest.create({
+      data: {
+        userId: req.user!.id,
+        title,
+        details,
+        unlockedByMatchId,
+      },
+    });
+    
+    res.status(201).json({
+      request: {
+        id: request.id,
+        title: request.title,
+        details: request.details,
+        status: request.status,
+        createdAt: request.createdAt,
+      },
+    });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      next(new ValidationError('Invalid input data', error.errors[0]?.path.join('.')));
+      return;
+    }
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/prayer/requests:
+ *   get:
+ *     summary: Get prayer requests
+ *     tags: [Prayer]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *         description: Page number
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 20
+ *         description: Items per page
+ *       - in: query
+ *         name: mine
+ *         schema:
+ *           type: boolean
+ *           default: false
+ *         description: Show only user's own requests
+ *     responses:
+ *       200:
+ *         description: Prayer requests retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 requests:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                       title:
+ *                         type: string
+ *                       details:
+ *                         type: string
+ *                       status:
+ *                         type: string
+ *                       createdAt:
+ *                         type: string
+ *                         format: date-time
+ *                       user:
+ *                         type: object
+ *                         properties:
+ *                           displayName:
+ *                             type: string
+ *                 pagination:
+ *                   type: object
+ *                   properties:
+ *                     page:
+ *                       type: integer
+ *                     limit:
+ *                       type: integer
+ *                     total:
+ *                       type: integer
+ *                     totalPages:
+ *                       type: integer
+ *       401:
+ *         description: Unauthorized
+ */
+router.get('/requests', authenticateToken, async (req, res, next) => {
+  try {
+    const { page, limit, mine } = paginationSchema.parse(req.query);
+    
+    const prisma = getPrismaClient();
+    
+    const skip = (page - 1) * limit;
+    
+    const where = mine 
+      ? { userId: req.user!.id }
+      : { status: 'ACTIVE' };
+    
+    const [requests, total] = await Promise.all([
+      prisma.prayerRequest.findMany({
+        where,
+        include: {
+          user: {
+            select: {
+              displayName: true,
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limit,
+      }),
+      prisma.prayerRequest.count({ where }),
+    ]);
+    
+    const totalPages = Math.ceil(total / limit);
+    
+    res.json({
+      requests: requests.map(r => ({
+        id: r.id,
+        title: r.title,
+        details: r.details,
+        status: r.status,
+        createdAt: r.createdAt,
+        user: {
+          displayName: r.user.displayName,
+        },
+      })),
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+      },
+    });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      next(new ValidationError('Invalid query parameters', error.errors[0]?.path.join('.')));
+      return;
+    }
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/prayer/matches/mine:
+ *   get:
+ *     summary: Get user's prayer matches (tasks they've been assigned)
+ *     tags: [Prayer]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *         description: Page number
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 20
+ *         description: Items per page
+ *     responses:
+ *       200:
+ *         description: Prayer matches retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 matches:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                       status:
+ *                         type: string
+ *                       createdAt:
+ *                         type: string
+ *                         format: date-time
+ *                       completedAt:
+ *                         type: string
+ *                         format: date-time
+ *                       request:
+ *                         type: object
+ *                         properties:
+ *                           id:
+ *                             type: string
+ *                           title:
+ *                             type: string
+ *                           details:
+ *                             type: string
+ *                           user:
+ *                             type: object
+ *                             properties:
+ *                               displayName:
+ *                                 type: string
+ *                 pagination:
+ *                   type: object
+ *                   properties:
+ *                     page:
+ *                       type: integer
+ *                     limit:
+ *                       type: integer
+ *                     total:
+ *                       type: integer
+ *                     totalPages:
+ *                       type: integer
+ *       401:
+ *         description: Unauthorized
+ */
+router.get('/matches/mine', authenticateToken, async (req, res, next) => {
+  try {
+    const { page, limit } = paginationSchema.parse(req.query);
+    
+    const prisma = getPrismaClient();
+    
+    const skip = (page - 1) * limit;
+    
+    const [matches, total] = await Promise.all([
+      prisma.prayerMatch.findMany({
+        where: { intercessorUserId: req.user!.id },
+        include: {
+          request: {
+            include: {
+              user: {
+                select: {
+                  displayName: true,
+                },
+              },
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limit,
+      }),
+      prisma.prayerMatch.count({
+        where: { intercessorUserId: req.user!.id },
+      }),
+    ]);
+    
+    const totalPages = Math.ceil(total / limit);
+    
+    res.json({
+      matches: matches.map(m => ({
+        id: m.id,
+        status: m.status,
+        createdAt: m.createdAt,
+        completedAt: m.completedAt,
+        request: {
+          id: m.request.id,
+          title: m.request.title,
+          details: m.request.details,
+          user: {
+            displayName: m.request.user.displayName,
+          },
+        },
+      })),
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+      },
+    });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      next(new ValidationError('Invalid query parameters', error.errors[0]?.path.join('.')));
+      return;
+    }
+    next(error);
+  }
+});
+
+export { router as prayerRoutes };

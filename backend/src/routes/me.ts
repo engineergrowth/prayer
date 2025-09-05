@@ -1,0 +1,161 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { getPrismaClient } from '../lib/database';
+import { authenticateToken } from '../middleware/auth';
+import { NotFoundError, ValidationError } from '../middleware/errorHandler';
+
+const router = Router();
+
+const updateProfileSchema = z.object({
+  denominations: z.array(z.string()).optional(),
+  bibleTranslation: z.string().optional(),
+  includeApocrypha: z.boolean().optional(),
+});
+
+/**
+ * @swagger
+ * /api/me:
+ *   get:
+ *     summary: Get current user profile
+ *     tags: [User]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: User profile retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 user:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: string
+ *                     email:
+ *                       type: string
+ *                     displayName:
+ *                       type: string
+ *                     role:
+ *                       type: string
+ *                     createdAt:
+ *                       type: string
+ *                       format: date-time
+ *                 profile:
+ *                   type: object
+ *                   properties:
+ *                     denominations:
+ *                       type: array
+ *                       items:
+ *                         type: string
+ *                     bibleTranslation:
+ *                       type: string
+ *                     includeApocrypha:
+ *                       type: boolean
+ *       401:
+ *         description: Unauthorized
+ */
+router.get('/', authenticateToken, async (req, res, next) => {
+  try {
+    const prisma = getPrismaClient();
+    
+    const user = await prisma.user.findUnique({
+      where: { id: req.user!.id },
+      include: {
+        profile: true,
+      },
+    });
+    
+    if (!user) {
+      throw new NotFoundError('User');
+    }
+    
+    res.json({
+      user: {
+        id: user.id,
+        email: user.email,
+        displayName: user.displayName,
+        role: user.role,
+        createdAt: user.createdAt,
+      },
+      profile: user.profile,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/me/preferences:
+ *   patch:
+ *     summary: Update user preferences
+ *     tags: [User]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               denominations:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *               bibleTranslation:
+ *                 type: string
+ *               includeApocrypha:
+ *                 type: boolean
+ *     responses:
+ *       200:
+ *         description: Preferences updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 profile:
+ *                   type: object
+ *                   properties:
+ *                     denominations:
+ *                       type: array
+ *                       items:
+ *                         type: string
+ *                     bibleTranslation:
+ *                       type: string
+ *                     includeApocrypha:
+ *                       type: boolean
+ *       400:
+ *         description: Validation error
+ *       401:
+ *         description: Unauthorized
+ */
+router.patch('/preferences', authenticateToken, async (req, res, next) => {
+  try {
+    const data = updateProfileSchema.parse(req.body);
+    
+    const prisma = getPrismaClient();
+    
+    const profile = await prisma.userProfile.upsert({
+      where: { userId: req.user!.id },
+      update: data,
+      create: {
+        userId: req.user!.id,
+        ...data,
+      },
+    });
+    
+    res.json({ profile });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      next(new ValidationError('Invalid input data', error.errors[0]?.path.join('.')));
+      return;
+    }
+    next(error);
+  }
+});
+
+export { router as meRoutes };

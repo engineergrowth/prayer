@@ -1,0 +1,49 @@
+import 'package:get_it/get_it.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../network/api_client.dart';
+import '../network/auth_interceptor.dart';
+import '../storage/secure_storage_service.dart';
+import '../storage/preferences_service.dart';
+
+final getIt = GetIt.instance;
+
+Future<void> setupDependencies() async {
+  // External dependencies
+  final sharedPreferences = await SharedPreferences.getInstance();
+  getIt.registerSingleton<SharedPreferences>(sharedPreferences);
+  
+  getIt.registerSingleton<FlutterSecureStorage>(
+    const FlutterSecureStorage(
+      aOptions: AndroidOptions(
+        encryptedSharedPreferences: true,
+      ),
+      iOptions: IOSOptions(
+        accessibility: KeychainAccessibility.first_unlock_this_device,
+      ),
+    ),
+  );
+  
+  // Services
+  getIt.registerLazySingleton<SecureStorageService>(
+    () => SecureStorageService(getIt<FlutterSecureStorage>()),
+  );
+  
+  getIt.registerLazySingleton<PreferencesService>(
+    () => PreferencesService(getIt<SharedPreferences>()),
+  );
+  
+  // Network
+  final dio = Dio();
+  dio.options.baseUrl = 'http://localhost:3000/api';
+  dio.options.connectTimeout = const Duration(seconds: 30);
+  dio.options.receiveTimeout = const Duration(seconds: 30);
+  
+  // Add auth interceptor
+  dio.interceptors.add(AuthInterceptor(getIt<SecureStorageService>()));
+  
+  getIt.registerSingleton<Dio>(dio);
+  getIt.registerLazySingleton<ApiClient>(() => ApiClient(getIt<Dio>()));
+}

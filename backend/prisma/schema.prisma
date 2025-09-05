@@ -1,0 +1,186 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// --- Enums ---
+
+enum Role {
+  USER
+  CHURCH_ADMIN
+  ADMIN
+}
+
+enum SermonMode {
+  IN_PERSON
+  LIVESTREAM
+  HYBRID
+}
+
+enum PrayerRequestStatus {
+  ACTIVE    // Actively seeking prayer, available in the queue
+  IN_PRAYER // Matched and being prayed for
+  CLOSED    // User closed it manually
+}
+
+enum PrayerMatchStatus {
+  PENDING   // Assigned to an intercessor, awaiting completion
+  COMPLETED // The intercessor has marked it as "prayed for"
+  EXPIRED   // The intercessor didn't act in time
+}
+
+// --- Models ---
+
+model User {
+  id              String          @id @default(uuid())
+  email           String          @unique
+  passwordHash    String
+  displayName     String
+  role            Role            @default(USER)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  reflections     Reflection[]
+  prayerRequests  PrayerRequest[]
+  deviceTokens    DeviceToken[]
+  profile         UserProfile?
+  matchesAsIntercessor PrayerMatch[]   @relation("IntercessorRef")
+  manages         Church[]
+}
+
+model UserProfile {
+  id                 String   @id @default(uuid())
+  userId             String   @unique
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  denominations      String[] @default([])
+  bibleTranslation   String   @default("KJV")
+  includeApocrypha   Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model DeviceToken {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String
+  platform  String   // "ios" | "android"
+  createdAt DateTime @default(now())
+  @@index([userId])
+}
+
+model Reflection {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mood      String?
+  text      String
+  createdAt DateTime  @default(now())
+  response  ReflectionResponse? // The AI-generated response
+  @@index([userId, createdAt])
+}
+
+model ReflectionResponse {
+  id            String     @id @default(uuid())
+  reflectionId  String     @unique
+  reflection    Reflection @relation(fields: [reflectionId], references: [id], onDelete: Cascade)
+  scriptureRef  String     // e.g., "John 3:16" - Used for tracking
+  scriptureText String
+  responseText  String     // The encouraging text
+  createdAt     DateTime   @default(now())
+}
+
+model PrayerRequest {
+  id              String            @id @default(uuid())
+  userId          String
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title           String
+  details         String?
+  status          PrayerRequestStatus @default(ACTIVE)
+  isAnswered      Boolean           @default(false)
+  createdAt       DateTime          @default(now())
+  
+  // Enforces the "pray-first" rule
+  unlockedByMatchId String?           @unique
+  unlockedByMatch   PrayerMatch?      @relation("RequestUnlockedBy", fields: [unlockedByMatchId], references: [id])
+
+  // Matches created when others pray for THIS request
+  matches         PrayerMatch[]     @relation("RequestBeingPrayedFor")
+  @@index([userId, createdAt])
+}
+
+model PrayerMatch {
+  id                String          @id @default(uuid())
+  requestId         String
+  request           PrayerRequest   @relation("RequestBeingPrayedFor", fields: [requestId], references: [id], onDelete: Cascade)
+  intercessorUserId String
+  intercessor       User            @relation("IntercessorRef", fields: [intercessorUserId], references: [id], onDelete: Cascade)
+  status            PrayerMatchStatus @default(PENDING)
+  createdAt         DateTime        @default(now())
+  completedAt       DateTime?
+
+  // Back-relation for the unlock mechanism
+  unlocksRequest    PrayerRequest?  @relation("RequestUnlockedBy")
+  @@index([requestId])
+  @@index([intercessorUserId])
+}
+
+model Church {
+  id            String    @id @default(uuid())
+  name          String
+  city          String?
+  state         String?
+  country       String?
+  website       String?
+  denomination  String?
+  imageUrl      String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sermons       Sermon[]
+
+  managedById   String?
+  managedBy     User?     @relation(fields: [managedById], references: [id])
+}
+
+model Sermon {
+  id            String     @id @default(uuid())
+  churchId      String
+  church        Church     @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  title         String?
+  description   String?
+  imageUrl      String?
+  startsAt      DateTime
+  endsAt        DateTime?
+  mode          SermonMode @default(IN_PERSON)
+  livestreamUrl String?
+  locationText  String?
+  videoUrl      String?
+  audioUrl      String?
+  canceled      Boolean    @default(false)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  @@index([churchId, startsAt])
+  @@index([startsAt])
+}
+
+model VerseOfDay {
+  id        String   @id @default(uuid())
+  reference String
+  text      String
+  date      DateTime @unique @db.Date
+  createdAt DateTime @default(now())
+}
+
+model BiblePassageCache {
+  id        String   @id @default(uuid())
+  reference String   @unique
+  text      String
+  createdAt DateTime @default(now())
+}
