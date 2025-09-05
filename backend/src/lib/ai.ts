@@ -1,3 +1,4 @@
+import { GoogleGenerativeAI } from '@google/generative-ai';
 import { getPrismaClient } from './database';
 
 export interface AIResponse {
@@ -31,11 +32,19 @@ export async function generateReflectionResponse(
   
   const excludedVerses = recentVerses.map(r => r.scriptureRef);
   
-  // For now, we'll use a simple mock AI response
-  // In production, integrate with OpenAI, Anthropic, or another AI service
-  const mockResponse = await generateMockAIResponse(reflectionText, mood, excludedVerses);
-  
-  return mockResponse;
+  // Use Gemini AI if API key is available, otherwise fall back to mock
+  const geminiApiKey = process.env.GEMINI_API_KEY;
+  if (geminiApiKey) {
+    try {
+      return await generateReflectionResponseWithGemini(reflectionText, mood, excludedVerses);
+    } catch (error) {
+      console.error('Gemini AI error, falling back to mock:', error);
+      return await generateMockAIResponse(reflectionText, mood, excludedVerses);
+    }
+  } else {
+    console.log('No Gemini API key found, using mock responses');
+    return await generateMockAIResponse(reflectionText, mood, excludedVerses);
+  }
 }
 
 async function generateMockAIResponse(
@@ -124,16 +133,14 @@ async function generateMockAIResponse(
   };
 }
 
-// Production AI integration would look like this:
-/*
-export async function generateReflectionResponseWithOpenAI(
+// Gemini AI integration
+export async function generateReflectionResponseWithGemini(
   reflectionText: string,
   mood: string | null,
   excludedVerses: string[]
 ): Promise<AIResponse> {
-  const openai = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-  });
+  const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
+  const model = genAI.getGenerativeModel({ model: "gemini-pro" });
 
   const prompt = `
     Generate a personalized, encouraging response for a faith-based reflection.
@@ -146,6 +153,8 @@ export async function generateReflectionResponseWithOpenAI(
     - Write an encouraging, personalized response
     - Keep it warm and supportive
     - Reference the Bible verse naturally
+    - Make it feel personal and authentic
+    - Keep the response under 200 words
     
     Return as JSON:
     {
@@ -155,13 +164,32 @@ export async function generateReflectionResponseWithOpenAI(
     }
   `;
 
-  const completion = await openai.chat.completions.create({
-    model: "gpt-3.5-turbo",
-    messages: [{ role: "user", content: prompt }],
-    temperature: 0.7,
-  });
-
-  const response = JSON.parse(completion.choices[0].message.content || '{}');
-  return response;
+  const result = await model.generateContent(prompt);
+  const response = await result.response;
+  const text = response.text();
+  
+  try {
+    // Try to parse the JSON response
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      const parsed = JSON.parse(jsonMatch[0]);
+      return {
+        scriptureRef: parsed.scriptureRef || 'John 3:16',
+        scriptureText: parsed.scriptureText || 'For God so loved the world...',
+        responseText: parsed.responseText || 'Thank you for sharing your heart.',
+      };
+    } else {
+      throw new Error('No JSON found in response');
+    }
+  } catch (error) {
+    console.error('Failed to parse Gemini response:', error);
+    console.error('Raw response:', text);
+    
+    // Fallback response if parsing fails
+    return {
+      scriptureRef: 'John 3:16',
+      scriptureText: 'For God so loved the world that he gave his one and only Son, that whoever believes in him shall not perish but have eternal life.',
+      responseText: 'Thank you for sharing your heart. God is with you in this moment and cares deeply about your journey.',
+    };
+  }
 }
-*/
