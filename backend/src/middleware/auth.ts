@@ -2,6 +2,18 @@ import { Request, Response, NextFunction } from 'express';
 import { verifyAccessToken, Role } from '../lib/auth';
 import { getPrismaClient } from '../lib/database';
 
+declare global {
+  namespace Express {
+    interface Request {
+      user?: {
+        id: string;
+        email: string;
+        role: Role;
+      };
+    }
+  }
+}
+
 export interface AuthenticatedRequest extends Request {
   user?: {
     id: string;

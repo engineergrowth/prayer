@@ -383,7 +383,7 @@ router.get('/requests', authenticateToken, async (req, res, next) => {
     
     const where = mine 
       ? { userId: req.user!.id }
-      : { status: 'ACTIVE' };
+      : { status: 'ACTIVE' as const };
     
     const [requests, total] = await Promise.all([
       prisma.prayerRequest.findMany({

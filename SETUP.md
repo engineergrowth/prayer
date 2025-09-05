@@ -54,7 +54,7 @@ BIBLE_API_BASE=https://api.scripture.api.bible
 BIBLE_API_KEY=your_bible_api_key_here
 
 # AI Service (optional - uses mock responses if not provided)
-OPENAI_API_KEY=your_openai_api_key_here
+GEMINI_API_KEY=your_gemini_api_key_here
 
 # App Configuration
 NODE_ENV=development

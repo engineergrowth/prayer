@@ -52,7 +52,7 @@ export function generateAccessToken(payload: Omit<JWTPayload, 'type'>): string {
   return jwt.sign(
     { ...payload, type: 'access' },
     secret,
-    { expiresIn: process.env.ACCESS_TOKEN_TTL || '15m' }
+    { expiresIn: process.env.ACCESS_TOKEN_TTL || '15m' } as jwt.SignOptions
   );
 }
 
@@ -65,7 +65,7 @@ export function generateRefreshToken(payload: Omit<JWTPayload, 'type'>): string 
   return jwt.sign(
     { ...payload, type: 'refresh' },
     secret,
-    { expiresIn: process.env.REFRESH_TOKEN_TTL || '7d' }
+    { expiresIn: process.env.REFRESH_TOKEN_TTL || '7d' } as jwt.SignOptions
   );
 }
 

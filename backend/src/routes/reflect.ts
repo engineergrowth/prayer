@@ -92,7 +92,7 @@ router.post('/entries', authenticateToken, async (req, res, next) => {
     });
     
     // Generate AI response
-    const aiResponse = await generateReflectionResponse(text, mood, req.user!.id);
+    const aiResponse = await generateReflectionResponse(text, mood || null, req.user!.id);
     
     // Create response record
     const response = await prisma.reflectionResponse.create({
