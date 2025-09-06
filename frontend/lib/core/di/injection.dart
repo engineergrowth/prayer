@@ -37,7 +37,7 @@ Future<void> setupDependencies() async {
   
   // Network
   final dio = Dio();
-  dio.options.baseUrl = 'http://localhost:3000/api';
+  dio.options.baseUrl = 'http://localhost:5000/api';
   dio.options.connectTimeout = const Duration(seconds: 30);
   dio.options.receiveTimeout = const Duration(seconds: 30);
   

@@ -44,9 +44,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
         _displayNameController.text.trim(),
       );
       
-      if (mounted) {
-        context.go('/main');
-      }
+      // Don't navigate manually - let the router handle it based on auth state
+      // The router will automatically redirect to /main when auth state updates
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

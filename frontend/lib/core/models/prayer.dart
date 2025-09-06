@@ -59,6 +59,4 @@ class CreatePrayerRequest with _$CreatePrayerRequest {
   }) = _CreatePrayerRequest;
   
   factory CreatePrayerRequest.fromJson(Map<String, dynamic> json) => _$CreatePrayerRequestFromJson(json);
-  
-  Map<String, dynamic> toJson() => _$CreatePrayerRequestToJson(this);
 }

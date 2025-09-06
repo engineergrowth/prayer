@@ -7,14 +7,14 @@ class ApiClient {
   
   // Auth endpoints
   Future<Response> login(String email, String password) async {
-    return _dio.post('/auth/login', data: {
+    return _dio.post('http://localhost:5000/api/auth/login', data: {
       'email': email,
       'password': password,
     });
   }
   
   Future<Response> register(String email, String password, String displayName) async {
-    return _dio.post('/auth/register', data: {
+    return _dio.post('http://localhost:5000/api/auth/register', data: {
       'email': email,
       'password': password,
       'displayName': displayName,

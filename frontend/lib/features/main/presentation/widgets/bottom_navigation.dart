@@ -18,7 +18,7 @@ class BottomNavigation extends StatelessWidget {
       type: BottomNavigationBarType.fixed,
       items: const [
         BottomNavigationBarItem(
-          icon: Icon(Icons.reflect),
+          icon: Icon(Icons.auto_awesome),
           label: 'Reflect',
         ),
         BottomNavigationBarItem(

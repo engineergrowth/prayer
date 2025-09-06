@@ -219,6 +219,7 @@ router.post('/login', async (req, res, next) => {
         email: user.email,
         displayName: user.displayName,
         role: user.role,
+        createdAt: user.createdAt,
       },
       accessToken,
       refreshToken,

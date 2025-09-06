@@ -23,7 +23,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     OnboardingStep(
       title: 'Daily Reflections',
       description: 'Share your daily thoughts and receive personalized encouragement with relevant Bible verses.',
-      icon: Icons.reflect,
+      icon: Icons.auto_awesome,
       color: Colors.blue,
     ),
     OnboardingStep(

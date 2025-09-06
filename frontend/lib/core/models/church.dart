@@ -44,7 +44,7 @@ class Sermon with _$Sermon {
   factory Sermon.fromJson(Map<String, dynamic> json) => _$SermonFromJson(json);
 }
 
-@freezed
+@Freezed(genericArgumentFactories: true)
 class PaginatedResponse<T> with _$PaginatedResponse<T> {
   const factory PaginatedResponse({
     required List<T> data,

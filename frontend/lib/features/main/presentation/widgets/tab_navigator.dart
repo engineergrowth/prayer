@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../reflect/presentation/pages/reflect_page.dart';
-import '../../prayer/presentation/pages/prayer_page.dart';
-import '../../church/presentation/pages/church_page.dart';
-import '../../bible/presentation/pages/bible_page.dart';
+import '../../../reflect/presentation/pages/reflect_page.dart';
+import '../../../prayer/presentation/pages/prayer_page.dart';
+import '../../../church/presentation/pages/church_page.dart';
+import '../../../bible/presentation/pages/bible_page.dart';
 
 class TabNavigator extends StatelessWidget {
   final int currentIndex;
@@ -19,7 +19,7 @@ class TabNavigator extends StatelessWidget {
   Widget build(BuildContext context) {
     return IndexedStack(
       index: currentIndex,
-      children: const [
+      children: [
         ReflectPage(),
         PrayerPage(),
         ChurchPage(),

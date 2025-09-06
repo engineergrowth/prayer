@@ -35,6 +35,4 @@ class CreateReflectionRequest with _$CreateReflectionRequest {
   }) = _CreateReflectionRequest;
   
   factory CreateReflectionRequest.fromJson(Map<String, dynamic> json) => _$CreateReflectionRequestFromJson(json);
-  
-  Map<String, dynamic> toJson() => _$CreateReflectionRequestToJson(this);
 }

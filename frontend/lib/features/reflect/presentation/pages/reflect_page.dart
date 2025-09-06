@@ -73,7 +73,7 @@ class _ReflectPageState extends ConsumerState<ReflectPage> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
-              Icons.reflect,
+              Icons.auto_awesome,
               size: 80,
               color: Theme.of(context).colorScheme.primary.withOpacity(0.5),
             ),

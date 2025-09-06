@@ -15,30 +15,51 @@ final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/splash',
     redirect: (context, state) {
-      final isLoggedIn = authState.when(
-        data: (user) => user != null,
-        loading: () => false,
-        error: (_, __) => false,
+      return authState.when(
+        data: (user) {
+          final isLoggedIn = user != null;
+          final isOnboardingComplete = true; // TODO: Check from storage
+          
+          print('Router redirect - isLoggedIn: $isLoggedIn, user: ${user?.email}, path: ${state.uri.path}');
+          
+          // If not logged in and not on auth pages, redirect to login
+          if (!isLoggedIn && !state.uri.path.startsWith('/auth') && state.uri.path != '/splash') {
+            print('Redirecting to login - not logged in');
+            return '/auth/login';
+          }
+          
+          // If logged in but onboarding not complete, redirect to onboarding
+          if (isLoggedIn && !isOnboardingComplete && state.uri.path != '/onboarding') {
+            print('Redirecting to onboarding');
+            return '/onboarding';
+          }
+          
+          // If logged in and on auth pages, redirect to main
+          if (isLoggedIn && state.uri.path.startsWith('/auth')) {
+            print('Redirecting to main - logged in on auth page');
+            return '/main';
+          }
+          
+          print('No redirect needed');
+          return null;
+        },
+        loading: () {
+          print('Router redirect - loading state');
+          // While loading, stay on current page or go to splash
+          if (state.uri.path == '/splash') {
+            return null;
+          }
+          return '/splash';
+        },
+        error: (_, __) {
+          print('Router redirect - error state');
+          // On error, redirect to login
+          if (state.uri.path.startsWith('/auth')) {
+            return null;
+          }
+          return '/auth/login';
+        },
       );
-      
-      final isOnboardingComplete = true; // TODO: Check from storage
-      
-      // If not logged in and not on auth pages, redirect to login
-      if (!isLoggedIn && !state.location.startsWith('/auth')) {
-        return '/auth/login';
-      }
-      
-      // If logged in but onboarding not complete, redirect to onboarding
-      if (isLoggedIn && !isOnboardingComplete && state.location != '/onboarding') {
-        return '/onboarding';
-      }
-      
-      // If logged in and on auth pages, redirect to main
-      if (isLoggedIn && state.location.startsWith('/auth')) {
-        return '/main';
-      }
-      
-      return null;
     },
     routes: [
       // Splash screen

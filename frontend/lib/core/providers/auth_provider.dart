@@ -25,14 +25,20 @@ class AuthNotifier extends StateNotifier<AsyncValue<User?>> {
     try {
       final hasTokens = await _secureStorage.hasTokens();
       if (hasTokens) {
-        final response = await _apiClient.getMe();
-        final user = User.fromJson(response.data['user']);
-        state = AsyncValue.data(user);
+        try {
+          final response = await _apiClient.getMe();
+          final user = User.fromJson(response.data['user']);
+          state = AsyncValue.data(user);
+        } catch (e) {
+          // If getMe fails, clear tokens and set user to null
+          await _secureStorage.clearTokens();
+          state = const AsyncValue.data(null);
+        }
       } else {
         state = const AsyncValue.data(null);
       }
     } catch (e) {
-      state = AsyncValue.error(e, StackTrace.current);
+      state = const AsyncValue.data(null);
     }
   }
   
@@ -42,13 +48,22 @@ class AuthNotifier extends StateNotifier<AsyncValue<User?>> {
       final response = await _apiClient.login(email, password);
       final authResponse = AuthResponse.fromJson(response.data);
       
+      print('Login successful, saving tokens...');
       await _secureStorage.saveTokens(
         authResponse.accessToken,
         authResponse.refreshToken,
       );
       
+      print('Tokens saved, updating state...');
+      // Ensure state is updated before returning
       state = AsyncValue.data(authResponse.user);
+      
+      print('Auth state updated: ${authResponse.user.email}');
+      
+      // Small delay to ensure state propagation
+      await Future.delayed(const Duration(milliseconds: 100));
     } catch (e) {
+      print('Login error: $e');
       state = AsyncValue.error(e, StackTrace.current);
       rethrow;
     }
@@ -60,13 +75,22 @@ class AuthNotifier extends StateNotifier<AsyncValue<User?>> {
       final response = await _apiClient.register(email, password, displayName);
       final authResponse = AuthResponse.fromJson(response.data);
       
+      print('Register successful, saving tokens...');
       await _secureStorage.saveTokens(
         authResponse.accessToken,
         authResponse.refreshToken,
       );
       
+      print('Tokens saved, updating state...');
+      // Ensure state is updated before returning
       state = AsyncValue.data(authResponse.user);
+      
+      print('Auth state updated: ${authResponse.user.email}');
+      
+      // Small delay to ensure state propagation
+      await Future.delayed(const Duration(milliseconds: 100));
     } catch (e) {
+      print('Register error: $e');
       state = AsyncValue.error(e, StackTrace.current);
       rethrow;
     }
