@@ -325,6 +325,52 @@ async function main() {
     },
   });
 
+  // Create additional prayer requests for testing
+  const prayerRequest3 = await prisma.prayerRequest.create({
+    data: {
+      userId: user3.id,
+      title: 'Peace during difficult times',
+      details: 'Going through a challenging season and need prayers for peace and strength.',
+      status: 'ACTIVE',
+    },
+  });
+
+  const prayerRequest4 = await prisma.prayerRequest.create({
+    data: {
+      userId: user1.id,
+      title: 'Family reconciliation',
+      details: 'Praying for healing in family relationships and restoration of broken bonds.',
+      status: 'ACTIVE',
+    },
+  });
+
+  const prayerRequest5 = await prisma.prayerRequest.create({
+    data: {
+      userId: user2.id,
+      title: 'Financial wisdom',
+      details: 'Seeking guidance on important financial decisions and stewardship.',
+      status: 'ACTIVE',
+    },
+  });
+
+  const prayerRequest6 = await prisma.prayerRequest.create({
+    data: {
+      userId: user3.id,
+      title: 'Health recovery',
+      details: 'Praying for complete healing and strength during recovery.',
+      status: 'ACTIVE',
+    },
+  });
+
+  const prayerRequest7 = await prisma.prayerRequest.create({
+    data: {
+      userId: user1.id,
+      title: 'Career guidance',
+      details: 'Seeking wisdom for career decisions and new opportunities.',
+      status: 'ACTIVE',
+    },
+  });
+
   // Create some completed prayer matches to unlock posting for users
   const match1 = await prisma.prayerMatch.create({
     data: {

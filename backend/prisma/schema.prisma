@@ -36,6 +36,24 @@ enum PrayerMatchStatus {
   EXPIRED   // The intercessor didn't act in time
 }
 
+enum ReportReason {
+  INAPPROPRIATE_CONTENT
+  SPAM_OR_ADVERTISING
+  OFFENSIVE_LANGUAGE
+  PERSONAL_ATTACKS
+  MEDICAL_ADVICE_REQUEST
+  FINANCIAL_SOLICITATION
+  POLITICAL_CONTENT
+  OTHER
+}
+
+enum ReportStatus {
+  PENDING
+  REVIEWED
+  RESOLVED
+  DISMISSED
+}
+
 // --- Models ---
 
 model User {
@@ -53,6 +71,7 @@ model User {
   profile         UserProfile?
   matchesAsIntercessor PrayerMatch[]   @relation("IntercessorRef")
   manages         Church[]
+  reports         PrayerReport[]
 }
 
 model UserProfile {
@@ -113,6 +132,7 @@ model PrayerRequest {
 
   // Matches created when others pray for THIS request
   matches         PrayerMatch[]     @relation("RequestBeingPrayedFor")
+  reports         PrayerReport[]
   @@index([userId, createdAt])
 }
 
@@ -133,6 +153,26 @@ model PrayerMatch {
   unlocksRequest    PrayerRequest?  @relation("RequestUnlockedBy")
   @@index([requestId])
   @@index([intercessorUserId])
+}
+
+model PrayerReport {
+  id            String        @id @default(uuid())
+  requestId     String
+  request       PrayerRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  reporterId    String
+  reporter      User          @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  reason        ReportReason
+  description   String?       // Optional additional details
+  status        ReportStatus  @default(PENDING)
+  createdAt     DateTime      @default(now())
+  reviewedAt    DateTime?
+  reviewedBy    String?       // Admin who reviewed it
+  resolution    String?       // Admin's resolution notes
+  
+  @@index([requestId])
+  @@index([reporterId])
+  @@index([status])
+  @@index([createdAt])
 }
 
 model Church {

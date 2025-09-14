@@ -424,7 +424,10 @@ router.get('/requests', authenticateToken, async (req, res, next) => {
     
     const where = mine 
       ? { userId: req.user!.id }
-      : { status: 'ACTIVE' as const };
+      : { 
+          status: 'ACTIVE' as const,
+          userId: { not: req.user!.id }, // Exclude user's own requests
+        };
     
     const [requests, total] = await Promise.all([
       prisma.prayerRequest.findMany({
@@ -451,6 +454,7 @@ router.get('/requests', authenticateToken, async (req, res, next) => {
         title: r.title,
         details: r.details,
         status: r.status,
+        isAnswered: r.isAnswered,
         createdAt: r.createdAt,
         user: {
           displayName: r.user.displayName,
@@ -602,6 +606,117 @@ router.get('/matches/mine', authenticateToken, async (req, res, next) => {
   } catch (error) {
     if (error instanceof z.ZodError) {
       next(new ValidationError('Invalid query parameters', error.errors[0]?.path.join('.')));
+      return;
+    }
+    next(error);
+  }
+});
+
+const reportPrayerRequestSchema = z.object({
+  requestId: z.string().uuid('Invalid request ID'),
+  reason: z.enum([
+    'INAPPROPRIATE_CONTENT',
+    'SPAM_OR_ADVERTISING', 
+    'OFFENSIVE_LANGUAGE',
+    'PERSONAL_ATTACKS',
+    'MEDICAL_ADVICE_REQUEST',
+    'FINANCIAL_SOLICITATION',
+    'POLITICAL_CONTENT',
+    'OTHER'
+  ]),
+  description: z.string().max(500, 'Description too long').optional(),
+});
+
+/**
+ * @swagger
+ * /api/prayer/report:
+ *   post:
+ *     summary: Report a prayer request
+ *     tags: [Prayer]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - requestId
+ *               - reason
+ *             properties:
+ *               requestId:
+ *                 type: string
+ *                 format: uuid
+ *               reason:
+ *                 type: string
+ *                 enum: [INAPPROPRIATE_CONTENT, SPAM_OR_ADVERTISING, OFFENSIVE_LANGUAGE, PERSONAL_ATTACKS, MEDICAL_ADVICE_REQUEST, FINANCIAL_SOLICITATION, POLITICAL_CONTENT, OTHER]
+ *               description:
+ *                 type: string
+ *                 maxLength: 500
+ *     responses:
+ *       201:
+ *         description: Report submitted successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                 reportId:
+ *                   type: string
+ *       400:
+ *         description: Validation error
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Prayer request not found
+ */
+router.post('/report', authenticateToken, async (req, res, next) => {
+  try {
+    const { requestId, reason, description } = reportPrayerRequestSchema.parse(req.body);
+    
+    const prisma = getPrismaClient();
+    
+    // Verify the prayer request exists
+    const prayerRequest = await prisma.prayerRequest.findUnique({
+      where: { id: requestId },
+    });
+    
+    if (!prayerRequest) {
+      throw new NotFoundError('Prayer request not found');
+    }
+    
+    // Check if user has already reported this request
+    const existingReport = await prisma.prayerReport.findFirst({
+      where: {
+        requestId,
+        reporterId: req.user!.id,
+      },
+    });
+    
+    if (existingReport) {
+      throw new ConflictError('You have already reported this prayer request');
+    }
+    
+    // Create the report
+    const report = await prisma.prayerReport.create({
+      data: {
+        requestId,
+        reporterId: req.user!.id,
+        reason,
+        description,
+      },
+    });
+    
+    res.status(201).json({
+      message: 'Report submitted successfully',
+      reportId: report.id,
+    });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      next(new ValidationError('Invalid request data', error.errors[0]?.path.join('.')));
       return;
     }
     next(error);

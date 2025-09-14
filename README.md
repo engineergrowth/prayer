@@ -19,10 +19,15 @@ This is a monorepo containing:
 ### Prayer Tab
 - "Give-to-receive" prayer request system
 - Users must pray for others before posting their own requests
+- **Queue-based assignment**: System assigns oldest available prayer request from the queue
+- **Skip functionality**: Users can skip up to 2 prayer requests per session
+- **Report system**: Users can report inappropriate requests with predefined reasons
+- **Randomized selection**: After skipping, system randomly selects next available request
 - **New**: "Do you need prayer today?" dialog after completing prayer tasks
 - **New**: Dedicated prayer request form dialog
 - **New**: Real-time updates in "My Requests" tab
 - **New**: Rate limiting (2 prayer requests per day per user)
+- **New**: User-friendly empty states for better UX
 - Optional encouraging messages after prayer completion
 - Smart flow redirection to prayer box after completion
 - Active community participation through prayer swaps
@@ -139,8 +144,9 @@ flutter analyze  # Run static analysis
 - `GET /api/prayer/tasks/next` - Get next prayer task
 - `POST /api/prayer/matches/:id/complete` - Complete prayer task with optional message
 - `POST /api/prayer/requests` - Create prayer request (rate limited to 2/day)
-- `GET /api/prayer/requests` - Get prayer requests
+- `GET /api/prayer/requests` - Get prayer requests (with mine=true/false filter)
 - `GET /api/prayer/matches/mine` - Get my prayer tasks
+- `POST /api/prayer/report` - Report inappropriate prayer request
 
 ### Reflections
 - `POST /api/reflect` - Create reflection
@@ -191,7 +197,12 @@ flutter analyze  # Run static analysis
 2. **Prayer Request Dialog**: Created dedicated form for submitting prayer requests
 3. **Tab Refresh**: "My Requests" tab now fetches fresh data when switched to
 4. **Rate Limiting**: Added 2 prayer requests per day limit per user
-5. **UI Improvements**: Better messaging, removed FAB, improved tab visibility
+5. **Skip Feature**: Users can skip up to 2 prayer requests per session with "Skip (x remaining)" button
+6. **Report System**: Users can report inappropriate requests with predefined reasons (inappropriate content, spam, etc.)
+7. **Randomized Selection**: After skipping, system randomly selects next available request to prevent getting stuck with bad requests
+8. **Auto-skip on Report**: Reporting a request automatically skips it without counting against user's skip limit
+9. **UI Improvements**: Better messaging, removed FAB, improved tab visibility, user-friendly empty states
+10. **Real API Integration**: Frontend now uses real database data instead of mock data
 
 ### Prayer Flow Sequence
 1. User prays for someone else

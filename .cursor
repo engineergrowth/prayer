@@ -28,7 +28,11 @@ prayer/
 
 ### 2. Prayer Swap System (Core Innovation)
 - **"Give-to-receive" mechanism**: Users must pray for others before posting
-- **Prayer task assignment** with automatic matching
+- **Queue-based assignment**: System assigns oldest available prayer request from the queue
+- **No complex matching**: Simple FIFO (first-in, first-out) queue system
+- **Skip functionality**: Users can skip up to 2 prayer requests per session
+- **Report system**: Users can report inappropriate prayer requests with predefined reasons
+- **Randomized selection**: After skipping, system randomly selects next available request
 - **Optional encouraging messages**: Intercessors can leave encouraging words
 - **Smart flow redirection**: Automatic navigation to prayer box after completion
 - **Completion tracking** to unlock posting privileges
@@ -67,6 +71,7 @@ prayer/
 ### Key Relationships
 - Users have many Reflections and PrayerRequests
 - PrayerMatches enforce the "pray-first" rule via `unlockedByMatchId`
+- Prayer requests are assigned from a simple queue (oldest first)
 - Churches have many Sermons
 - Reflections have one ReflectionResponse (AI-generated)
 
@@ -161,8 +166,13 @@ cd frontend && flutter run -d web-server --web-port 3002
 2. **Prayer Request Dialog**: Created dedicated form for submitting prayer requests
 3. **Tab Refresh**: "My Requests" tab now fetches fresh data when switched to
 4. **Rate Limiting**: Added 2 prayer requests per day limit per user
-5. **UI Improvements**: Better messaging, removed FAB, improved tab visibility
-6. **CORS Fix**: Added support for port 3002 in backend CORS configuration
+5. **Skip Feature**: Users can skip up to 2 prayer requests per session with "Skip (x remaining)" button
+6. **Report System**: Users can report inappropriate requests with predefined reasons (inappropriate content, spam, etc.)
+7. **Randomized Selection**: After skipping, system randomly selects next available request to prevent getting stuck with bad requests
+8. **Auto-skip on Report**: Reporting a request automatically skips it without counting against user's skip limit
+9. **UI Improvements**: Better messaging, removed FAB, improved tab visibility, user-friendly empty states
+10. **CORS Fix**: Added support for port 3002 in backend CORS configuration
+11. **Real API Integration**: Frontend now uses real database data instead of mock data
 
 ### Prayer Flow Sequence
 1. User prays for someone else
@@ -196,11 +206,12 @@ cd frontend && flutter run -d web-server --web-port 3002
 - `GET /api/reflect/:id` - Get specific reflection
 
 ### Prayer System
-- `GET /api/prayer/requests` - List prayer requests
+- `GET /api/prayer/requests` - List prayer requests (with mine=true/false filter)
 - `POST /api/prayer/requests` - Create prayer request (rate limited to 2/day)
 - `GET /api/prayer/tasks/next` - Get next prayer task
 - `POST /api/prayer/matches/:id/complete` - Mark task complete with optional message
 - `GET /api/prayer/matches/mine` - Get user's prayer matches
+- `POST /api/prayer/report` - Report inappropriate prayer request
 
 ### Church & Events
 - `GET /api/churches` - List churches
