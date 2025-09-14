@@ -136,7 +136,7 @@ async function main() {
       country: 'United States',
       website: 'https://gracechurch-springfield.org',
       denomination: 'Baptist',
-      imageUrl: 'https://images.unsplash.com/photo-1541746972996-4e0b0f93e586?w=400',
+      imageUrl: 'https://picsum.photos/400/300?random=10',
       managedById: churchAdmin.id,
     },
   });
@@ -152,7 +152,7 @@ async function main() {
       country: 'United States',
       website: 'https://hopefellowship-chicago.org',
       denomination: 'Non-denominational',
-      imageUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400',
+      imageUrl: 'https://picsum.photos/400/300?random=11',
       managedById: admin.id,
     },
   });
@@ -168,7 +168,7 @@ async function main() {
       country: 'United States',
       website: 'https://peacelutheran-peoria.org',
       denomination: 'Lutheran',
-      imageUrl: 'https://images.unsplash.com/photo-1529107386315-e1a2ed48ab89?w=400',
+      imageUrl: 'https://picsum.photos/400/300?random=12',
       managedById: admin.id,
     },
   });
@@ -191,7 +191,7 @@ async function main() {
       churchId: graceChurch.id,
       title: 'Walking in Faith',
       description: 'A message about trusting God in uncertain times and taking steps of faith in our daily lives.',
-      imageUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=600',
+      imageUrl: 'https://picsum.photos/600/400?random=13',
       startsAt: new Date(tomorrow.getTime() + 10 * 60 * 60 * 1000), // 10 AM tomorrow
       endsAt: new Date(tomorrow.getTime() + 11 * 60 * 60 * 1000), // 11 AM tomorrow
       mode: 'IN_PERSON',
@@ -207,7 +207,7 @@ async function main() {
       churchId: hopeChurch.id,
       title: 'The Power of Prayer',
       description: 'Exploring how prayer transforms our lives and strengthens our relationship with God.',
-      imageUrl: 'https://images.unsplash.com/photo-1541746972996-4e0b0f93e586?w=600',
+      imageUrl: 'https://picsum.photos/600/400?random=14',
       startsAt: new Date(nextWeek.getTime() + 9 * 60 * 60 * 1000), // 9 AM next week
       endsAt: new Date(nextWeek.getTime() + 10 * 60 * 60 * 1000), // 10 AM next week
       mode: 'HYBRID',
@@ -224,7 +224,7 @@ async function main() {
       churchId: peaceChurch.id,
       title: 'Community and Fellowship',
       description: 'Building stronger connections within our church family and reaching out to our community.',
-      imageUrl: 'https://images.unsplash.com/photo-1529107386315-e1a2ed48ab89?w=600',
+      imageUrl: 'https://picsum.photos/600/400?random=15',
       startsAt: new Date(nextWeek.getTime() + 11 * 60 * 60 * 1000), // 11 AM next week
       endsAt: new Date(nextWeek.getTime() + 12 * 60 * 60 * 1000), // 12 PM next week
       mode: 'LIVESTREAM',
@@ -241,7 +241,7 @@ async function main() {
       churchId: graceChurch.id,
       title: 'Love Your Neighbor',
       description: 'A powerful message about showing Christ\'s love to those around us.',
-      imageUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=600',
+      imageUrl: 'https://picsum.photos/600/400?random=13',
       startsAt: new Date(lastWeek.getTime() + 10 * 60 * 60 * 1000),
       endsAt: new Date(lastWeek.getTime() + 11 * 60 * 60 * 1000),
       mode: 'IN_PERSON',
@@ -259,7 +259,7 @@ async function main() {
       churchId: hopeChurch.id,
       title: 'Finding Hope in Difficult Times',
       description: 'Encouragement and biblical wisdom for navigating life\'s challenges.',
-      imageUrl: 'https://images.unsplash.com/photo-1541746972996-4e0b0f93e586?w=600',
+      imageUrl: 'https://picsum.photos/600/400?random=14',
       startsAt: new Date(twoWeeksAgo.getTime() + 9 * 60 * 60 * 1000),
       endsAt: new Date(twoWeeksAgo.getTime() + 10 * 60 * 60 * 1000),
       mode: 'HYBRID',

@@ -125,6 +125,9 @@ model PrayerMatch {
   status            PrayerMatchStatus @default(PENDING)
   createdAt         DateTime        @default(now())
   completedAt       DateTime?
+  
+  // Optional encouraging message from the intercessor
+  message           String?
 
   // Back-relation for the unlock mechanism
   unlocksRequest    PrayerRequest?  @relation("RequestUnlockedBy")

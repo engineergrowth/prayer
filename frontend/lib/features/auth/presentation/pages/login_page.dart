@@ -42,10 +42,24 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       // The router will automatically redirect to /main when auth state updates
     } catch (e) {
       if (mounted) {
+        String errorMessage = 'Login failed. Please try again.';
+        
+        // Parse DioException for better error messages
+        if (e.toString().contains('DioException')) {
+          if (e.toString().contains('401')) {
+            errorMessage = 'Invalid email or password. Please check your credentials.';
+          } else if (e.toString().contains('500')) {
+            errorMessage = 'Server error. Please try again later.';
+          } else if (e.toString().contains('Network')) {
+            errorMessage = 'Network error. Please check your connection.';
+          }
+        }
+        
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Login failed: ${e.toString()}'),
+            content: Text(errorMessage),
             backgroundColor: Theme.of(context).colorScheme.error,
+            duration: const Duration(seconds: 4),
           ),
         );
       }

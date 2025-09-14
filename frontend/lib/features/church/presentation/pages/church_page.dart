@@ -21,6 +21,9 @@ class _ChurchPageState extends ConsumerState<ChurchPage> with TickerProviderStat
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _tabController.addListener(() {
+      setState(() {}); // Rebuild to update title
+    });
     _loadSermons();
   }
 
@@ -46,7 +49,7 @@ class _ChurchPageState extends ConsumerState<ChurchPage> with TickerProviderStat
             id: '1',
             title: 'Walking in Faith',
             description: 'A message about trusting God in uncertain times and taking steps of faith in our daily lives.',
-            imageUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=600',
+            imageUrl: 'https://picsum.photos/600/400?random=1',
             startsAt: DateTime.now().add(const Duration(days: 1, hours: 10)),
             endsAt: DateTime.now().add(const Duration(days: 1, hours: 11)),
             mode: 'IN_PERSON',
@@ -59,7 +62,7 @@ class _ChurchPageState extends ConsumerState<ChurchPage> with TickerProviderStat
               name: 'Grace Community Church',
               city: 'Springfield',
               state: 'Illinois',
-              imageUrl: 'https://images.unsplash.com/photo-1541746972996-4e0b0f93e586?w=400',
+              imageUrl: 'https://picsum.photos/400/300?random=2',
               createdAt: DateTime.now().subtract(const Duration(days: 30)),
               updatedAt: DateTime.now().subtract(const Duration(days: 30)),
             ),
@@ -68,7 +71,7 @@ class _ChurchPageState extends ConsumerState<ChurchPage> with TickerProviderStat
             id: '2',
             title: 'The Power of Prayer',
             description: 'Exploring how prayer transforms our lives and strengthens our relationship with God.',
-            imageUrl: 'https://images.unsplash.com/photo-1541746972996-4e0b0f93e586?w=600',
+            imageUrl: 'https://picsum.photos/600/400?random=3',
             startsAt: DateTime.now().add(const Duration(days: 7, hours: 9)),
             endsAt: DateTime.now().add(const Duration(days: 7, hours: 10)),
             mode: 'HYBRID',
@@ -82,7 +85,7 @@ class _ChurchPageState extends ConsumerState<ChurchPage> with TickerProviderStat
               name: 'Hope Fellowship',
               city: 'Chicago',
               state: 'Illinois',
-              imageUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400',
+              imageUrl: 'https://picsum.photos/400/300?random=4',
               createdAt: DateTime.now().subtract(const Duration(days: 20)),
               updatedAt: DateTime.now().subtract(const Duration(days: 20)),
             ),
@@ -94,7 +97,7 @@ class _ChurchPageState extends ConsumerState<ChurchPage> with TickerProviderStat
             id: '3',
             title: 'Love Your Neighbor',
             description: 'A powerful message about showing Christ\'s love to those around us.',
-            imageUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=600',
+            imageUrl: 'https://picsum.photos/600/400?random=1',
             startsAt: DateTime.now().subtract(const Duration(days: 7, hours: 10)),
             endsAt: DateTime.now().subtract(const Duration(days: 7, hours: 11)),
             mode: 'IN_PERSON',
@@ -109,7 +112,7 @@ class _ChurchPageState extends ConsumerState<ChurchPage> with TickerProviderStat
               name: 'Grace Community Church',
               city: 'Springfield',
               state: 'Illinois',
-              imageUrl: 'https://images.unsplash.com/photo-1541746972996-4e0b0f93e586?w=400',
+              imageUrl: 'https://picsum.photos/400/300?random=2',
               createdAt: DateTime.now().subtract(const Duration(days: 30)),
               updatedAt: DateTime.now().subtract(const Duration(days: 30)),
             ),
@@ -123,13 +126,31 @@ class _ChurchPageState extends ConsumerState<ChurchPage> with TickerProviderStat
     }
   }
 
+  String _getCurrentTabTitle() {
+    try {
+      switch (_tabController.index) {
+        case 0:
+          return 'Upcoming Sermons';
+        case 1:
+          return 'Past Sermons';
+        default:
+          return 'Church';
+      }
+    } catch (e) {
+      return 'Church';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Church'),
+        title: Text(_getCurrentTabTitle()),
         bottom: TabBar(
           controller: _tabController,
+          labelColor: Colors.white,
+          unselectedLabelColor: Colors.white70,
+          indicatorColor: Colors.white,
           tabs: const [
             Tab(text: 'Upcoming', icon: Icon(Icons.schedule)),
             Tab(text: 'Past', icon: Icon(Icons.history)),

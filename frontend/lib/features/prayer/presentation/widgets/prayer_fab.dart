@@ -28,7 +28,7 @@ class PrayerFab extends StatelessWidget {
         _showCreateRequestDialog(context);
       },
       icon: const Icon(Icons.add),
-      label: const Text('Request Prayer'),
+      label: const Text('Submit Prayer Request'),
     );
   }
 
@@ -44,7 +44,7 @@ class PrayerFab extends StatelessWidget {
           ],
         ),
         content: const Text(
-          'To post a prayer request, you must first pray for someone else\'s request. This creates a community of active intercession.',
+          'Please pray for someone in the community first before submitting your own prayer request. This keeps our prayer chain flowing with love and support.',
         ),
         actions: [
           TextButton(
@@ -59,13 +59,20 @@ class PrayerFab extends StatelessWidget {
   void _showCreateRequestDialog(BuildContext context) {
     showDialog(
       context: context,
-      builder: (context) => const CreatePrayerRequestDialog(),
+      builder: (context) => CreatePrayerRequestDialog(
+        onRequestCreated: onRequestCreated,
+      ),
     );
   }
 }
 
 class CreatePrayerRequestDialog extends StatefulWidget {
-  const CreatePrayerRequestDialog({super.key});
+  final Function(PrayerRequest) onRequestCreated;
+  
+  const CreatePrayerRequestDialog({
+    super.key,
+    required this.onRequestCreated,
+  });
 
   @override
   State<CreatePrayerRequestDialog> createState() => _CreatePrayerRequestDialogState();
@@ -109,7 +116,7 @@ class _CreatePrayerRequestDialogState extends State<CreatePrayerRequestDialog> {
 
       if (mounted) {
         Navigator.of(context).pop();
-        // TODO: Notify parent widget
+        widget.onRequestCreated(request);
       }
     } catch (e) {
       if (mounted) {

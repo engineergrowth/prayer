@@ -1,0 +1,290 @@
+# Faith Community App - Codebase Context
+
+## Project Overview
+This is a faith-based community application built as a monorepo with Flutter frontend, Node.js/Express backend, and Dockerized infrastructure. The app encourages active participation through a unique "prayer swap" mechanism where users must pray for others before posting their own requests.
+
+## Architecture
+- **Frontend**: Flutter 3.x with Dart, Riverpod state management, Go Router navigation
+- **Backend**: Node.js 18+ with TypeScript, Express.js, Prisma ORM, PostgreSQL, Redis
+- **Infrastructure**: Docker Compose with PostgreSQL 15, Redis 7, Makefile automation
+- **AI Integration**: Google Generative AI (Gemini) for personalized reflection responses
+
+## Monorepo Structure
+```
+prayer/
+├── frontend/           # Flutter mobile app
+├── backend/           # Node.js/Express API
+├── infra/             # Docker Compose & infrastructure
+└── README.md          # Project overview
+```
+
+## Core Features
+
+### 1. Authentication System
+- **JWT-based auth** with access + refresh tokens
+- **Role-based access**: USER, CHURCH_ADMIN, ADMIN
+- **Secure storage** using Flutter Secure Storage (with web fallback)
+- **Auto token refresh** via Dio interceptor
+
+### 2. Prayer Swap System (Core Innovation)
+- **"Give-to-receive" mechanism**: Users must pray for others before posting
+- **Prayer task assignment** with automatic matching
+- **Optional encouraging messages**: Intercessors can leave encouraging words
+- **Smart flow redirection**: Automatic navigation to prayer box after completion
+- **Completion tracking** to unlock posting privileges
+- **Community-driven participation** enforcement with prayer chain continuity
+
+### 3. Reflection System
+- **Daily reflection posts** with optional mood tracking
+- **AI-powered responses** using Google Gemini
+- **Unique Bible verses** to avoid repetition
+- **Private storage** per user
+
+### 4. Church & Events
+- **Sermon management** with upcoming/past views
+- **Multiple event types**: in-person, livestream, hybrid
+- **Church directory** with location and contact info
+- **Media integration** for videos and audio
+
+### 5. Bible Integration
+- **Verse of the day** with caching
+- **Passage lookup** with reference search
+- **Multiple translations** support
+- **Offline caching** for performance
+
+## Database Schema (Prisma)
+
+### Core Models
+- **User**: Authentication, roles, profiles
+- **Reflection**: User posts with AI responses
+- **PrayerRequest**: Community prayer needs with unlock mechanism
+- **PrayerMatch**: Prayer task assignments (intercessor → request)
+- **Church**: Directory with sermon management
+- **Sermon**: Event listings with multiple modes
+- **BiblePassageCache**: Scripture caching
+- **VerseOfDay**: Daily verse system
+
+### Key Relationships
+- Users have many Reflections and PrayerRequests
+- PrayerMatches enforce the "pray-first" rule via `unlockedByMatchId`
+- Churches have many Sermons
+- Reflections have one ReflectionResponse (AI-generated)
+
+## Frontend Structure (Flutter)
+
+### Core Architecture
+- **State Management**: Riverpod with providers
+- **Navigation**: Go Router with nested routes
+- **HTTP**: Dio with JWT interceptor
+- **Storage**: Flutter Secure Storage (web fallback to SharedPreferences)
+- **Code Generation**: Freezed + JSON Serializable
+
+### Feature Modules
+```
+frontend/lib/features/
+├── auth/              # Login, register, auth state
+├── main/              # Bottom navigation, main app shell
+├── reflect/           # Daily reflections with AI responses
+├── prayer/            # Prayer swap system, requests, tasks
+├── church/            # Church directory, sermon listings
+├── bible/             # Verse of day, passage lookup
+└── onboarding/        # First-time user experience
+```
+
+### Key Files
+- `lib/core/router/app_router.dart`: Navigation configuration
+- `lib/core/providers/auth_provider.dart`: Authentication state management
+- `lib/core/network/api_client.dart`: HTTP client with JWT handling
+- `lib/core/storage/secure_storage_service.dart`: Token storage (web-compatible)
+
+## Backend Structure (Node.js/Express)
+
+### API Routes
+```
+backend/src/routes/
+├── auth.ts           # Login, register, refresh, logout
+├── me.ts             # User profile management
+├── reflect.ts        # Reflection CRUD, AI responses
+├── prayer.ts         # Prayer requests, matches, tasks
+├── churches.ts       # Church directory
+├── sermons.ts        # Sermon management
+├── bible.ts          # Bible passages, verse of day
+└── admin.ts          # Admin functions
+```
+
+### Core Services
+- `lib/auth.ts`: JWT token generation/verification
+- `lib/database.ts`: Prisma client initialization
+- `lib/redis.ts`: Redis client for caching/jobs
+- `lib/ai.ts`: Google Gemini integration with fallbacks
+- `middleware/auth.ts`: JWT authentication middleware
+
+### Key Features
+- **Swagger documentation** at `/docs`
+- **Rate limiting** with Redis
+- **Error handling** with custom error classes
+- **Request validation** with Zod schemas
+- **Background jobs** with BullMQ (planned)
+
+## Infrastructure & DevOps
+
+### Docker Compose Services
+- **PostgreSQL 15**: Primary database
+- **Redis 7**: Caching and job queues
+
+### Development Commands
+
+#### Manual Startup (Recommended)
+```bash
+# Terminal 1 - Infrastructure & Backend
+cd infra && docker compose up -d
+cd ../backend && npm run dev
+
+# Terminal 2 - Flutter (for hot reload)
+cd frontend && flutter run -d web-server --web-port 3002
+```
+
+#### Port Configuration
+- **Frontend**: Port 3002 (web-server for hot reload)
+- **Backend**: Port 5000
+- **PostgreSQL**: Port 5432
+- **Redis**: Port 6379
+
+### Environment Configuration
+- **Backend**: `backend/.env` (DATABASE_URL, JWT_SECRET, GEMINI_API_KEY)
+- **Infrastructure**: `infra/.env` (database credentials)
+
+## Recent Changes & Features
+
+### Prayer Flow Improvements (Latest)
+1. **Prayer Need Dialog**: Added "Do you need prayer today?" dialog after completing prayer tasks
+2. **Prayer Request Dialog**: Created dedicated form for submitting prayer requests
+3. **Tab Refresh**: "My Requests" tab now fetches fresh data when switched to
+4. **Rate Limiting**: Added 2 prayer requests per day limit per user
+5. **UI Improvements**: Better messaging, removed FAB, improved tab visibility
+6. **CORS Fix**: Added support for port 3002 in backend CORS configuration
+
+### Prayer Flow Sequence
+1. User prays for someone else
+2. "Would you like to leave a comment?" dialog
+3. "Do you need prayer today?" dialog
+4. If Yes → Prayer request form dialog
+5. If No → Success message
+6. New requests appear in "My Requests" tab immediately
+
+### UI/UX Improvements
+- **Tab Visibility**: Active tab titles are now visible with white text
+- **Prayer Messaging**: Updated to "please fill the prayer request below"
+- **Request Button**: Shows prayer request dialog instead of switching tabs
+- **Church Page**: Applied same tab styling for consistency
+
+## API Endpoints
+
+### Authentication
+- `POST /api/auth/register` - User registration
+- `POST /api/auth/login` - User login
+- `POST /api/auth/refresh` - Token refresh
+- `POST /api/auth/logout` - Logout
+
+### User Management
+- `GET /api/me` - Get current user profile
+- `PUT /api/me` - Update user profile
+
+### Reflections
+- `GET /api/reflect` - List user reflections
+- `POST /api/reflect` - Create new reflection
+- `GET /api/reflect/:id` - Get specific reflection
+
+### Prayer System
+- `GET /api/prayer/requests` - List prayer requests
+- `POST /api/prayer/requests` - Create prayer request (rate limited to 2/day)
+- `GET /api/prayer/tasks/next` - Get next prayer task
+- `POST /api/prayer/matches/:id/complete` - Mark task complete with optional message
+- `GET /api/prayer/matches/mine` - Get user's prayer matches
+
+### Church & Events
+- `GET /api/churches` - List churches
+- `GET /api/sermons` - List sermons
+- `GET /api/sermons/upcoming` - Upcoming sermons
+
+### Bible
+- `GET /api/bible/verse-of-day` - Daily verse
+- `GET /api/bible/passage` - Lookup passage
+
+## Technology Stack Details
+
+### Frontend Dependencies
+- `flutter_riverpod`: State management
+- `go_router`: Navigation
+- `dio`: HTTP client
+- `flutter_secure_storage`: Token storage
+- `freezed`: Immutable data classes
+- `json_serializable`: JSON serialization
+- `get_it`: Dependency injection
+
+### Backend Dependencies
+- `express`: Web framework
+- `prisma`: Database ORM
+- `ioredis`: Redis client
+- `jsonwebtoken`: JWT handling
+- `bcryptjs`: Password hashing
+- `zod`: Schema validation
+- `@google/generative-ai`: AI integration
+- `swagger-ui-express`: API documentation
+
+## Development Notes
+
+### Quick Start Instructions
+```bash
+# Terminal 1 - Infrastructure & Backend
+cd infra && docker compose up -d
+cd ../backend && npm run dev
+
+# Terminal 2 - Flutter (for hot reload)
+cd frontend && flutter run -d web-server --web-port 3002
+```
+
+### Hot Reload
+- **Flutter**: Press `r` in the Flutter terminal for hot reload
+- **Backend**: Auto-restarts on file changes with tsx watch
+
+### Port Configuration
+- **Frontend**: http://localhost:3002
+- **Backend API**: http://localhost:5000
+- **API Documentation**: http://localhost:5000/docs
+- **PostgreSQL**: localhost:5432
+- **Redis**: localhost:6379
+
+### Test Accounts
+- `sarah@example.com` / `password123`
+- `mike@example.com` / `password123`
+- `lisa@example.com` / `password123`
+- `admin@prayer-app.com` / `password123`
+- `pastor@gracechurch.com` / `password123`
+
+### Common Issues & Solutions
+- **Database tables missing**: Run `npx prisma migrate dev --name init && npx prisma db seed`
+- **Port conflicts**: Use different ports (3002 for Flutter, 5000 for backend)
+- **CORS errors**: Backend configured for ports 3001 and 3002
+- **Hot reload not working**: Use separate terminals for Flutter and backend
+
+### Code Generation
+- **Flutter**: Run `flutter packages pub run build_runner build --delete-conflicting-outputs`
+- **Backend**: Prisma generates client automatically
+
+### Security Considerations
+- JWT tokens with short expiration
+- Password hashing with bcrypt
+- CORS configuration for web
+- Rate limiting on API endpoints (2 prayer requests per day)
+- Input validation with Zod schemas
+
+## Future Enhancements
+- Push notifications for prayer requests
+- Video streaming for sermons
+- Social features for community building
+- Analytics dashboard for church admins
+- GraphQL API for flexible data fetching
+- Microservices architecture for scalability
+
+This codebase represents a complete faith-based community application with innovative prayer swap mechanics, AI-powered reflections, and comprehensive church event management.

@@ -19,11 +19,17 @@ This is a monorepo containing:
 ### Prayer Tab
 - "Give-to-receive" prayer request system
 - Users must pray for others before posting their own requests
+- **New**: "Do you need prayer today?" dialog after completing prayer tasks
+- **New**: Dedicated prayer request form dialog
+- **New**: Real-time updates in "My Requests" tab
+- **New**: Rate limiting (2 prayer requests per day per user)
+- Optional encouraging messages after prayer completion
+- Smart flow redirection to prayer box after completion
 - Active community participation through prayer swaps
 
 ### Church Tab
 - Events-first directory of church sermons
-- Upcoming and past sermon views
+- Upcoming and past sermon views with improved tab visibility
 - Support for in-person, livestream, and hybrid events
 
 ### Bible Tab
@@ -53,41 +59,37 @@ cp backend/.env.example backend/.env
 # Edit the .env files with your configuration
 ```
 
-### 3. Start Infrastructure
+### 3. Manual Startup (Recommended)
 ```bash
-cd infra
-make up
+# Terminal 1 - Infrastructure & Backend
+cd infra && docker compose up -d
+cd ../backend && npm run dev
+
+# Terminal 2 - Flutter (for hot reload)
+cd frontend && flutter run -d web-server --web-port 3002
 ```
 
-### 4. Setup Database
-```bash
-make migrate
-make seed
-```
+### 4. Access the App
+- **Frontend**: http://localhost:3002
+- **Backend API**: http://localhost:5000
+- **API Documentation**: http://localhost:5000/docs
 
-### 5. Start Backend (Development)
-```bash
-cd backend
-npm install
-npm run dev
-```
+### 5. Test Accounts
+- `sarah@example.com` / `password123`
+- `mike@example.com` / `password123`
+- `lisa@example.com` / `password123`
+- `admin@prayer-app.com` / `password123`
+- `pastor@gracechurch.com` / `password123`
 
-### 6. Start Frontend (Development)
-```bash
-cd frontend
-flutter pub get
-flutter run
-```
+## AI Setup (Optional)
 
-## API Documentation
-
-Once the backend is running, visit `http://localhost:3000/docs` for Swagger API documentation.
-
-## User Roles
-
-- **USER**: Basic app access, can post reflections and prayer requests
-- **CHURCH_ADMIN**: Can manage church and sermon information
-- **ADMIN**: Full system access
+### Gemini AI for Reflection Responses
+1. Get API key from [Google AI Studio](https://makersuite.google.com/app/apikey)
+2. Add to `.env` files:
+   ```bash
+   GEMINI_API_KEY=your_actual_api_key_here
+   ```
+3. App falls back to mock responses if no API key provided
 
 ## Development Commands
 
@@ -116,6 +118,43 @@ flutter test     # Run tests
 flutter analyze  # Run static analysis
 ```
 
+## Hot Reload
+
+### Flutter Hot Reload
+- Press `r` in the Flutter terminal for hot reload
+- Press `R` for hot restart
+- Press `q` to quit Flutter
+
+### Backend Auto-Restart
+- Backend automatically restarts on file changes with tsx watch
+
+## API Endpoints
+
+### Authentication
+- `POST /api/auth/register` - Register new user
+- `POST /api/auth/login` - Login user
+- `POST /api/auth/refresh` - Refresh access token
+
+### Prayer System
+- `GET /api/prayer/tasks/next` - Get next prayer task
+- `POST /api/prayer/matches/:id/complete` - Complete prayer task with optional message
+- `POST /api/prayer/requests` - Create prayer request (rate limited to 2/day)
+- `GET /api/prayer/requests` - Get prayer requests
+- `GET /api/prayer/matches/mine` - Get my prayer tasks
+
+### Reflections
+- `POST /api/reflect` - Create reflection
+- `GET /api/reflect` - Get user reflections
+
+### Church & Events
+- `GET /api/sermons` - List sermons
+- `GET /api/sermons/upcoming` - Upcoming sermons
+- `GET /api/churches` - List churches
+
+### Bible
+- `GET /api/bible/vod` - Get verse of the day
+- `GET /api/bible/passage?ref=...` - Get Bible passage
+
 ## Technology Stack
 
 ### Backend
@@ -123,8 +162,8 @@ flutter analyze  # Run static analysis
 - PostgreSQL with Prisma ORM
 - Redis for caching and job queues
 - JWT authentication with refresh tokens
-- BullMQ for background job processing
 - Swagger for API documentation
+- Rate limiting with Redis
 
 ### Frontend
 - Flutter with Dart
@@ -138,6 +177,52 @@ flutter analyze  # Run static analysis
 - PostgreSQL for data persistence
 - Redis for caching and job queues
 - Makefile for common operations
+
+## User Roles
+
+- **USER**: Basic app access, can post reflections and prayer requests
+- **CHURCH_ADMIN**: Can manage church and sermon information
+- **ADMIN**: Full system access
+
+## Recent Updates
+
+### Prayer Flow Improvements
+1. **Prayer Need Dialog**: Added "Do you need prayer today?" dialog after completing prayer tasks
+2. **Prayer Request Dialog**: Created dedicated form for submitting prayer requests
+3. **Tab Refresh**: "My Requests" tab now fetches fresh data when switched to
+4. **Rate Limiting**: Added 2 prayer requests per day limit per user
+5. **UI Improvements**: Better messaging, removed FAB, improved tab visibility
+
+### Prayer Flow Sequence
+1. User prays for someone else
+2. "Would you like to leave a comment?" dialog
+3. "Do you need prayer today?" dialog
+4. If Yes → Prayer request form dialog
+5. If No → Success message
+6. New requests appear in "My Requests" tab immediately
+
+## Troubleshooting
+
+### Common Issues
+1. **Database tables missing**: Run `npx prisma migrate dev --name init && npx prisma db seed`
+2. **Port conflicts**: Use different ports (3002 for Flutter, 5000 for backend)
+3. **CORS errors**: Backend configured for ports 3001 and 3002
+4. **Hot reload not working**: Use separate terminals for Flutter and backend
+5. **Flutter build issues**: Run `flutter clean && flutter pub get`
+
+### Reset Everything
+```bash
+# Stop and remove all containers
+cd infra && make down
+
+# Clean Docker system
+docker system prune -f
+
+# Start fresh
+make up
+make migrate
+make seed
+```
 
 ## Contributing
 

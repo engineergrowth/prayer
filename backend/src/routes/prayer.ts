@@ -143,6 +143,17 @@ router.get('/tasks/next', authenticateToken, async (req, res, next) => {
  *         schema:
  *           type: string
  *         description: Match ID
+ *     requestBody:
+ *       required: false
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               message:
+ *                 type: string
+ *                 maxLength: 500
+ *                 description: Optional encouraging message for the person being prayed for
  *     responses:
  *       200:
  *         description: Prayer match completed successfully
@@ -161,9 +172,14 @@ router.get('/tasks/next', authenticateToken, async (req, res, next) => {
  *       401:
  *         description: Unauthorized
  */
+const completeMatchSchema = z.object({
+  message: z.string().max(500, 'Message too long').optional(),
+});
+
 router.post('/matches/:matchId/complete', authenticateToken, async (req, res, next) => {
   try {
     const { matchId } = req.params;
+    const { message } = completeMatchSchema.parse(req.body);
     
     const prisma = getPrismaClient();
     
@@ -180,12 +196,13 @@ router.post('/matches/:matchId/complete', authenticateToken, async (req, res, ne
       throw new NotFoundError('Prayer match');
     }
     
-    // Update match status
+    // Update match status with optional message
     await prisma.prayerMatch.update({
       where: { id: matchId },
       data: {
         status: 'COMPLETED',
         completedAt: new Date(),
+        message: message?.trim() || null,
       },
     });
     
@@ -194,6 +211,10 @@ router.post('/matches/:matchId/complete', authenticateToken, async (req, res, ne
       unlocked: true, // This completion unlocks the ability to post a request
     });
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      next(new ValidationError('Invalid input data', error.errors[0]?.path.join('.')));
+      return;
+    }
     next(error);
   }
 });
@@ -253,13 +274,33 @@ router.post('/matches/:matchId/complete', authenticateToken, async (req, res, ne
  *       401:
  *         description: Unauthorized
  *       409:
- *         description: Invalid unlock match or already used
+ *         description: Invalid unlock match, already used, or rate limit exceeded (max 2 requests per day)
  */
 router.post('/requests', authenticateToken, async (req, res, next) => {
   try {
     const { title, details, unlockedByMatchId } = createPrayerRequestSchema.parse(req.body);
     
     const prisma = getPrismaClient();
+    
+    // Check rate limit: 2 prayer requests per day per user
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    
+    const todayRequestCount = await prisma.prayerRequest.count({
+      where: {
+        userId: req.user!.id,
+        createdAt: {
+          gte: today,
+          lt: tomorrow,
+        },
+      },
+    });
+    
+    if (todayRequestCount >= 2) {
+      throw new ConflictError('Rate limit exceeded: You can only submit 2 prayer requests per day');
+    }
     
     // Verify the unlock match exists and belongs to the user
     const unlockMatch = await prisma.prayerMatch.findFirst({
