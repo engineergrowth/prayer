@@ -44,7 +44,7 @@ class PrayerFab extends StatelessWidget {
           ],
         ),
         content: const Text(
-          'Please pray for someone in the community first before submitting your own prayer request. This keeps our prayer chain flowing with love and support.',
+          'To share your prayer request, we ask that you first pray for someone in our community. This keeps our prayer chain flowing with love and support.',
         ),
         actions: [
           TextButton(

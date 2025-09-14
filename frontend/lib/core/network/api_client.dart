@@ -91,6 +91,14 @@ class ApiClient {
     });
   }
   
+  Future<Response> reportPrayerRequest(String requestId, String reason, {String? description}) async {
+    return _dio.post('/prayer/report', data: {
+      'requestId': requestId,
+      'reason': reason,
+      if (description != null) 'description': description,
+    });
+  }
+  
   // Church endpoints
   Future<Response> getChurches({int page = 1, int limit = 20}) async {
     return _dio.get('/churches', queryParameters: {

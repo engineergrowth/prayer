@@ -6,11 +6,17 @@ import '../../../../core/models/prayer.dart';
 class PrayerTaskCard extends StatefulWidget {
   final PrayerTask task;
   final VoidCallback onCompleted;
+  final VoidCallback? onSkipped;
+  final VoidCallback? onReported;
+  final int skipsRemaining;
 
   const PrayerTaskCard({
     super.key,
     required this.task,
     required this.onCompleted,
+    this.onSkipped,
+    this.onReported,
+    this.skipsRemaining = 0,
   });
 
   @override
@@ -101,6 +107,32 @@ class _PrayerTaskCardState extends State<PrayerTaskCard> {
                     ],
                   ),
                 ),
+                // Action buttons
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Report button
+                    IconButton(
+                      onPressed: widget.onReported,
+                      icon: const Icon(Icons.flag_outlined, size: 18),
+                      tooltip: 'Report this request',
+                      style: IconButton.styleFrom(
+                        foregroundColor: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                    // Skip button
+                    if (widget.onSkipped != null && widget.skipsRemaining > 0)
+                      TextButton.icon(
+                        onPressed: widget.onSkipped,
+                        icon: const Icon(Icons.skip_next, size: 18),
+                        label: Text('Skip (${widget.skipsRemaining} remaining)'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: Theme.of(context).colorScheme.secondary,
+                          textStyle: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                  ],
+                ),
               ],
             ),
             
@@ -145,7 +177,7 @@ class _PrayerTaskCardState extends State<PrayerTaskCard> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'Take a moment to pray for this request. When you\'re done, tap "I Prayed" to complete the task.',
+                      'Take a moment to pray for this request. When you\'re done, tap "I Prayed" to let us know you\'ve prayed.',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context).colorScheme.secondary,
                       ),
