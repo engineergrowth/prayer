@@ -9,6 +9,20 @@ import {
   verifyRefreshToken,
   authSchemas 
 } from '../lib/auth';
+
+// Utility function to format display names consistently
+function formatDisplayName(displayName: string): string {
+  const parts = displayName.trim().split(' ');
+  if (parts.length === 1) {
+    return parts[0]; // Single name, return as is
+  }
+  
+  const firstName = parts[0];
+  const lastName = parts[parts.length - 1];
+  const lastNameInitial = lastName.charAt(0).toUpperCase();
+  
+  return `${firstName} ${lastNameInitial}.`;
+}
 import { ConflictError, UnauthorizedError, ValidationError } from '../middleware/errorHandler';
 
 const router = Router();
@@ -217,7 +231,7 @@ router.post('/login', async (req, res, next) => {
       user: {
         id: user.id,
         email: user.email,
-        displayName: user.displayName,
+        displayName: formatDisplayName(user.displayName),
         role: user.role,
         createdAt: user.createdAt,
       },

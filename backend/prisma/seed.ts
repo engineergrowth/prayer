@@ -15,7 +15,7 @@ async function main() {
     create: {
       email: 'admin@prayer-app.com',
       passwordHash: hashedPassword,
-      displayName: 'System Administrator',
+      displayName: 'System Admin',
       role: 'ADMIN',
     },
   });
@@ -26,7 +26,7 @@ async function main() {
     create: {
       email: 'pastor@gracechurch.com',
       passwordHash: hashedPassword,
-      displayName: 'Pastor John Smith',
+      displayName: 'Pastor John S.',
       role: 'CHURCH_ADMIN',
     },
   });
@@ -37,7 +37,7 @@ async function main() {
     create: {
       email: 'sarah@example.com',
       passwordHash: hashedPassword,
-      displayName: 'Sarah Johnson',
+      displayName: 'Sarah J.',
       role: 'USER',
     },
   });
@@ -48,7 +48,7 @@ async function main() {
     create: {
       email: 'mike@example.com',
       passwordHash: hashedPassword,
-      displayName: 'Mike Davis',
+      displayName: 'Mike D.',
       role: 'USER',
     },
   });
@@ -59,7 +59,7 @@ async function main() {
     create: {
       email: 'lisa@example.com',
       passwordHash: hashedPassword,
-      displayName: 'Lisa Wilson',
+      displayName: 'Lisa W.',
       role: 'USER',
     },
   });
@@ -433,20 +433,29 @@ async function main() {
     },
   });
 
-  // Update Sarah's requests to be unlocked
+  // Update Sarah's requests to be unlocked and mark those with messages as answered
   await prisma.prayerRequest.update({
     where: { id: prayerRequest4.id },
-    data: { unlockedByMatchId: sarahMatch1.id },
+    data: { 
+      unlockedByMatchId: sarahMatch1.id,
+      isAnswered: true, // This request has encouraging messages
+    },
   });
 
   await prisma.prayerRequest.update({
     where: { id: prayerRequest7.id },
-    data: { unlockedByMatchId: sarahMatch2.id },
+    data: { 
+      unlockedByMatchId: sarahMatch2.id,
+      isAnswered: true, // This request has encouraging messages
+    },
   });
 
   await prisma.prayerRequest.update({
     where: { id: prayerRequest1.id },
-    data: { unlockedByMatchId: sarahMatch3.id },
+    data: { 
+      unlockedByMatchId: sarahMatch3.id,
+      isAnswered: false, // This request has no messages, so not answered
+    },
   });
 
   console.log('✅ Prayer requests and matches created');

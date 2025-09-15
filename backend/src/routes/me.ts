@@ -4,6 +4,20 @@ import { getPrismaClient } from '../lib/database';
 import { authenticateToken } from '../middleware/auth';
 import { NotFoundError, ValidationError } from '../middleware/errorHandler';
 
+// Utility function to format display names consistently
+function formatDisplayName(displayName: string): string {
+  const parts = displayName.trim().split(' ');
+  if (parts.length === 1) {
+    return parts[0]; // Single name, return as is
+  }
+  
+  const firstName = parts[0];
+  const lastName = parts[parts.length - 1];
+  const lastNameInitial = lastName.charAt(0).toUpperCase();
+  
+  return `${firstName} ${lastNameInitial}.`;
+}
+
 const router = Router();
 
 const updateProfileSchema = z.object({
@@ -75,7 +89,7 @@ router.get('/', authenticateToken, async (req, res, next) => {
       user: {
         id: user.id,
         email: user.email,
-        displayName: user.displayName,
+        displayName: formatDisplayName(user.displayName),
         role: user.role,
         createdAt: user.createdAt,
       },

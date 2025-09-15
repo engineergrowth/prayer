@@ -4,6 +4,20 @@ import { getPrismaClient } from '../lib/database';
 import { authenticateToken } from '../middleware/auth';
 import { ValidationError, NotFoundError, ConflictError } from '../middleware/errorHandler';
 
+// Utility function to format display names consistently
+function formatDisplayName(displayName: string): string {
+  const parts = displayName.trim().split(' ');
+  if (parts.length === 1) {
+    return parts[0]; // Single name, return as is
+  }
+  
+  const firstName = parts[0];
+  const lastName = parts[parts.length - 1];
+  const lastNameInitial = lastName.charAt(0).toUpperCase();
+  
+  return `${firstName} ${lastNameInitial}.`;
+}
+
 const router = Router();
 
 const createPrayerRequestSchema = z.object({
@@ -118,7 +132,7 @@ router.get('/tasks/next', authenticateToken, async (req, res, next) => {
           title: match.request.title,
           details: match.request.details,
           user: {
-            displayName: match.request.user.displayName,
+            displayName: formatDisplayName(match.request.user.displayName),
           },
         },
       },
@@ -203,6 +217,14 @@ router.post('/matches/:matchId/complete', authenticateToken, async (req, res, ne
         status: 'COMPLETED',
         completedAt: new Date(),
         message: message?.trim() || null,
+      },
+    });
+
+    // Update the prayer request to be answered (since someone prayed for it)
+    await prisma.prayerRequest.update({
+      where: { id: match.requestId },
+      data: {
+        isAnswered: true,
       },
     });
     
@@ -457,7 +479,7 @@ router.get('/requests', authenticateToken, async (req, res, next) => {
         isAnswered: r.isAnswered,
         createdAt: r.createdAt,
         user: {
-          displayName: r.user.displayName,
+          displayName: formatDisplayName(r.user.displayName),
         },
       })),
       pagination: {
@@ -550,7 +572,7 @@ router.get('/requests/messages', authenticateToken, async (req, res, next) => {
         requestId: match.request.id,
         requestTitle: match.request.title,
         message: match.message,
-        intercessorName: match.intercessor.displayName,
+        intercessorName: formatDisplayName(match.intercessor.displayName),
         createdAt: match.completedAt,
       })),
     });
@@ -675,7 +697,7 @@ router.get('/matches/mine', authenticateToken, async (req, res, next) => {
           title: m.request.title,
           details: m.request.details,
           user: {
-            displayName: m.request.user.displayName,
+            displayName: formatDisplayName(m.request.user.displayName),
           },
         },
       })),
