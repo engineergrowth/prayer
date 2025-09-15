@@ -60,3 +60,17 @@ class CreatePrayerRequest with _$CreatePrayerRequest {
   
   factory CreatePrayerRequest.fromJson(Map<String, dynamic> json) => _$CreatePrayerRequestFromJson(json);
 }
+
+@freezed
+class PrayerMessage with _$PrayerMessage {
+  const factory PrayerMessage({
+    required String id,
+    required String requestId,
+    required String requestTitle,
+    required String message,
+    required String intercessorName,
+    required DateTime createdAt,
+  }) = _PrayerMessage;
+  
+  factory PrayerMessage.fromJson(Map<String, dynamic> json) => _$PrayerMessageFromJson(json);
+}

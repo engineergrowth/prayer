@@ -22,6 +22,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
   final List<PrayerRequest> _requests = [];
   final List<PrayerRequest> _availableTasks = []; // Available prayer requests to pray for
   final List<String> _skippedTaskIds = []; // Track which tasks have been skipped
+  final List<PrayerMessage> _messages = []; // Messages received for user's requests
   PrayerTask? _currentTask;
   bool _isLoading = false;
   bool _canPostRequest = false; // Start as false - user must pray for someone first
@@ -114,8 +115,31 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
           _requests.addAll(requestsList.map((json) => PrayerRequest.fromJson(json)));
         });
       }
+      
+      // Also load messages
+      await _loadMessages();
     } catch (e) {
       print('Error loading my requests: $e');
+    }
+  }
+  
+  Future<void> _loadMessages() async {
+    try {
+      final apiClient = ref.read(apiClientProvider);
+      final messagesResponse = await apiClient.getPrayerMessages();
+      
+      if (messagesResponse.statusCode == 200) {
+        final messagesData = messagesResponse.data as Map<String, dynamic>;
+        final messagesList = messagesData['messages'] as List<dynamic>;
+        
+        setState(() {
+          _messages.clear();
+          _messages.addAll(messagesList.map((json) => PrayerMessage.fromJson(json)));
+        });
+      }
+    } catch (e) {
+      // Handle error silently for now
+      print('Error loading messages: $e');
     }
   }
 
@@ -536,18 +560,235 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
 
     return RefreshIndicator(
       onRefresh: _loadData,
-      child: ListView.builder(
+      child: ListView(
         padding: const EdgeInsets.all(16),
-        itemCount: _requests.length,
-        itemBuilder: (context, index) {
-          final request = _requests[index];
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: PrayerRequestCard(request: request),
-          );
-        },
+        children: [
+          // Messages section
+          if (_messages.isNotEmpty) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              margin: const EdgeInsets.only(bottom: 16),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.message,
+                        color: Theme.of(context).colorScheme.primary,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Encouraging Messages (${_messages.length})',
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.primary,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'You have received ${_messages.length} encouraging message${_messages.length == 1 ? '' : 's'} from people who prayed for you.',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ElevatedButton.icon(
+                    onPressed: () => _showMessagesDialog(),
+                    icon: const Icon(Icons.visibility, size: 18),
+                    label: const Text('View Messages'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Theme.of(context).colorScheme.primary,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          
+          // Prayer requests
+          ..._requests.map((request) {
+            final messageCount = _messages.where((m) => m.requestId == request.id).length;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: PrayerRequestCard(
+                request: request,
+                messageCount: messageCount,
+                onViewMessages: messageCount > 0 ? () => _showMessagesForRequest(request.id) : null,
+              ),
+            );
+          }).toList(),
+        ],
       ),
     );
+  }
+  
+  void _showMessagesDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Encouraging Messages'),
+        content: SizedBox(
+          width: double.maxFinite,
+          height: 400,
+          child: ListView.builder(
+            itemCount: _messages.length,
+            itemBuilder: (context, index) {
+              final message = _messages[index];
+              return Card(
+                margin: const EdgeInsets.only(bottom: 12),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.favorite,
+                            color: Theme.of(context).colorScheme.primary,
+                            size: 16,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            message.requestTitle,
+                            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        message.message,
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'From: ${message.intercessorName}',
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                            ),
+                          ),
+                          Text(
+                            _formatDate(message.createdAt),
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+  
+  void _showMessagesForRequest(String requestId) {
+    final requestMessages = _messages.where((m) => m.requestId == requestId).toList();
+    final request = _requests.firstWhere((r) => r.id == requestId);
+    
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Messages for "${request.title}"'),
+        content: SizedBox(
+          width: double.maxFinite,
+          height: 300,
+          child: requestMessages.isEmpty
+              ? const Center(
+                  child: Text('No messages yet for this request.'),
+                )
+              : ListView.builder(
+                  itemCount: requestMessages.length,
+                  itemBuilder: (context, index) {
+                    final message = requestMessages[index];
+                    return Card(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              message.message,
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'From: ${message.intercessorName}',
+                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                                  ),
+                                ),
+                                Text(
+                                  _formatDate(message.createdAt),
+                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+  
+  String _formatDate(DateTime date) {
+    final now = DateTime.now();
+    final difference = now.difference(date);
+    
+    if (difference.inDays > 0) {
+      return '${difference.inDays} day${difference.inDays == 1 ? '' : 's'} ago';
+    } else if (difference.inHours > 0) {
+      return '${difference.inHours} hour${difference.inHours == 1 ? '' : 's'} ago';
+    } else if (difference.inMinutes > 0) {
+      return '${difference.inMinutes} minute${difference.inMinutes == 1 ? '' : 's'} ago';
+    } else {
+      return 'Just now';
+    }
   }
 }
 

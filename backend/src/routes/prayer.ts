@@ -478,6 +478,89 @@ router.get('/requests', authenticateToken, async (req, res, next) => {
 
 /**
  * @swagger
+ * /api/prayer/requests/messages:
+ *   get:
+ *     summary: Get messages received for user's prayer requests
+ *     tags: [Prayer]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Messages retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 messages:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                       requestId:
+ *                         type: string
+ *                       requestTitle:
+ *                         type: string
+ *                       message:
+ *                         type: string
+ *                       intercessorName:
+ *                         type: string
+ *                       createdAt:
+ *                         type: string
+ *                         format: date-time
+ *       401:
+ *         description: Unauthorized
+ */
+router.get('/requests/messages', authenticateToken, async (req, res, next) => {
+  try {
+    const prisma = getPrismaClient();
+    
+    // Get all completed matches for user's prayer requests that have messages
+    const messages = await prisma.prayerMatch.findMany({
+      where: {
+        request: {
+          userId: req.user!.id,
+        },
+        status: 'COMPLETED',
+        message: {
+          not: null,
+        },
+      },
+      include: {
+        request: {
+          select: {
+            id: true,
+            title: true,
+          },
+        },
+        intercessor: {
+          select: {
+            displayName: true,
+          },
+        },
+      },
+      orderBy: { completedAt: 'desc' },
+    });
+    
+    res.json({
+      messages: messages.map(match => ({
+        id: match.id,
+        requestId: match.request.id,
+        requestTitle: match.request.title,
+        message: match.message,
+        intercessorName: match.intercessor.displayName,
+        createdAt: match.completedAt,
+      })),
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @swagger
  * /api/prayer/matches/mine:
  *   get:
  *     summary: Get user's prayer matches (tasks they've been assigned)

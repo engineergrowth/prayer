@@ -401,6 +401,54 @@ async function main() {
     data: { unlockedByMatchId: match2.id },
   });
 
+  // Create completed prayer matches with messages for Sarah's requests (for testing)
+  const sarahMatch1 = await prisma.prayerMatch.create({
+    data: {
+      requestId: prayerRequest4.id, // Sarah's "Family reconciliation" request
+      intercessorUserId: user2.id, // Mike prayed for her
+      status: 'COMPLETED',
+      completedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000), // 2 days ago
+      message: 'Praying for your family healing. God is a God of restoration and He can mend any broken relationship. Trust in His timing and love.',
+    },
+  });
+
+  const sarahMatch2 = await prisma.prayerMatch.create({
+    data: {
+      requestId: prayerRequest7.id, // Sarah's "Career guidance" request
+      intercessorUserId: user3.id, // David prayed for her
+      status: 'COMPLETED',
+      completedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000), // 1 day ago
+      message: 'May God grant you wisdom and clarity in your career decisions. He has a perfect plan for your life!',
+    },
+  });
+
+  // Create a completed match WITHOUT message for Sarah's first request (to test button doesn't appear)
+  const sarahMatch3 = await prisma.prayerMatch.create({
+    data: {
+      requestId: prayerRequest1.id, // Sarah's "Healing for my mother" request
+      intercessorUserId: user2.id, // Mike prayed for her
+      status: 'COMPLETED',
+      completedAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000), // 3 days ago
+      // No message - this should not show a "View Messages" button
+    },
+  });
+
+  // Update Sarah's requests to be unlocked
+  await prisma.prayerRequest.update({
+    where: { id: prayerRequest4.id },
+    data: { unlockedByMatchId: sarahMatch1.id },
+  });
+
+  await prisma.prayerRequest.update({
+    where: { id: prayerRequest7.id },
+    data: { unlockedByMatchId: sarahMatch2.id },
+  });
+
+  await prisma.prayerRequest.update({
+    where: { id: prayerRequest1.id },
+    data: { unlockedByMatchId: sarahMatch3.id },
+  });
+
   console.log('✅ Prayer requests and matches created');
 
   // Create verse of the day for today

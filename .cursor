@@ -62,7 +62,7 @@ prayer/
 - **User**: Authentication, roles, profiles
 - **Reflection**: User posts with AI responses
 - **PrayerRequest**: Community prayer needs with unlock mechanism
-- **PrayerMatch**: Prayer task assignments (intercessor → request)
+- **PrayerMatch**: Prayer task assignments (intercessor → request) with optional encouraging messages
 - **Church**: Directory with sermon management
 - **Sermon**: Event listings with multiple modes
 - **BiblePassageCache**: Scripture caching
@@ -173,6 +173,10 @@ cd frontend && flutter run -d web-server --web-port 3002
 9. **UI Improvements**: Better messaging, removed FAB, improved tab visibility, user-friendly empty states
 10. **CORS Fix**: Added support for port 3002 in backend CORS configuration
 11. **Real API Integration**: Frontend now uses real database data instead of mock data
+12. **Message System**: Users can view encouraging messages left by others who prayed for their requests
+13. **Message API**: New endpoint `/api/prayer/requests/messages` to fetch completed prayer matches with messages
+14. **Dynamic UI**: "View Messages" button appears only for requests that have completed matches with messages
+15. **Database Schema**: Added `message` field to `PrayerMatch` model for storing encouraging words
 
 ### Prayer Flow Sequence
 1. User prays for someone else
@@ -211,6 +215,7 @@ cd frontend && flutter run -d web-server --web-port 3002
 - `GET /api/prayer/tasks/next` - Get next prayer task
 - `POST /api/prayer/matches/:id/complete` - Mark task complete with optional message
 - `GET /api/prayer/matches/mine` - Get user's prayer matches
+- `GET /api/prayer/requests/messages` - Get completed prayer matches with messages for user's requests
 - `POST /api/prayer/report` - Report inappropriate prayer request
 
 ### Church & Events
@@ -298,4 +303,4 @@ cd frontend && flutter run -d web-server --web-port 3002
 - GraphQL API for flexible data fetching
 - Microservices architecture for scalability
 
-This codebase represents a complete faith-based community application with innovative prayer swap mechanics, AI-powered reflections, and comprehensive church event management.
+This codebase represents a complete faith-based community application with innovative prayer swap mechanics, AI-powered reflections, and comprehensive church event management. 

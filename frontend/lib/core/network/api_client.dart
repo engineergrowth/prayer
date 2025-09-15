@@ -99,6 +99,10 @@ class ApiClient {
     });
   }
   
+  Future<Response> getPrayerMessages() async {
+    return _dio.get('/prayer/requests/messages');
+  }
+  
   // Church endpoints
   Future<Response> getChurches({int page = 1, int limit = 20}) async {
     return _dio.get('/churches', queryParameters: {

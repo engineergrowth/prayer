@@ -5,10 +5,14 @@ import '../../../../core/models/prayer.dart';
 
 class PrayerRequestCard extends StatelessWidget {
   final PrayerRequest request;
+  final int messageCount;
+  final VoidCallback? onViewMessages;
 
   const PrayerRequestCard({
     super.key,
     required this.request,
+    this.messageCount = 0,
+    this.onViewMessages,
   });
 
   @override
@@ -92,6 +96,49 @@ class PrayerRequestCard extends StatelessWidget {
                       ),
                     ),
                   ],
+                ),
+              ),
+            ],
+            
+            // Message count indicator
+            if (messageCount > 0) ...[
+              const SizedBox(height: 12),
+              InkWell(
+                onTap: onViewMessages,
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.message,
+                        size: 16,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        '$messageCount encouraging message${messageCount == 1 ? '' : 's'}',
+                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.primary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.arrow_forward_ios,
+                        size: 12,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],

@@ -28,6 +28,8 @@ This is a monorepo containing:
 - **New**: Real-time updates in "My Requests" tab
 - **New**: Rate limiting (2 prayer requests per day per user)
 - **New**: User-friendly empty states for better UX
+- **New**: Message viewing system - users can see encouraging messages left by others who prayed for their requests
+- **New**: Dynamic "View Messages" button that appears only for requests with completed prayer matches containing messages
 - Optional encouraging messages after prayer completion
 - Smart flow redirection to prayer box after completion
 - Active community participation through prayer swaps
@@ -146,6 +148,7 @@ flutter analyze  # Run static analysis
 - `POST /api/prayer/requests` - Create prayer request (rate limited to 2/day)
 - `GET /api/prayer/requests` - Get prayer requests (with mine=true/false filter)
 - `GET /api/prayer/matches/mine` - Get my prayer tasks
+- `GET /api/prayer/requests/messages` - Get completed prayer matches with messages for user's requests
 - `POST /api/prayer/report` - Report inappropriate prayer request
 
 ### Reflections
@@ -203,6 +206,10 @@ flutter analyze  # Run static analysis
 8. **Auto-skip on Report**: Reporting a request automatically skips it without counting against user's skip limit
 9. **UI Improvements**: Better messaging, removed FAB, improved tab visibility, user-friendly empty states
 10. **Real API Integration**: Frontend now uses real database data instead of mock data
+11. **Message System**: Users can view encouraging messages left by others who prayed for their requests
+12. **Message API**: New endpoint `/api/prayer/requests/messages` to fetch completed prayer matches with messages
+13. **Dynamic UI**: "View Messages" button appears only for requests that have completed matches with messages
+14. **Database Schema**: Added `message` field to `PrayerMatch` model for storing encouraging words
 
 ### Prayer Flow Sequence
 1. User prays for someone else
