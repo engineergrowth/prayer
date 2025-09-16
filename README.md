@@ -210,6 +210,9 @@ flutter analyze  # Run static analysis
 12. **Message API**: New endpoint `/api/prayer/requests/messages` to fetch completed prayer matches with messages
 13. **Dynamic UI**: "View Messages" button appears only for requests that have completed matches with messages
 14. **Database Schema**: Added `message` field to `PrayerMatch` model for storing encouraging words
+15. **Warm UI Design**: Beautiful, church-appropriate message display with quote styling and loving language
+16. **Auto-Status Updates**: Prayer requests automatically show as "Prayer Answered" when someone completes praying for them
+17. **Consistent Name Formatting**: All names display as "First Name L." format throughout the app
 
 ### Prayer Flow Sequence
 1. User prays for someone else

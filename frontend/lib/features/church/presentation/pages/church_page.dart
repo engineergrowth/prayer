@@ -126,44 +126,36 @@ class _ChurchPageState extends ConsumerState<ChurchPage> with TickerProviderStat
     }
   }
 
-  String _getCurrentTabTitle() {
-    try {
-      switch (_tabController.index) {
-        case 0:
-          return 'Upcoming Sermons';
-        case 1:
-          return 'Past Sermons';
-        default:
-          return 'Church';
-      }
-    } catch (e) {
-      return 'Church';
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_getCurrentTabTitle()),
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white70,
-          indicatorColor: Colors.white,
-          tabs: const [
-            Tab(text: 'Upcoming', icon: Icon(Icons.schedule)),
-            Tab(text: 'Past', icon: Icon(Icons.history)),
-          ],
-        ),
-      ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : TabBarView(
-              controller: _tabController,
+          : Column(
               children: [
-                _buildUpcomingTab(),
-                _buildPastTab(),
+                Container(
+                  color: Theme.of(context).colorScheme.primary,
+                  child: TabBar(
+                    controller: _tabController,
+                    labelColor: Colors.white,
+                    unselectedLabelColor: Colors.white70,
+                    indicatorColor: Colors.white,
+                    tabs: const [
+                      Tab(text: 'Upcoming', icon: Icon(Icons.schedule)),
+                      Tab(text: 'Past', icon: Icon(Icons.history)),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      _buildUpcomingTab(),
+                      _buildPastTab(),
+                    ],
+                  ),
+                ),
               ],
             ),
     );

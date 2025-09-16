@@ -26,20 +26,6 @@ class PrayerRequestCard extends StatelessWidget {
             // Header
             Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: _getStatusColor(context).withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    _getStatusText(),
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: _getStatusColor(context),
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
                 const Spacer(),
                 Text(
                   DateFormat('MMM d, y').format(request.createdAt),
@@ -50,7 +36,7 @@ class PrayerRequestCard extends StatelessWidget {
               ],
             ),
             
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             
             // Title
             Text(
@@ -148,29 +134,4 @@ class PrayerRequestCard extends StatelessWidget {
     );
   }
 
-  String _getStatusText() {
-    switch (request.status) {
-      case 'ACTIVE':
-        return 'Active';
-      case 'IN_PRAYER':
-        return 'Being Prayed For';
-      case 'CLOSED':
-        return 'Closed';
-      default:
-        return request.status;
-    }
-  }
-
-  Color _getStatusColor(BuildContext context) {
-    switch (request.status) {
-      case 'ACTIVE':
-        return Colors.blue;
-      case 'IN_PRAYER':
-        return Colors.orange;
-      case 'CLOSED':
-        return Colors.grey;
-      default:
-        return Theme.of(context).colorScheme.primary;
-    }
-  }
 }

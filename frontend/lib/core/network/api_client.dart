@@ -81,6 +81,7 @@ class ApiClient {
       'page': page,
       'limit': limit,
       'mine': mine,
+      '_t': DateTime.now().millisecondsSinceEpoch, // Cache busting
     });
   }
   
@@ -100,7 +101,9 @@ class ApiClient {
   }
   
   Future<Response> getPrayerMessages() async {
-    return _dio.get('/prayer/requests/messages');
+    return _dio.get('/prayer/requests/messages', queryParameters: {
+      '_t': DateTime.now().millisecondsSinceEpoch, // Cache busting
+    });
   }
   
   // Church endpoints

@@ -177,6 +177,9 @@ cd frontend && flutter run -d web-server --web-port 3002
 13. **Message API**: New endpoint `/api/prayer/requests/messages` to fetch completed prayer matches with messages
 14. **Dynamic UI**: "View Messages" button appears only for requests that have completed matches with messages
 15. **Database Schema**: Added `message` field to `PrayerMatch` model for storing encouraging words
+16. **Warm UI Design**: Beautiful, church-appropriate message display with quote styling and loving language
+17. **Auto-Status Updates**: Prayer requests automatically show as "Prayer Answered" when someone completes praying for them
+18. **Consistent Name Formatting**: All names display as "First Name L." format throughout the app
 
 ### Prayer Flow Sequence
 1. User prays for someone else
@@ -294,6 +297,105 @@ cd frontend && flutter run -d web-server --web-port 3002
 - CORS configuration for web
 - Rate limiting on API endpoints (2 prayer requests per day)
 - Input validation with Zod schemas
+
+## Code Style & Patterns
+
+### Flutter/Dart Style Guidelines
+- **Widget Structure**: Use `StatefulWidget` for complex UI with state, `StatelessWidget` for simple displays
+- **Dialog Patterns**: Always use `barrierDismissible: false` for important flows, provide clear `onSubmit`/`onCancel` callbacks
+- **State Management**: Use `setState()` for local UI state, Riverpod providers for app-wide state
+- **UI Consistency**: 
+  - Primary color for important actions and highlights
+  - Rounded corners with `BorderRadius.circular(12)` for cards and dialogs
+  - Consistent padding: `EdgeInsets.all(16)` for main content, `EdgeInsets.symmetric(horizontal: 20, vertical: 12)` for buttons
+  - Use `Theme.of(context).colorScheme` for consistent theming
+- **Empty States**: Always provide helpful, encouraging messages with clear CTAs
+- **Loading States**: Use `CircularProgressIndicator` in `Center` widget
+- **Error Handling**: Show user-friendly messages, never expose technical errors
+
+### Backend/TypeScript Style Guidelines
+- **API Responses**: Always return consistent JSON structure with proper HTTP status codes
+- **Error Handling**: Use try-catch blocks, return meaningful error messages
+- **Database Queries**: Use Prisma includes for related data, order by creation date DESC
+- **Validation**: Use Zod schemas for request validation
+- **Naming**: Use `formatDisplayName()` utility for consistent "First Name L." format
+- **Rate Limiting**: Implement on user-facing endpoints (e.g., prayer requests)
+
+### UI/UX Patterns (Church-Appropriate)
+- **Warm, Welcoming Language**: Use phrases like "encouraging words", "prayer answered", "blessed to pray"
+- **Visual Hierarchy**: 
+  - Remove unnecessary titles to maximize content space
+  - Use color coding: green for positive states, primary for actions
+  - Prominent CTAs with clear, action-oriented text
+- **Dialog Design**: 
+  - Warm, church-appropriate styling with quotes and loving language
+  - Clear visual separation between different message types
+  - Consistent button styling and spacing
+- **Status Indicators**: 
+  - Prioritize user-friendly status over technical status
+  - Use "Prayer Answered" instead of "COMPLETED"
+  - Show encouraging messages prominently
+
+### Visual Design System (CSS/Styling)
+
+**Global Theme**: The app uses a custom green-based theme defined in `lib/core/theme/app_theme.dart` with:
+- **Primary Color**: Deep green `Color(0xFF2E7D32)`
+- **Secondary Color**: Light green `Color(0xFF4CAF50)`
+- **Typography**: Inter font family with consistent text styles
+- **Border Radius**: 12px for cards/dialogs, 8px for buttons/inputs
+
+**Use Theme Colors** (not hardcoded colors):
+- **Primary**: `Theme.of(context).colorScheme.primary` (green)
+- **Surface**: `Theme.of(context).colorScheme.surface`
+- **Text**: `Theme.of(context).colorScheme.onSurface`
+- **Muted Text**: `Theme.of(context).colorScheme.onSurface.withOpacity(0.8)`
+
+**Custom Card Styling** (for special cards like prayer messages):
+```dart
+Container(
+  padding: EdgeInsets.all(16),
+  decoration: BoxDecoration(
+    color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+    borderRadius: BorderRadius.circular(12),
+    border: Border.all(
+      color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+      width: 1,
+    ),
+  ),
+)
+```
+
+**Button Styling**: Use theme defaults (already green):
+- `ElevatedButton()` - uses theme's green primary color
+- `OutlinedButton()` - uses theme's green primary color
+- `TextButton()` - uses theme's green primary color
+
+**Typography**: Use theme text styles:
+- Headers: `Theme.of(context).textTheme.titleMedium`
+- Body: `Theme.of(context).textTheme.bodyMedium`
+- Labels: `Theme.of(context).textTheme.labelMedium`
+
+**Icons**: 
+- Size: `size: 20` for inline, `size: 18` for buttons
+- Color: `Theme.of(context).colorScheme.primary` or match text color
+
+**Spacing**: 
+- Content: `EdgeInsets.all(16)`
+- Buttons: `EdgeInsets.symmetric(horizontal: 20, vertical: 12)`
+- Dialogs: `EdgeInsets.all(24)`
+- Sections: `SizedBox(height: 16)` or `SizedBox(height: 12)`
+
+### Data Flow Patterns
+- **Prayer Flow**: Task → Comment → Need Dialog → Request Dialog → Success
+- **API Integration**: Always use cache-busting parameters (`_t: timestamp`) for fresh data
+- **State Updates**: Update local state immediately for better UX, sync with backend
+- **Tab Management**: Load fresh data when switching to tabs that show user-specific content
+
+### Code Organization
+- **Feature Modules**: Keep related functionality together (prayer/, church/, etc.)
+- **Widget Separation**: Extract reusable dialogs and cards into separate files
+- **API Client**: Centralize all API calls in `api_client.dart`
+- **Models**: Use Freezed for immutable data classes with JSON serialization
 
 ## Future Enhancements
 - Push notifications for prayer requests

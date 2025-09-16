@@ -342,20 +342,6 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
     });
   }
 
-  String _getCurrentTabTitle() {
-    try {
-      switch (_tabController.index) {
-        case 0:
-          return 'Prayer';
-        case 1:
-          return 'My Requests';
-        default:
-          return 'Prayer';
-      }
-    } catch (e) {
-      return 'Prayer';
-    }
-  }
 
   Widget _buildFlowStep(String number, String text, IconData icon) {
     return Column(
@@ -396,28 +382,34 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_getCurrentTabTitle()),
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white70,
-          indicatorColor: Colors.white,
-          tabs: const [
-          Tab(text: 'Prayer', icon: Icon(Icons.favorite)),
-            Tab(text: 'My Requests', icon: Icon(Icons.list)),
-          ],
-        ),
-      ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : TabBarView(
-              controller: _tabController,
+          : Column(
               children: [
-                _buildPrayForOthersTab(),
-                _buildMyRequestsTab(),
+                Container(
+                  color: Theme.of(context).colorScheme.primary,
+                  child: TabBar(
+                    controller: _tabController,
+                    labelColor: Colors.white,
+                    unselectedLabelColor: Colors.white70,
+                    indicatorColor: Colors.white,
+                    tabs: const [
+                      Tab(text: 'Prayer', icon: Icon(Icons.favorite)),
+                      Tab(text: 'My Requests', icon: Icon(Icons.list)),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      _buildPrayForOthersTab(),
+                      _buildMyRequestsTab(),
+                    ],
+                  ),
+                ),
               ],
-      ),
+            ),
     );
   }
 
