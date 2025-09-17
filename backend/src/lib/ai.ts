@@ -34,6 +34,11 @@ export async function generateReflectionResponse(
   
   // Use Gemini AI if API key is available, otherwise fall back to mock
   const geminiApiKey = process.env.GEMINI_API_KEY;
+  console.log('Gemini API Key check:', {
+    hasKey: !!geminiApiKey,
+    keyLength: geminiApiKey?.length || 0,
+    keyStart: geminiApiKey?.substring(0, 10) || 'none'
+  });
   if (geminiApiKey) {
     try {
       return await generateReflectionResponseWithGemini(reflectionText, mood, excludedVerses);
@@ -140,7 +145,7 @@ export async function generateReflectionResponseWithGemini(
   excludedVerses: string[]
 ): Promise<AIResponse> {
   const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
-  const model = genAI.getGenerativeModel({ model: "gemini-pro" });
+  const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
   const prompt = `
     Generate a personalized, encouraging response for a faith-based reflection.

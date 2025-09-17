@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/models/reflection.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../../core/di/injection.dart';
 
 class CreateReflectionFab extends StatelessWidget {
   final Function(Reflection) onReflectionCreated;
@@ -25,13 +27,20 @@ class CreateReflectionFab extends StatelessWidget {
   void _showCreateReflectionDialog(BuildContext context) {
     showDialog(
       context: context,
-      builder: (context) => const CreateReflectionDialog(),
+      builder: (context) => CreateReflectionDialog(
+        onReflectionCreated: onReflectionCreated,
+      ),
     );
   }
 }
 
 class CreateReflectionDialog extends StatefulWidget {
-  const CreateReflectionDialog({super.key});
+  final Function(Reflection) onReflectionCreated;
+  
+  const CreateReflectionDialog({
+    super.key,
+    required this.onReflectionCreated,
+  });
 
   @override
   State<CreateReflectionDialog> createState() => _CreateReflectionDialogState();
@@ -68,24 +77,38 @@ class _CreateReflectionDialogState extends State<CreateReflectionDialog> {
     });
 
     try {
-      // TODO: Call API to create reflection
-      await Future.delayed(const Duration(seconds: 2));
-
-      final reflection = Reflection(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
+      // Call API to create reflection with AI response
+      print('Creating reflection with text: ${_textController.text.trim()}, mood: $_selectedMood');
+      final apiClient = getIt<ApiClient>();
+      final response = await apiClient.createReflection(
+        _textController.text.trim(),
         mood: _selectedMood,
-        text: _textController.text.trim(),
-        createdAt: DateTime.now(),
-        response: const ReflectionResponse(
-          scriptureRef: 'John 3:16',
-          scriptureText: 'For God so loved the world that he gave his one and only Son, that whoever believes in him shall not perish but have eternal life.',
-          responseText: 'Thank you for sharing your heart. God is with you in this moment. This verse reminds us of His incredible love for you.',
-        ),
       );
+      print('API response status: ${response.statusCode}');
 
-      if (mounted) {
-        Navigator.of(context).pop();
-        // TODO: Notify parent widget
+      if (response.statusCode == 201) {
+        final data = response.data as Map<String, dynamic>;
+        final reflectionData = data['reflection'] as Map<String, dynamic>;
+        final responseData = data['response'] as Map<String, dynamic>;
+        
+        final reflection = Reflection(
+          id: reflectionData['id'] as String,
+          mood: reflectionData['mood'] as String?,
+          text: reflectionData['text'] as String,
+          createdAt: DateTime.parse(reflectionData['createdAt'] as String),
+          response: ReflectionResponse(
+            scriptureRef: responseData['scriptureRef'] as String,
+            scriptureText: responseData['scriptureText'] as String,
+            responseText: responseData['responseText'] as String,
+          ),
+        );
+
+        if (mounted) {
+          Navigator.of(context).pop();
+          widget.onReflectionCreated(reflection);
+        }
+      } else {
+        throw Exception('Failed to create reflection');
       }
     } catch (e) {
       if (mounted) {

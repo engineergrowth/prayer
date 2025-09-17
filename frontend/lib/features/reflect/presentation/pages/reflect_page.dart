@@ -1,19 +1,20 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/models/reflection.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../../core/di/injection.dart';
 import '../widgets/reflection_card.dart';
 import '../widgets/create_reflection_fab.dart';
 
-class ReflectPage extends ConsumerStatefulWidget {
+class ReflectPage extends StatefulWidget {
   const ReflectPage({super.key});
 
   @override
-  ConsumerState<ReflectPage> createState() => _ReflectPageState();
+  State<ReflectPage> createState() => _ReflectPageState();
 }
 
-class _ReflectPageState extends ConsumerState<ReflectPage> {
+class _ReflectPageState extends State<ReflectPage> {
   final List<Reflection> _reflections = [];
   bool _isLoading = false;
 
@@ -28,12 +29,27 @@ class _ReflectPageState extends ConsumerState<ReflectPage> {
       _isLoading = true;
     });
 
-    // TODO: Load reflections from API
-    await Future.delayed(const Duration(seconds: 1));
-
-    setState(() {
-      _isLoading = false;
-    });
+    try {
+      final apiClient = getIt<ApiClient>();
+      final response = await apiClient.getReflections();
+      
+      if (response.statusCode == 200) {
+        final data = response.data as Map<String, dynamic>;
+        final reflectionsData = data['reflections'] as List<dynamic>;
+        final reflections = reflectionsData.map((json) => Reflection.fromJson(json)).toList();
+        
+        setState(() {
+          _reflections.clear();
+          _reflections.addAll(reflections);
+        });
+      }
+    } catch (e) {
+      print('Error loading reflections: $e');
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
+    }
   }
 
   void _onReflectionCreated(Reflection reflection) {
@@ -93,7 +109,12 @@ class _ReflectPageState extends ConsumerState<ReflectPage> {
             const SizedBox(height: 32),
             ElevatedButton.icon(
               onPressed: () {
-                // TODO: Navigate to create reflection
+                showDialog(
+                  context: context,
+                  builder: (context) => CreateReflectionDialog(
+                    onReflectionCreated: _onReflectionCreated,
+                  ),
+                );
               },
               icon: const Icon(Icons.add),
               label: const Text('Create First Reflection'),
