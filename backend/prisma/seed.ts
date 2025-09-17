@@ -390,16 +390,7 @@ async function main() {
     },
   });
 
-  // Update prayer requests to be unlocked
-  await prisma.prayerRequest.update({
-    where: { id: prayerRequest1.id },
-    data: { unlockedByMatchId: match1.id },
-  });
-
-  await prisma.prayerRequest.update({
-    where: { id: prayerRequest2.id },
-    data: { unlockedByMatchId: match2.id },
-  });
+  // Prayer requests are now automatically unlocked (no gate system)
 
   // Create completed prayer matches with messages for Sarah's requests (for testing)
   const sarahMatch1 = await prisma.prayerMatch.create({
@@ -433,30 +424,27 @@ async function main() {
     },
   });
 
-  // Update Sarah's requests to be unlocked and mark those with messages as answered
-  await prisma.prayerRequest.update({
-    where: { id: prayerRequest4.id },
-    data: { 
-      unlockedByMatchId: sarahMatch1.id,
-      isAnswered: true, // This request has encouraging messages
-    },
-  });
+// Mark requests with messages as answered
+await prisma.prayerRequest.update({
+  where: { id: prayerRequest4.id },
+  data: { 
+    isAnswered: true, // This request has encouraging messages
+  },
+});
 
-  await prisma.prayerRequest.update({
-    where: { id: prayerRequest7.id },
-    data: { 
-      unlockedByMatchId: sarahMatch2.id,
-      isAnswered: true, // This request has encouraging messages
-    },
-  });
+await prisma.prayerRequest.update({
+  where: { id: prayerRequest7.id },
+  data: { 
+    isAnswered: true, // This request has encouraging messages
+  },
+});
 
-  await prisma.prayerRequest.update({
-    where: { id: prayerRequest1.id },
-    data: { 
-      unlockedByMatchId: sarahMatch3.id,
-      isAnswered: false, // This request has no messages, so not answered
-    },
-  });
+await prisma.prayerRequest.update({
+  where: { id: prayerRequest1.id },
+  data: { 
+    isAnswered: false, // This request has no messages, so not answered
+  },
+});
 
   console.log('✅ Prayer requests and matches created');
 

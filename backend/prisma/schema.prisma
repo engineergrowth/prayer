@@ -72,6 +72,7 @@ model User {
   matchesAsIntercessor PrayerMatch[]   @relation("IntercessorRef")
   manages         Church[]
   reports         PrayerReport[]
+  skips           PrayerSkip[]        @relation("SkipperRef")
 }
 
 model UserProfile {
@@ -125,14 +126,11 @@ model PrayerRequest {
   status          PrayerRequestStatus @default(ACTIVE)
   isAnswered      Boolean           @default(false)
   createdAt       DateTime          @default(now())
-  
-  // Enforces the "pray-first" rule
-  unlockedByMatchId String?           @unique
-  unlockedByMatch   PrayerMatch?      @relation("RequestUnlockedBy", fields: [unlockedByMatchId], references: [id])
 
   // Matches created when others pray for THIS request
   matches         PrayerMatch[]     @relation("RequestBeingPrayedFor")
   reports         PrayerReport[]
+  skips           PrayerSkip[]      @relation("SkippedRequest")
   @@index([userId, createdAt])
 }
 
@@ -149,8 +147,6 @@ model PrayerMatch {
   // Optional encouraging message from the intercessor
   message           String?
 
-  // Back-relation for the unlock mechanism
-  unlocksRequest    PrayerRequest?  @relation("RequestUnlockedBy")
   @@index([requestId])
   @@index([intercessorUserId])
 }
@@ -226,4 +222,16 @@ model BiblePassageCache {
   reference String   @unique
   text      String
   createdAt DateTime @default(now())
+}
+
+model PrayerSkip {
+  id                String   @id @default(uuid())
+  requestId         String
+  request           PrayerRequest @relation("SkippedRequest", fields: [requestId], references: [id], onDelete: Cascade)
+  intercessorUserId String
+  intercessor       User     @relation("SkipperRef", fields: [intercessorUserId], references: [id], onDelete: Cascade)
+  createdAt         DateTime @default(now())
+  
+  @@index([intercessorUserId, createdAt])
+  @@index([requestId])
 }

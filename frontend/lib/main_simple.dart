@@ -10,11 +10,11 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Prayer App Test',
+      title: 'Christ Growth Test',
       theme: ThemeData(
         primarySwatch: Colors.green,
       ),
-      home: const MyHomePage(title: 'Prayer App Test'),
+      home: const MyHomePage(title: 'Christ Growth Test'),
     );
   }
 }

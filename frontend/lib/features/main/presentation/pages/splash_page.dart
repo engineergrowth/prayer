@@ -75,7 +75,7 @@ class _SplashPageState extends ConsumerState<SplashPage> {
             
             // App name
             Text(
-              'Prayer App',
+              'Christ Growth',
               style: Theme.of(context).textTheme.displayMedium?.copyWith(
                 color: Colors.white,
                 fontWeight: FontWeight.bold,

@@ -58,7 +58,7 @@ class PrayerRequestCard extends StatelessWidget {
             ],
             
             // Answered indicator
-            if (request.isAnswered) ...[
+            if (request.isAnswered == true) ...[
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(

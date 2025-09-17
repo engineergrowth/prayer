@@ -58,4 +58,4 @@ volumes:
 
 networks:
   default:
-    name: prayer_network
+    name: christ_growth_network

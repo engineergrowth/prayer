@@ -10,7 +10,7 @@ class PrayerRequest with _$PrayerRequest {
     required String title,
     String? details,
     required String status,
-    required bool isAnswered,
+    bool? isAnswered,
     required DateTime createdAt,
     required PrayerUser user,
   }) = _PrayerRequest;
@@ -55,7 +55,6 @@ class CreatePrayerRequest with _$CreatePrayerRequest {
   const factory CreatePrayerRequest({
     required String title,
     String? details,
-    required String unlockedByMatchId,
   }) = _CreatePrayerRequest;
   
   factory CreatePrayerRequest.fromJson(Map<String, dynamic> json) => _$CreatePrayerRequestFromJson(json);

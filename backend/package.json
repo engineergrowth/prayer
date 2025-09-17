@@ -1,7 +1,7 @@
 {
-  "name": "prayer-backend",
+  "name": "christ-growth-backend",
   "version": "1.0.0",
-  "description": "Faith community app backend API",
+  "description": "Christ Growth - Faith community app backend API",
   "main": "dist/index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",

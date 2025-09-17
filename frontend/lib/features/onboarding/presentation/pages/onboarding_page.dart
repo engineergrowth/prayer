@@ -15,7 +15,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
 
   final List<OnboardingStep> _steps = [
     OnboardingStep(
-      title: 'Welcome to Prayer App',
+      title: 'Welcome to Christ Growth',
       description: 'A faith-based community where believers come together to support each other through prayer, reflection, and fellowship.',
       icon: Icons.favorite,
       color: Colors.green,

@@ -5,7 +5,11 @@ import { authenticateToken } from '../middleware/auth';
 import { ValidationError, NotFoundError, ConflictError } from '../middleware/errorHandler';
 
 // Utility function to format display names consistently
-function formatDisplayName(displayName: string): string {
+function formatDisplayName(displayName: string | undefined): string {
+  if (!displayName) {
+    return 'Anonymous';
+  }
+  
   const parts = displayName.trim().split(' ');
   if (parts.length === 1) {
     return parts[0]; // Single name, return as is
@@ -23,7 +27,6 @@ const router = Router();
 const createPrayerRequestSchema = z.object({
   title: z.string().min(1, 'Title is required').max(200, 'Title too long'),
   details: z.string().max(1000, 'Details too long').optional(),
-  unlockedByMatchId: z.string().uuid('Invalid match ID'),
 });
 
 const paginationSchema = z.object({
@@ -76,7 +79,53 @@ router.get('/tasks/next', authenticateToken, async (req, res, next) => {
   try {
     const prisma = getPrismaClient();
     
-    // Find an active prayer request that the user hasn't already been assigned to
+    // Clean up abandoned prayer matches (older than 30 minutes)
+    const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000);
+    await prisma.prayerMatch.deleteMany({
+      where: {
+        status: 'PENDING',
+        createdAt: {
+          lt: thirtyMinutesAgo,
+        },
+      },
+    });
+    
+    // Check daily prayer limit: 3 prayers per day per user
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    
+    const todayPrayerCount = await prisma.prayerMatch.count({
+      where: {
+        intercessorUserId: req.user!.id,
+        status: 'COMPLETED',
+        completedAt: {
+          gte: today,
+          lt: tomorrow,
+        },
+      },
+    });
+    
+    console.log(`User ${req.user!.id} prayer count check:`, {
+      today: today.toISOString(),
+      tomorrow: tomorrow.toISOString(),
+      todayPrayerCount,
+      remaining: 3 - todayPrayerCount
+    });
+    
+    if (todayPrayerCount >= 3) {
+      return res.status(200).json({
+        message: 'No prayer tasks available at this time',
+        prayerLimit: {
+          limit: 3,
+          remaining: 0,
+        },
+      });
+    }
+    
+    // Find an active prayer request that the user hasn't already been assigned to or skipped
+    // Use a more efficient query with proper indexing
     const availableRequest = await prisma.prayerRequest.findFirst({
       where: {
         status: 'ACTIVE',
@@ -84,6 +133,11 @@ router.get('/tasks/next', authenticateToken, async (req, res, next) => {
         matches: {
           none: {
             intercessorUserId: req.user!.id, // User hasn't already been assigned
+          },
+        },
+        skips: {
+          none: {
+            intercessorUserId: req.user!.id, // User hasn't already skipped this request
           },
         },
       },
@@ -97,10 +151,18 @@ router.get('/tasks/next', authenticateToken, async (req, res, next) => {
       orderBy: {
         createdAt: 'asc', // Oldest first
       },
+      // Add limit for better performance
+      take: 1,
     });
     
     if (!availableRequest) {
-      res.status(404).json({ message: 'No prayer tasks available at this time' });
+      res.status(200).json({ 
+        message: 'No prayer tasks available at this time',
+        prayerLimit: {
+          limit: 3,
+          remaining: 3 - todayPrayerCount,
+        },
+      });
       return;
     }
     
@@ -131,10 +193,17 @@ router.get('/tasks/next', authenticateToken, async (req, res, next) => {
           id: match.request.id,
           title: match.request.title,
           details: match.request.details,
+          status: match.request.status,
+          isAnswered: match.request.isAnswered,
+          createdAt: match.request.createdAt,
           user: {
             displayName: formatDisplayName(match.request.user.displayName),
           },
         },
+      },
+      prayerLimit: {
+        limit: 3,
+        remaining: 3 - todayPrayerCount, // Count only completed prayers
       },
     });
   } catch (error) {
@@ -298,13 +367,252 @@ router.post('/matches/:matchId/complete', authenticateToken, async (req, res, ne
  *       409:
  *         description: Invalid unlock match, already used, or rate limit exceeded (max 2 requests per day)
  */
-router.post('/requests', authenticateToken, async (req, res, next) => {
+
+/**
+ * @swagger
+ * /api/prayer/skip:
+ *   post:
+ *     summary: Skip a prayer request
+ *     tags: [Prayer]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - requestId
+ *             properties:
+ *               requestId:
+ *                 type: string
+ *                 description: ID of the prayer request to skip
+ *     responses:
+ *       200:
+ *         description: Prayer request skipped successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                 skipsRemaining:
+ *                   type: integer
+ *       400:
+ *         description: Validation error
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Prayer request not found
+ *       429:
+ *         description: Daily skip limit exceeded (max 5 skips per day)
+ */
+router.post('/skip', authenticateToken, async (req, res, next) => {
   try {
-    const { title, details, unlockedByMatchId } = createPrayerRequestSchema.parse(req.body);
+    const { requestId } = req.body;
+    
+    if (!requestId || typeof requestId !== 'string') {
+      return res.status(400).json({ error: 'Request ID is required' });
+    }
     
     const prisma = getPrismaClient();
     
-    // Check rate limit: 2 prayer requests per day per user
+    // Check if the request exists
+    const request = await prisma.prayerRequest.findUnique({
+      where: { id: requestId },
+    });
+    
+    if (!request) {
+      return res.status(404).json({ error: 'Prayer request not found' });
+    }
+    
+    // Check daily skip limit: 5 skips per day per user
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    
+    const todaySkipCount = await prisma.prayerSkip.count({
+      where: {
+        intercessorUserId: req.user!.id,
+        createdAt: {
+          gte: today,
+          lt: tomorrow,
+        },
+      },
+    });
+    
+    if (todaySkipCount >= 5) {
+      return res.status(429).json({ 
+        error: 'Daily skip limit exceeded. You can only skip 5 prayer requests per day.',
+        skipsRemaining: 0
+      });
+    }
+    
+    // Check if user has already skipped this request
+    const existingSkip = await prisma.prayerSkip.findFirst({
+      where: {
+        requestId: requestId,
+        intercessorUserId: req.user!.id,
+      },
+    });
+    
+    if (existingSkip) {
+      return res.status(400).json({ error: 'You have already skipped this prayer request' });
+    }
+    
+    // Create the skip record
+    await prisma.prayerSkip.create({
+      data: {
+        requestId: requestId,
+        intercessorUserId: req.user!.id,
+      },
+    });
+    
+    const skipsRemaining = 5 - todaySkipCount - 1;
+    
+    res.json({
+      message: 'Prayer request skipped successfully',
+      skipsRemaining: skipsRemaining,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/prayer/matches/{matchId}/cancel:
+ *   post:
+ *     summary: Cancel a pending prayer match
+ *     tags: [Prayer]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: matchId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Match ID to cancel
+ *     responses:
+ *       200:
+ *         description: Prayer match cancelled successfully
+ *       404:
+ *         description: Match not found or not pending
+ *       401:
+ *         description: Unauthorized
+ */
+router.post('/matches/:matchId/cancel', authenticateToken, async (req, res, next) => {
+  try {
+    const { matchId } = req.params;
+    
+    const prisma = getPrismaClient();
+    
+    // Find and delete the pending match
+    const deletedMatch = await prisma.prayerMatch.deleteMany({
+      where: {
+        id: matchId,
+        intercessorUserId: req.user!.id,
+        status: 'PENDING',
+      },
+    });
+    
+    if (deletedMatch.count === 0) {
+      return res.status(404).json({ error: 'Match not found or not pending' });
+    }
+    
+    res.json({ message: 'Prayer match cancelled successfully' });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/prayer/limits:
+ *   get:
+ *     summary: Get user's daily limits and remaining counts
+ *     tags: [Prayer]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: User limits retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 prayersRemaining:
+ *                   type: integer
+ *                 requestsRemaining:
+ *                   type: integer
+ *                 skipsRemaining:
+ *                   type: integer
+ *       401:
+ *         description: Unauthorized
+ */
+router.get('/limits', authenticateToken, async (req, res, next) => {
+  try {
+    const prisma = getPrismaClient();
+    
+    // Check daily prayer limit
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    
+    const todayPrayerCount = await prisma.prayerMatch.count({
+      where: {
+        intercessorUserId: req.user!.id,
+        status: 'COMPLETED',
+        completedAt: {
+          gte: today,
+          lt: tomorrow,
+        },
+      },
+    });
+    
+    const todayRequestCount = await prisma.prayerRequest.count({
+      where: {
+        userId: req.user!.id,
+        createdAt: {
+          gte: today,
+          lt: tomorrow,
+        },
+      },
+    });
+    
+    const todaySkipCount = await prisma.prayerSkip.count({
+      where: {
+        intercessorUserId: req.user!.id,
+        createdAt: {
+          gte: today,
+          lt: tomorrow,
+        },
+      },
+    });
+    
+    res.json({
+      prayersRemaining: Math.max(0, 3 - todayPrayerCount),
+      requestsRemaining: Math.max(0, 3 - todayRequestCount),
+      skipsRemaining: Math.max(0, 5 - todaySkipCount),
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/requests', authenticateToken, async (req, res, next) => {
+  try {
+    const { title, details } = createPrayerRequestSchema.parse(req.body);
+    
+    const prisma = getPrismaClient();
+    
+    // Check rate limit: 3 prayer requests per day per user
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const tomorrow = new Date(today);
@@ -320,22 +628,8 @@ router.post('/requests', authenticateToken, async (req, res, next) => {
       },
     });
     
-    if (todayRequestCount >= 2) {
-      throw new ConflictError('Rate limit exceeded: You can only submit 2 prayer requests per day');
-    }
-    
-    // Verify the unlock match exists and belongs to the user
-    const unlockMatch = await prisma.prayerMatch.findFirst({
-      where: {
-        id: unlockedByMatchId,
-        intercessorUserId: req.user!.id,
-        status: 'COMPLETED',
-        unlocksRequest: null, // Not already used to unlock another request
-      },
-    });
-    
-    if (!unlockMatch) {
-      throw new ConflictError('Invalid or already used unlock match');
+    if (todayRequestCount >= 3) {
+      throw new ConflictError('Rate limit exceeded: You can only submit 3 prayer requests per day');
     }
     
     // Create the prayer request
@@ -344,7 +638,6 @@ router.post('/requests', authenticateToken, async (req, res, next) => {
         userId: req.user!.id,
         title,
         details,
-        unlockedByMatchId,
       },
     });
     
@@ -354,7 +647,9 @@ router.post('/requests', authenticateToken, async (req, res, next) => {
         title: request.title,
         details: request.details,
         status: request.status,
+        isAnswered: request.isAnswered,
         createdAt: request.createdAt,
+        user: { displayName: formatDisplayName(req.user!.displayName) },
       },
     });
   } catch (error) {

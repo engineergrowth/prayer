@@ -1,4 +1,4 @@
-import 'dart:math';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -20,22 +20,23 @@ class PrayerPage extends ConsumerStatefulWidget {
 class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStateMixin {
   late TabController _tabController;
   final List<PrayerRequest> _requests = [];
-  final List<PrayerRequest> _availableTasks = []; // Available prayer requests to pray for
-  final List<String> _skippedTaskIds = []; // Track which tasks have been skipped
-  final List<PrayerMessage> _messages = []; // Messages received for user's requests
+  final List<PrayerMessage> _messages = [];
   PrayerTask? _currentTask;
   bool _isLoading = false;
-  bool _canPostRequest = false; // Start as false - user must pray for someone first
-  int _skipsRemaining = 2; // User can skip up to 2 times
+  bool _isInDialogFlow = false;
+  Timer? _prayerTimeoutTimer;
+  
+  // Simple daily limits
+  int _prayersRemaining = 3; // Pray for others
+  int _requestsRemaining = 3; // Post prayer requests
+  int _skipsRemaining = 5; // Skip prayer requests
+  bool _hasAvailableRequests = true; // Whether there are prayer requests available to pray for
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     _tabController.addListener(() {
-      setState(() {}); // Rebuild to update title
-      
-      // Fetch fresh data when switching to "My Requests" tab
       if (_tabController.index == 1) {
         _loadMyRequests();
       }
@@ -45,6 +46,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
 
   @override
   void dispose() {
+    _prayerTimeoutTimer?.cancel();
     _tabController.dispose();
     super.dispose();
   }
@@ -55,44 +57,33 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
     });
 
     try {
-      // Load prayer data from API
       final apiClient = ref.read(apiClientProvider);
       
-      // Load user's own requests for "My Requests" tab
+      // Load user's requests
       final requestsResponse = await apiClient.getPrayerRequests(mine: true);
       if (requestsResponse.statusCode == 200) {
         final requestsData = requestsResponse.data as Map<String, dynamic>;
         final requestsList = requestsData['requests'] as List<dynamic>;
         
-        setState(() {
+      setState(() {
           _requests.clear();
           _requests.addAll(requestsList.map((json) => PrayerRequest.fromJson(json)));
         });
       }
       
-      // Load available prayer requests for praying (other people's requests)
-      final availableResponse = await apiClient.getPrayerRequests(mine: false);
-      if (availableResponse.statusCode == 200) {
-        final availableData = availableResponse.data as Map<String, dynamic>;
-        final availableList = availableData['requests'] as List<dynamic>;
-        
-        setState(() {
-          _availableTasks.clear();
-          _availableTasks.addAll(availableList.map((json) => PrayerRequest.fromJson(json)));
-          // Set the first task
-          _setCurrentTask();
-        });
+      // Load messages
+      await _loadMessages();
+      
+      // Load all limits at once
+      await _loadAllLimits();
+      
+      // Only check available requests if user has prayers remaining
+      if (_prayersRemaining > 0) {
+        await _checkAvailableRequests();
       }
       
-      // _canPostRequest stays false - user must complete a prayer task first
     } catch (e) {
       print('Error loading prayer data: $e');
-      // Fallback to empty state
-      setState(() {
-        _requests.clear();
-        _availableTasks.clear();
-        _currentTask = null;
-      });
     } finally {
       setState(() {
         _isLoading = false;
@@ -102,7 +93,6 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
 
   Future<void> _loadMyRequests() async {
     try {
-      // Load user's prayer requests from API
       final apiClient = ref.read(apiClientProvider);
       final requestsResponse = await apiClient.getPrayerRequests(mine: true);
       
@@ -116,7 +106,6 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
         });
       }
       
-      // Also load messages
       await _loadMessages();
     } catch (e) {
       print('Error loading my requests: $e');
@@ -138,44 +127,352 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
         });
       }
     } catch (e) {
-      // Handle error silently for now
       print('Error loading messages: $e');
     }
   }
 
-  void _setCurrentTask() {
-    // Get available tasks that haven't been skipped
-    final availableUnskippedTasks = _availableTasks
-        .where((task) => !_skippedTaskIds.contains(task.id))
-        .toList();
-    
-    if (availableUnskippedTasks.isNotEmpty) {
-      // Randomly select from available tasks
-      final random = Random();
-      final selectedTask = availableUnskippedTasks[random.nextInt(availableUnskippedTasks.length)];
+  Future<void> _loadPrayerCount() async {
+    try {
+      final apiClient = ref.read(apiClientProvider);
+      final response = await apiClient.getNextPrayerTask();
       
-      _currentTask = PrayerTask(
-        id: 'task_${selectedTask.id}',
-        request: selectedTask,
-      );
-    } else {
-      _currentTask = null;
+      print('Prayer count API response status: ${response.statusCode}');
+      
+      if (response.statusCode == 200) {
+        final data = response.data as Map<String, dynamic>;
+        final prayerLimitData = data['prayerLimit'] as Map<String, dynamic>;
+        
+        print('Prayer count loaded: ${prayerLimitData['remaining']} remaining');
+        
+        setState(() {
+          _prayersRemaining = prayerLimitData['remaining'] as int;
+        });
+      }
+    } catch (e) {
+      print('Error loading prayer count: $e');
+      // Don't change the count on error - keep current value
+      // This prevents the count from appearing to decrement on failed requests
     }
   }
 
-  void _onTaskSkipped() {
-    if (_skipsRemaining > 0 && _currentTask != null) {
-      setState(() {
-        _skipsRemaining--;
-        // Add current task to skipped list
-        _skippedTaskIds.add(_currentTask!.request.id);
-        // Get a new random task
-        _setCurrentTask();
-      });
+  Future<void> _loadRequestCount() async {
+    try {
+      final apiClient = ref.read(apiClientProvider);
+      final response = await apiClient.getPrayerRequests(mine: true);
       
-      // If no more tasks available after skipping, allow posting
-      if (_currentTask == null) {
-        _canPostRequest = true;
+      print('Request count API response status: ${response.statusCode}');
+      
+      if (response.statusCode == 200) {
+        final data = response.data as Map<String, dynamic>;
+        final requestsList = data['requests'] as List<dynamic>;
+        
+        // Count requests from today
+        final now = DateTime.now();
+        final today = DateTime(now.year, now.month, now.day);
+        final tomorrow = DateTime(now.year, now.month, now.day + 1);
+        
+        final todayRequestCount = requestsList.where((request) {
+          final createdAt = DateTime.parse(request['createdAt']);
+          return createdAt.isAfter(today) && createdAt.isBefore(tomorrow);
+        }).length;
+        
+        final remaining = 3 - todayRequestCount;
+        
+        print('Request count loaded: $todayRequestCount today, $remaining remaining');
+        
+        setState(() {
+          _requestsRemaining = remaining;
+        });
+      }
+    } catch (e) {
+      print('Error loading request count: $e');
+      // Don't change the count on error - keep current value
+      // This prevents the count from appearing to decrement on failed requests
+    }
+  }
+
+  Future<void> _loadAllLimits() async {
+    try {
+      final apiClient = ref.read(apiClientProvider);
+      final response = await apiClient.getPrayerLimits();
+      
+      if (response.statusCode == 200) {
+        final data = response.data as Map<String, dynamic>;
+        setState(() {
+          _prayersRemaining = data['prayersRemaining'] as int;
+          _requestsRemaining = data['requestsRemaining'] as int;
+          _skipsRemaining = data['skipsRemaining'] as int;
+        });
+      }
+    } catch (e) {
+      print('Error loading limits: $e');
+      // Don't change the counts on error - keep current values
+    }
+  }
+
+  Future<void> _loadSkipCount() async {
+    try {
+      // Calculate skip count based on today's skips
+      final today = DateTime.now();
+      final startOfDay = DateTime(today.year, today.month, today.day);
+      final endOfDay = startOfDay.add(const Duration(days: 1));
+      
+      final apiClient = ref.read(apiClientProvider);
+      final response = await apiClient.getPrayerRequests(mine: false);
+      
+      if (response.statusCode == 200) {
+        // For now, we'll assume 5 skips max and let the backend handle the real count
+        // The actual count will be updated when they skip a request
+        setState(() {
+          _skipsRemaining = 5; // Will be updated when they actually skip
+        });
+      }
+    } catch (e) {
+      print('Error loading skip count: $e');
+      // Don't change the count on error - keep current value
+    }
+  }
+
+  Future<void> _checkAvailableRequests() async {
+    try {
+      final apiClient = ref.read(apiClientProvider);
+      final response = await apiClient.getNextPrayerTask();
+      
+      if (response.statusCode == 200) {
+        final data = response.data as Map<String, dynamic>;
+        setState(() {
+          _hasAvailableRequests = data.containsKey('match');
+        });
+      } else {
+        setState(() {
+          _hasAvailableRequests = false;
+        });
+      }
+    } catch (e) {
+      print('Error checking available requests: $e');
+      // Don't change _hasAvailableRequests on error - keep current value
+      // This prevents the UI from flickering when there are network issues
+    }
+  }
+
+  Future<void> _loadNextPrayerTask() async {
+    try {
+      print('Calling getNextPrayerTask API...');
+      final apiClient = ref.read(apiClientProvider);
+      final response = await apiClient.getNextPrayerTask();
+      
+      print('API response status: ${response.statusCode}');
+      
+      if (response.statusCode == 200) {
+        final data = response.data as Map<String, dynamic>;
+        final prayerLimitData = data['prayerLimit'] as Map<String, dynamic>;
+        
+        print('Prayer limit remaining: ${prayerLimitData['remaining']}');
+        
+        setState(() {
+          _prayersRemaining = prayerLimitData['remaining'] as int;
+        });
+        
+        // Check if there's a match available
+        if (data.containsKey('match')) {
+          final matchData = data['match'] as Map<String, dynamic>;
+          print('Got prayer task: ${matchData['id']}');
+          
+          setState(() {
+        _currentTask = PrayerTask(
+              id: matchData['id'] as String,
+              request: PrayerRequest.fromJson(matchData['request']),
+            );
+            _isInDialogFlow = false; // Reset dialog flow when we get a task
+          });
+          
+          // Start 30-minute timeout for this prayer match
+          _startPrayerTimeout();
+        } else {
+          print('No prayer tasks available');
+          setState(() {
+            _currentTask = null;
+            _isInDialogFlow = false;
+          });
+        }
+      } else if (response.statusCode == 200) {
+        final data = response.data as Map<String, dynamic>;
+        
+        if (!data.containsKey('match')) {
+          print('No prayer tasks available - all requests have been prayed for or skipped');
+          setState(() {
+            _currentTask = null;
+            _isInDialogFlow = false;
+          });
+          
+          // Update prayer count from the response
+          if (data.containsKey('prayerLimit')) {
+            final prayerLimitData = data['prayerLimit'] as Map<String, dynamic>;
+            setState(() {
+              _prayersRemaining = prayerLimitData['remaining'] as int;
+            });
+          }
+          
+          // Show a friendly message to the user
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('No more prayer requests available. All requests have been prayed for or skipped.'),
+                backgroundColor: Colors.blue,
+                duration: Duration(seconds: 3),
+              ),
+            );
+          }
+        }
+      }
+    } catch (e) {
+      print('Error loading next prayer task: $e');
+      setState(() {
+        _currentTask = null;
+        _isInDialogFlow = false;
+      });
+    }
+  }
+
+  void _onPrayForOthers() {
+    print('Pray for Others clicked. Prayers remaining: $_prayersRemaining, Available requests: $_hasAvailableRequests');
+    
+    if (_prayersRemaining <= 0) {
+      print('Prayer limit reached, showing limit message');
+      _showPrayerLimitMessage();
+      return;
+    }
+    
+    if (!_hasAvailableRequests) {
+      print('No available requests, showing message');
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No prayer requests available at this time.'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+    
+    print('Loading next prayer task...');
+    setState(() {
+      _isInDialogFlow = true;
+    });
+    
+    _loadNextPrayerTask();
+  }
+
+  void _onNeedPrayer() {
+    if (_requestsRemaining <= 0) {
+      _showRequestLimitMessage();
+      return;
+    }
+    
+      setState(() {
+      _isInDialogFlow = true;
+    });
+    
+    _showPrayerRequestDialog();
+  }
+
+  void _onTaskCompleted() async {
+    // Cancel the timeout timer
+    _prayerTimeoutTimer?.cancel();
+    
+    if (_currentTask != null) {
+      try {
+        // Complete the prayer match via API
+        final apiClient = ref.read(apiClientProvider);
+        await apiClient.completePrayerMatch(_currentTask!.id);
+        print('Prayer match completed successfully');
+        
+        // Update prayer count after completion
+        setState(() {
+          _prayersRemaining--;
+        });
+        
+        // Refresh available requests check only if we still have prayers remaining
+        if (_prayersRemaining > 0) {
+          await _checkAvailableRequests();
+        }
+      } catch (e) {
+        print('Error completing prayer match: $e');
+      }
+    }
+    
+    setState(() {
+      _isInDialogFlow = false;
+    });
+    
+    _showPrayerCompletionDialog();
+  }
+
+  void _onTaskSkipped() async {
+    // Cancel the timeout timer
+    _prayerTimeoutTimer?.cancel();
+    
+    if (_skipsRemaining > 0 && _currentTask != null) {
+      try {
+        final apiClient = ref.read(apiClientProvider);
+        final response = await apiClient.skipPrayerRequest(_currentTask!.request.id);
+        
+        if (response.statusCode == 200) {
+          final data = response.data as Map<String, dynamic>;
+          final skipsRemaining = data['skipsRemaining'] as int;
+          
+          setState(() {
+            _skipsRemaining = skipsRemaining;
+            _currentTask = null;
+          });
+          
+          // Refresh all limits to ensure UI is up to date
+          await _loadAllLimits();
+          
+          // Refresh available requests check and load the next prayer task only if we still have prayers remaining
+          if (_prayersRemaining > 0) {
+            await _checkAvailableRequests();
+            _loadNextPrayerTask();
+          } else {
+            // If no prayers remaining, just check available requests to update UI
+            await _checkAvailableRequests();
+          }
+        } else if (response.statusCode == 429) {
+          // Skip limit reached
+          final data = response.data as Map<String, dynamic>;
+          final skipsRemaining = data['skipsRemaining'] as int;
+
+          setState(() {
+            _skipsRemaining = skipsRemaining;
+            _currentTask = null;
+          });
+          
+          // Refresh all limits to ensure UI is up to date
+          await _loadAllLimits();
+          
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('You have reached your daily skip limit of 5. Please try again tomorrow.'),
+              backgroundColor: Colors.orange,
+            ),
+          );
+          
+          // Refresh available requests check and load the next prayer task only if we still have prayers remaining
+          if (_prayersRemaining > 0) {
+            await _checkAvailableRequests();
+            _loadNextPrayerTask();
+          } else {
+            // If no prayers remaining, just check available requests to update UI
+            await _checkAvailableRequests();
+          }
+        }
+      } catch (e) {
+        print('Error skipping prayer request: $e');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to skip prayer request: ${e.toString()}'),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
       }
     }
   }
@@ -197,29 +494,12 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
   void _handleReport(String reason) async {
     if (_currentTask != null) {
       try {
-        // For development: Check if this is a real UUID (from database) or mock UUID
-        final isRealUuid = _currentTask!.request.id.contains('-') && _currentTask!.request.id.length == 36;
+        final apiClient = ref.read(apiClientProvider);
+        await apiClient.reportPrayerRequest(
+          _currentTask!.request.id,
+          reason,
+        );
         
-        if (isRealUuid) {
-          // Send report to API for real database requests
-          final apiClient = ref.read(apiClientProvider);
-          await apiClient.reportPrayerRequest(
-            _currentTask!.request.id,
-            reason,
-          );
-        } else {
-          // For mock data, just log the report
-          print('Reported mock request: ${_currentTask!.request.id} - Reason: $reason');
-        }
-        
-        // Add to skipped list (doesn't count against user's skips)
-        setState(() {
-          _skippedTaskIds.add(_currentTask!.request.id);
-          // Get a new random task
-          _setCurrentTask();
-        });
-        
-        // Show confirmation
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -229,10 +509,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
           );
         }
         
-        // If no more tasks available after reporting, allow posting
-        if (_currentTask == null) {
-          _canPostRequest = true;
-        }
+        _loadNextPrayerTask();
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -246,47 +523,26 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
     }
   }
 
-  void _onTaskCompleted() {
-    setState(() {
-      _currentTask = null;
-      _canPostRequest = true;
-    });
-    
-    // Show optional message dialog, then redirect to prayer box
-    _showPrayerCompletionDialog();
-  }
-
   void _showPrayerCompletionDialog() {
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (context) => PrayerCompletionDialog(
         onMessageSubmitted: (message) {
-          // TODO: Send message to API if needed
           Navigator.of(context).pop();
-          _showPrayerNeedDialog();
+          // Go back to main screen - UI will show appropriate status
+    setState(() {
+            _currentTask = null;
+            _isInDialogFlow = false;
+          });
         },
         onSkip: () {
           Navigator.of(context).pop();
-          _showPrayerNeedDialog();
-        },
-      ),
-    );
-  }
-
-  void _showPrayerNeedDialog() {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => PrayerNeedDialog(
-        onYes: () {
-          Navigator.of(context).pop();
-          _showPrayerRequestDialog();
-        },
-        onNo: () {
-          Navigator.of(context).pop();
-          // User doesn't need prayer, just show success message
-          _showPrayerSuccessMessage();
+          // Go back to main screen - UI will show appropriate status
+      setState(() {
+            _currentTask = null;
+            _isInDialogFlow = false;
+          });
         },
       ),
     );
@@ -297,86 +553,452 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
       context: context,
       barrierDismissible: false,
       builder: (context) => PrayerRequestDialog(
-        onSubmit: (title, details) {
-          // Add the new prayer request to the list
-          final newRequest = PrayerRequest(
-            id: DateTime.now().millisecondsSinceEpoch.toString(),
-            title: title,
-            details: details,
-            status: 'ACTIVE',
-            isAnswered: false,
-            createdAt: DateTime.now(),
-            user: const PrayerUser(displayName: 'You'), // Current user
-          );
-          
-          setState(() {
-            _requests.insert(0, newRequest); // Add to beginning of list
-            _canPostRequest = false; // Reset after posting
-          });
+        onSubmit: (title, details) async {
+          // Create prayer request via API
+          try {
+            final apiClient = ref.read(apiClientProvider);
+            final response = await apiClient.createPrayerRequest(title, details: details);
+            
+            if (response.statusCode == 201) {
+              final responseData = response.data as Map<String, dynamic>;
+              final requestData = responseData['request'] as Map<String, dynamic>;
+              
+              final newRequest = PrayerRequest.fromJson(requestData);
+              
+              setState(() {
+                _requests.insert(0, newRequest);
+                _requestsRemaining--;
+                _isInDialogFlow = false;
+              });
+            } else {
+              throw Exception('Failed to create prayer request');
+            }
+          } catch (e) {
+            print('Error creating prayer request: $e');
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Failed to create prayer request: ${e.toString()}'),
+                  backgroundColor: Theme.of(context).colorScheme.error,
+                ),
+              );
+            }
+            setState(() {
+              _isInDialogFlow = false;
+            });
+            return;
+          }
           
           Navigator.of(context).pop();
-          _showPrayerSuccessMessage();
+          _showRequestSuccessMessage();
         },
         onCancel: () {
           Navigator.of(context).pop();
-          // Don't show success message if user cancels
+    setState(() {
+            _isInDialogFlow = false;
+          });
         },
       ),
     );
   }
 
-  void _showPrayerSuccessMessage() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Thank you for participating in our prayer community!'),
-        backgroundColor: Colors.green,
-        duration: Duration(seconds: 3),
+  void _showThankYouMessage() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: [
+            Icon(
+              Icons.favorite,
+              color: Theme.of(context).colorScheme.primary,
+              size: 24,
+            ),
+            const SizedBox(width: 12),
+            const Text(
+              'Thank You for Your Heart',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.favorite,
+              color: Theme.of(context).colorScheme.primary.withOpacity(0.7),
+              size: 48,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'What a blessing you have been to our community today!',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Your prayers have touched hearts and brought hope. We invite you to come back tomorrow to continue being a light in our community.',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                height: 1.4,
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.schedule,
+                    color: Theme.of(context).colorScheme.primary,
+                    size: 16,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Come back tomorrow to pray for others again',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.primary,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              // Clear current task and go back to main screen
+    setState(() {
+                _currentTask = null;
+              });
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            child: const Text(
+              'Blessed to Return Tomorrow',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  void _onRequestCreated(PrayerRequest request) {
-    setState(() {
-      _requests.insert(0, request);
-      _canPostRequest = false; // Reset after posting
+  void _showRequestSuccessMessage() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: [
+            Icon(
+              Icons.favorite,
+              color: Theme.of(context).colorScheme.primary,
+              size: 24,
+            ),
+            const SizedBox(width: 12),
+            const Text(
+              'Prayer Request Sent',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.favorite,
+              color: Theme.of(context).colorScheme.primary.withOpacity(0.7),
+              size: 48,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Your prayer request has been shared with our community.',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              _getRequestMessage(),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                height: 1.4,
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            child: const Text(
+              'Blessed',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showPrayerLimitMessage() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: [
+            Icon(
+              Icons.favorite,
+              color: Theme.of(context).colorScheme.primary,
+              size: 24,
+            ),
+            const SizedBox(width: 12),
+            const Text(
+              'Daily Prayer Limit Reached',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.favorite,
+              color: Theme.of(context).colorScheme.primary.withOpacity(0.7),
+              size: 48,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Thank you for your faithful prayers today!',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'You have reached your daily limit of 3 prayers for others. You can still share your own prayer needs.',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                height: 1.4,
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            child: const Text(
+              'Blessed',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showRequestLimitMessage() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: [
+            Icon(
+              Icons.favorite,
+              color: Theme.of(context).colorScheme.primary,
+              size: 24,
+            ),
+            const SizedBox(width: 12),
+            const Text(
+              'Daily Request Limit Reached',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.favorite,
+              color: Theme.of(context).colorScheme.primary.withOpacity(0.7),
+              size: 48,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Thank you for sharing your prayer needs!',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Thank you for supporting our community! Your prayers mean so much to others. Please come back tomorrow to share more prayer needs.',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                height: 1.4,
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            child: const Text(
+              'Blessed',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _getPrayerMessage() {
+    if (_prayersRemaining <= 0) {
+      return 'You have reached your daily limit of 3 prayers for others.';
+    } else if (_prayersRemaining == 1) {
+      return 'You can pray for someone else 1 more time today.';
+    } else {
+      return 'You can pray for someone else $_prayersRemaining more times today.';
+    }
+  }
+
+  String _getRequestMessage() {
+    if (_requestsRemaining <= 0) {
+      return 'You have reached your daily limit of 3 prayer requests.';
+    } else if (_requestsRemaining == 1) {
+      return 'You can request prayer 1 more time today.';
+    } else {
+      return 'You can request prayer $_requestsRemaining more times today.';
+    }
+  }
+
+  String _getWelcomeMessage() {
+    if (_prayersRemaining > 0 && _hasAvailableRequests) {
+      return 'Choose how you\'d like to participate in our prayer community today.';
+    } else if (_prayersRemaining > 0 && !_hasAvailableRequests) {
+      return 'Prayer requests have been filled! You can still request prayer below.';
+    } else {
+      return 'Choose how you\'d like to participate in our prayer community today.';
+    }
+  }
+
+  String _getStatusText() {
+    List<String> messages = [];
+    
+    if (_prayersRemaining > 0) {
+      messages.add(_getPrayerMessage());
+    }
+    
+    if (_requestsRemaining > 0) {
+      messages.add(_getRequestMessage());
+    }
+    
+    return messages.join(' • ');
+  }
+
+  void _startPrayerTimeout() {
+    // Cancel any existing timer
+    _prayerTimeoutTimer?.cancel();
+    
+    // Start a 30-minute timer
+    _prayerTimeoutTimer = Timer(const Duration(minutes: 30), () {
+      _cancelCurrentPrayerMatch();
     });
   }
 
-
-  Widget _buildFlowStep(String number, String text, IconData icon) {
-    return Column(
-      children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.primary,
-            shape: BoxShape.circle,
+  void _cancelCurrentPrayerMatch() {
+    if (_currentTask != null) {
+      print('Prayer match timed out, cancelling: ${_currentTask!.id}');
+      
+      // Cancel the match on the backend
+      final apiClient = ref.read(apiClientProvider);
+      apiClient.cancelPrayerMatch(_currentTask!.id).catchError((error) {
+        print('Error cancelling prayer match: $error');
+      });
+      
+      // Clear the current task
+      setState(() {
+        _currentTask = null;
+        _isInDialogFlow = false;
+      });
+      
+      // Show a message to the user
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Prayer session timed out. The request has been returned to the queue.'),
+            backgroundColor: Colors.orange,
+            duration: Duration(seconds: 3),
           ),
-          child: Center(
-            child: Text(
-              number,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Icon(icon, color: Theme.of(context).colorScheme.primary, size: 20),
-        const SizedBox(height: 4),
-        Text(
-          text,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).colorScheme.primary,
-            fontWeight: FontWeight.w500,
-          ),
-          textAlign: TextAlign.center,
-        ),
-      ],
-    );
+        );
+      }
+    }
   }
 
   @override
@@ -389,35 +1011,46 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
                 Container(
                   color: Theme.of(context).colorScheme.primary,
                   child: TabBar(
-                    controller: _tabController,
+          controller: _tabController,
                     labelColor: Colors.white,
                     unselectedLabelColor: Colors.white70,
                     indicatorColor: Colors.white,
-                    tabs: const [
+          tabs: const [
                       Tab(text: 'Prayer', icon: Icon(Icons.favorite)),
-                      Tab(text: 'My Requests', icon: Icon(Icons.list)),
-                    ],
-                  ),
-                ),
+            Tab(text: 'My Requests', icon: Icon(Icons.list)),
+          ],
+        ),
+      ),
                 Expanded(
                   child: TabBarView(
-                    controller: _tabController,
-                    children: [
-                      _buildPrayForOthersTab(),
-                      _buildMyRequestsTab(),
-                    ],
-                  ),
-                ),
+              controller: _tabController,
+              children: [
+                _buildPrayForOthersTab(),
+                _buildMyRequestsTab(),
               ],
             ),
+                ),
+              ],
+      ),
     );
   }
 
   Widget _buildPrayForOthersTab() {
+    // Show blank background during dialog flow
+    if (_isInDialogFlow) {
+      return Container(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        child: const Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+    
+    // Show prayer task if available
     if (_currentTask != null) {
       return Column(
         children: [
-          // Header message when there's a task
+          // Header message
           Container(
             width: double.infinity,
             margin: const EdgeInsets.all(16),
@@ -439,7 +1072,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Someone needs prayer. To post your prayer request, we ask that you pray for someone in our community first.',
+                    'Someone needs prayer. Please pray for them and leave an encouraging message.',
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                       color: Theme.of(context).colorScheme.primary,
                       fontWeight: FontWeight.w500,
@@ -456,49 +1089,140 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
         child: PrayerTaskCard(
           task: _currentTask!,
           onCompleted: _onTaskCompleted,
-                onSkipped: _skipsRemaining > 0 ? _onTaskSkipped : null,
-                onReported: _onTaskReported,
-                skipsRemaining: _skipsRemaining,
-              ),
-            ),
+          onSkipped: _onTaskSkipped,
+          onReported: _onTaskReported,
+          skipsRemaining: _skipsRemaining,
         ),
+            ),
+          ),
         ],
       );
     }
 
+    // Main screen with two buttons
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            // Always show welcome message and heart
             Icon(
-              Icons.favorite_border,
+              Icons.favorite,
               size: 80,
-              color: Theme.of(context).colorScheme.primary.withOpacity(0.5),
+              color: Theme.of(context).colorScheme.primary.withOpacity(0.7),
             ),
             const SizedBox(height: 24),
             Text(
-              'No Prayer Requests Available',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'There are no prayer requests from the community right now. You can still submit your own prayer request using the button below.',
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+              'Welcome to Our Prayer Community',
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: Theme.of(context).colorScheme.primary,
               ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 32),
-            ElevatedButton.icon(
-              onPressed: () {
-                // Show prayer request dialog directly
-                _showPrayerRequestDialog();
-              },
-              icon: const Icon(Icons.add),
-              label: const Text('Request Prayer'),
+            const SizedBox(height: 16),
+            Text(
+              _getWelcomeMessage(),
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
+              ),
+              textAlign: TextAlign.center,
             ),
+            const SizedBox(height: 40),
+            
+            // Pray for Others button - only show if prayers remaining AND there are available requests
+            if (_prayersRemaining > 0 && _hasAvailableRequests) ...[
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _onPrayForOthers,
+                  icon: const Icon(Icons.favorite, size: 24),
+                  label: const Text('Pray for Others', style: TextStyle(fontSize: 18)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 18),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+            ],
+            
+            
+            // Request Prayer button - only show if requests remaining
+            if (_requestsRemaining > 0) ...[
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _onNeedPrayer,
+                  icon: const Icon(Icons.favorite_border, size: 24),
+                  label: const Text('Request Prayer', style: TextStyle(fontSize: 18)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 18),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 32),
+            
+            // Status messages
+            if (_prayersRemaining > 0 || _requestsRemaining > 0) ...[
+              Text(
+                _getStatusText(),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ] else ...[
+              // Special message when both limits are reached
+              Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.favorite,
+                      color: Theme.of(context).colorScheme.primary,
+                      size: 48,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Thank You for Supporting Our Community!',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Your prayers and participation mean so much to our community. Please come back tomorrow to continue supporting others and sharing your prayer needs.',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.primary.withOpacity(0.8),
+                        height: 1.4,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -525,7 +1249,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
               ),
               const SizedBox(height: 16),
               Text(
-                'You haven\'t submitted any prayer requests yet. To get started, go to the Prayer tab and pray for someone in our community first.',
+                'You haven\'t submitted any prayer requests yet. Go to the Prayer tab to get started.',
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                   color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
                   height: 1.5,
@@ -535,7 +1259,6 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
               const SizedBox(height: 32),
               ElevatedButton.icon(
                 onPressed: () {
-                  // Switch to the Prayer tab
                   _tabController.animateTo(0);
                 },
                 icon: const Icon(Icons.favorite),
@@ -1060,7 +1783,7 @@ class _PrayerCompletionDialogState extends State<PrayerCompletionDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Thank you for praying! Would you like to leave an encouraging message for the person you prayed for?',
+            'Thank you for praying! Would you like to leave an encouraging message for this person?',
             style: TextStyle(fontSize: 16),
           ),
           const SizedBox(height: 16),

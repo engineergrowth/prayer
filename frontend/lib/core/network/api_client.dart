@@ -68,11 +68,10 @@ class ApiClient {
     return _dio.post('/prayer/matches/$matchId/complete');
   }
   
-  Future<Response> createPrayerRequest(String title, {String? details, required String unlockedByMatchId}) async {
+  Future<Response> createPrayerRequest(String title, {String? details}) async {
     return _dio.post('/prayer/requests', data: {
       'title': title,
       if (details != null) 'details': details,
-      'unlockedByMatchId': unlockedByMatchId,
     });
   }
   
@@ -149,5 +148,20 @@ class ApiClient {
     return _dio.get('/bible/passage', queryParameters: {
       'ref': reference,
     });
+  }
+  
+  // Skip prayer request
+  Future<Response> skipPrayerRequest(String requestId) async {
+    return _dio.post('/prayer/skip', data: {
+      'requestId': requestId,
+    });
+  }
+
+  Future<Response> cancelPrayerMatch(String matchId) async {
+    return _dio.post('/prayer/matches/$matchId/cancel');
+  }
+
+  Future<Response> getPrayerLimits() async {
+    return _dio.get('/prayer/limits');
   }
 }

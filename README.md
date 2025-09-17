@@ -1,4 +1,4 @@
-# Faith Community App
+# Christ Growth
 
 A faith-based community application that fosters active participation through prayer swaps, daily reflections, church events, and Bible study.
 
@@ -20,19 +20,20 @@ This is a monorepo containing:
 - "Give-to-receive" prayer request system
 - Users must pray for others before posting their own requests
 - **Queue-based assignment**: System assigns oldest available prayer request from the queue
-- **Skip functionality**: Users can skip up to 2 prayer requests per session
+- **Daily limits**: 3 prayers for others per day, 3 prayer requests per day, 5 skips per day
+- **Skip functionality**: Users can skip prayer requests they don't want to pray for
 - **Report system**: Users can report inappropriate requests with predefined reasons
-- **Randomized selection**: After skipping, system randomly selects next available request
-- **New**: "Do you need prayer today?" dialog after completing prayer tasks
-- **New**: Dedicated prayer request form dialog
-- **New**: Real-time updates in "My Requests" tab
-- **New**: Rate limiting (2 prayer requests per day per user)
-- **New**: User-friendly empty states for better UX
-- **New**: Message viewing system - users can see encouraging messages left by others who prayed for their requests
-- **New**: Dynamic "View Messages" button that appears only for requests with completed prayer matches containing messages
-- Optional encouraging messages after prayer completion
-- Smart flow redirection to prayer box after completion
-- Active community participation through prayer swaps
+- **Dynamic UI**: Main screen adapts based on remaining limits and available requests
+- **Message viewing system**: Users can see encouraging messages left by others who prayed for their requests
+- **Dynamic "View Messages" button**: Appears only for requests with completed prayer matches containing messages
+- **Abandoned request handling**: 30-minute timeout system to return abandoned requests to queue
+- **Prayer Need Dialog**: "Do you need prayer today?" dialog after completing prayer tasks
+- **Prayer Request Dialog**: Dedicated form for submitting prayer requests
+- **Real-time updates**: "My Requests" tab fetches fresh data when switched to
+- **User-friendly empty states**: Better UX with encouraging messages
+- **Optional encouraging messages**: Intercessors can leave encouraging words after prayer completion
+- **Smart flow redirection**: Automatic navigation to prayer box after completion
+- **Active community participation**: Through prayer swaps and daily limits
 
 ### Church Tab
 - Events-first directory of church sermons
@@ -143,12 +144,15 @@ flutter analyze  # Run static analysis
 - `POST /api/auth/refresh` - Refresh access token
 
 ### Prayer System
-- `GET /api/prayer/tasks/next` - Get next prayer task
+- `GET /api/prayer/tasks/next` - Get next prayer task (returns 200 with prayerLimit when none available)
 - `POST /api/prayer/matches/:id/complete` - Complete prayer task with optional message
-- `POST /api/prayer/requests` - Create prayer request (rate limited to 2/day)
+- `POST /api/prayer/matches/:id/cancel` - Cancel pending prayer match
+- `POST /api/prayer/requests` - Create prayer request (rate limited to 3/day)
 - `GET /api/prayer/requests` - Get prayer requests (with mine=true/false filter)
 - `GET /api/prayer/matches/mine` - Get my prayer tasks
 - `GET /api/prayer/requests/messages` - Get completed prayer matches with messages for user's requests
+- `POST /api/prayer/skip` - Skip a prayer request (rate limited to 5/day)
+- `GET /api/prayer/limits` - Get user's daily remaining counts (prayers, requests, skips)
 - `POST /api/prayer/report` - Report inappropriate prayer request
 
 ### Reflections
@@ -172,7 +176,8 @@ flutter analyze  # Run static analysis
 - Redis for caching and job queues
 - JWT authentication with refresh tokens
 - Swagger for API documentation
-- Rate limiting with Redis
+- Rate limiting with Redis (3 prayers/day, 3 requests/day, 5 skips/day)
+- Database indexing for performance optimization
 
 ### Frontend
 - Flutter with Dart
@@ -195,24 +200,26 @@ flutter analyze  # Run static analysis
 
 ## Recent Updates
 
-### Prayer Flow Improvements
-1. **Prayer Need Dialog**: Added "Do you need prayer today?" dialog after completing prayer tasks
-2. **Prayer Request Dialog**: Created dedicated form for submitting prayer requests
-3. **Tab Refresh**: "My Requests" tab now fetches fresh data when switched to
-4. **Rate Limiting**: Added 2 prayer requests per day limit per user
-5. **Skip Feature**: Users can skip up to 2 prayer requests per session with "Skip (x remaining)" button
-6. **Report System**: Users can report inappropriate requests with predefined reasons (inappropriate content, spam, etc.)
-7. **Randomized Selection**: After skipping, system randomly selects next available request to prevent getting stuck with bad requests
-8. **Auto-skip on Report**: Reporting a request automatically skips it without counting against user's skip limit
-9. **UI Improvements**: Better messaging, removed FAB, improved tab visibility, user-friendly empty states
-10. **Real API Integration**: Frontend now uses real database data instead of mock data
-11. **Message System**: Users can view encouraging messages left by others who prayed for their requests
-12. **Message API**: New endpoint `/api/prayer/requests/messages` to fetch completed prayer matches with messages
-13. **Dynamic UI**: "View Messages" button appears only for requests that have completed matches with messages
-14. **Database Schema**: Added `message` field to `PrayerMatch` model for storing encouraging words
-15. **Warm UI Design**: Beautiful, church-appropriate message display with quote styling and loving language
-16. **Auto-Status Updates**: Prayer requests automatically show as "Prayer Answered" when someone completes praying for them
-17. **Consistent Name Formatting**: All names display as "First Name L." format throughout the app
+### Prayer System Overhaul
+1. **Daily Limits System**: Implemented 3 prayers for others, 3 prayer requests, and 5 skips per day
+2. **Dynamic UI**: Main screen adapts based on remaining limits and available requests
+3. **Prayer Need Dialog**: Added "Do you need prayer today?" dialog after completing prayer tasks
+4. **Prayer Request Dialog**: Created dedicated form for submitting prayer requests
+5. **Tab Refresh**: "My Requests" tab now fetches fresh data when switched to
+6. **Skip Feature**: Users can skip prayer requests they don't want to pray for
+7. **Report System**: Users can report inappropriate requests with predefined reasons
+8. **Message System**: Users can view encouraging messages left by others who prayed for their requests
+9. **Message API**: New endpoint `/api/prayer/requests/messages` to fetch completed prayer matches with messages
+10. **Dynamic UI**: "View Messages" button appears only for requests that have completed matches with messages
+11. **Database Schema**: Added `message` field to `PrayerMatch` model and `PrayerSkip` model
+12. **Warm UI Design**: Beautiful, church-appropriate message display with quote styling and loving language
+13. **Auto-Status Updates**: Prayer requests automatically show as "Prayer Answered" when someone completes praying for them
+14. **Consistent Name Formatting**: All names display as "First Name L." format throughout the app
+15. **Abandoned Request Handling**: 30-minute timeout system to return abandoned requests to queue
+16. **UI/UX Improvements**: Removed AppBar titles, improved spacing, better empty states
+17. **Backend Optimization**: Added database indexes for performance, consolidated API endpoints
+18. **Error Handling**: Improved error messages and user feedback
+19. **Real API Integration**: Frontend now uses real database data instead of mock data
 
 ### Prayer Flow Sequence
 1. User prays for someone else

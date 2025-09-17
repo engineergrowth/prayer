@@ -36,10 +36,14 @@ Future<void> setupDependencies() async {
   );
   
   // Network
-  final dio = Dio();
-  dio.options.baseUrl = 'http://localhost:5000/api';
-  dio.options.connectTimeout = const Duration(seconds: 30);
-  dio.options.receiveTimeout = const Duration(seconds: 30);
+final dio = Dio();
+dio.options.baseUrl = 'http://localhost:5000/api';
+dio.options.connectTimeout = const Duration(seconds: 30);
+dio.options.receiveTimeout = const Duration(seconds: 30);
+dio.options.validateStatus = (status) {
+  // Don't throw on 429 (rate limit) - we want to handle them
+  return status != null && status < 500;
+};
   
   // Add auth interceptor
   dio.interceptors.add(AuthInterceptor(getIt<SecureStorageService>()));
