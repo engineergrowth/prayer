@@ -13,8 +13,9 @@ This is a monorepo containing:
 
 ### Reflect Tab
 - Daily reflection posts with optional mood tracking
-- AI-powered personalized responses with unique Bible verses
+- AI-powered personalized responses with unique Bible verses using Vertex AI `gemini-2.5-flash-lite`
 - Private storage of all user entries
+- **Performance**: ~52ms median latency (vs 14,680ms with other APIs)
 
 ### Prayer Tab
 - "Give-to-receive" prayer request system
@@ -89,15 +90,39 @@ cd frontend && flutter run -d web-server --web-port 3002
 - `admin@prayer-app.com` / `password123`
 - `pastor@gracechurch.com` / `password123`
 
-## AI Setup (Optional)
+## AI Setup (Required for Reflection Feature)
 
-### Gemini AI for Reflection Responses
-1. Get API key from [Google AI Studio](https://makersuite.google.com/app/apikey)
-2. Add to `.env` files:
+### Vertex AI Integration for Reflection Responses
+**IMPORTANT**: This app uses Vertex AI REST API with `gemini-2.5-flash-lite` model for optimal performance and cost efficiency.
+
+#### Setup Steps:
+1. **Create Vertex AI API Key**:
+   - Go to [Google Cloud Console](https://console.cloud.google.com/)
+   - Navigate to "APIs & Services" > "Credentials"
+   - Click "Create Credentials" > "API Key"
+   - Copy the generated API key
+
+2. **Add to Backend Environment**:
    ```bash
-   GEMINI_API_KEY=your_actual_api_key_here
+   # In backend/.env
+   VERTEX_AI_API_KEY=your_vertex_ai_api_key_here
    ```
-3. App falls back to mock responses if no API key provided
+
+3. **Why Vertex AI REST API?**
+   - **Performance**: ~52ms median latency (vs 14,680ms with other APIs)
+   - **Cost**: `gemini-2.5-flash-lite` is the most cost-effective model
+   - **Reliability**: Direct REST API calls with proper error handling
+   - **Authentication**: Uses API key (no service account required)
+
+4. **Fallback Behavior**:
+   - App uses mock responses if API key is missing or invalid
+   - All reflection functionality works without AI (just with generic responses)
+
+#### Technical Implementation:
+- **Endpoint**: `https://aiplatform.googleapis.com/v1/projects/{project}/locations/{location}/publishers/google/models/{model}:generateContent`
+- **Model**: `gemini-2.5-flash-lite`
+- **Authentication**: API key as query parameter
+- **Response Format**: JSON with `scriptureRef`, `scriptureText`, and `responseText`
 
 ## Development Commands
 

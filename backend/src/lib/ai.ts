@@ -1,4 +1,5 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { VertexAI } from '@google-cloud/vertexai';
 import { getPrismaClient } from './database';
 
 export interface AIResponse {
@@ -32,23 +33,98 @@ export async function generateReflectionResponse(
   
   const excludedVerses = recentVerses.map(r => r.scriptureRef);
   
-  // Use Gemini AI if API key is available, otherwise fall back to mock
-  const geminiApiKey = process.env.GEMINI_API_KEY;
-  console.log('Gemini API Key check:', {
-    hasKey: !!geminiApiKey,
-    keyLength: geminiApiKey?.length || 0,
-    keyStart: geminiApiKey?.substring(0, 10) || 'none'
-  });
-  if (geminiApiKey) {
-    try {
-      return await generateReflectionResponseWithGemini(reflectionText, mood, excludedVerses);
-    } catch (error) {
-      console.error('Gemini AI error, falling back to mock:', error);
-      return await generateMockAIResponse(reflectionText, mood, excludedVerses);
-    }
-  } else {
-    console.log('No Gemini API key found, using mock responses');
+  // Use Google AI API for Gemini models, fall back to mock if error
+  try {
+    console.log('Attempting to use Google AI with gemini-1.5-flash');
+    return await generateReflectionResponseWithGoogleAI(reflectionText, mood, excludedVerses);
+  } catch (error) {
+    console.error('Google AI error, falling back to mock:', error);
     return await generateMockAIResponse(reflectionText, mood, excludedVerses);
+  }
+}
+
+// Vertex AI REST API integration (using your Vertex AI API key)
+export async function generateReflectionResponseWithGoogleAI(
+  reflectionText: string,
+  mood: string | null,
+  excludedVerses: string[]
+): Promise<AIResponse> {
+  console.log('Vertex AI API Key exists:', !!process.env.VERTEX_AI_API_KEY);
+  
+  const projectId = 'gen-lang-client-0817718377';
+  const location = 'us-central1';
+  const model = 'gemini-2.5-flash-lite';
+  
+  console.log('Using Vertex AI REST API with model:', model);
+
+  const prompt = `
+    Generate a personalized, encouraging response for a faith-based reflection.
+    
+    Reflection: "${reflectionText}"
+    Mood: ${mood || 'not specified'}
+    
+    Requirements:
+    - Provide a relevant Bible verse (avoid these recently used: ${excludedVerses.join(', ')})
+    - Write an encouraging, personalized response
+    - Keep it warm and supportive
+    - Reference the Bible verse naturally
+    - Make it feel personal and authentic
+    - Keep the response under 200 words
+    
+    Return as JSON:
+    {
+      "scriptureRef": "Book Chapter:Verse",
+      "scriptureText": "The actual verse text",
+      "responseText": "Your encouraging response"
+    }
+  `;
+
+  const url = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent?key=${process.env.VERTEX_AI_API_KEY}`;
+  
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      contents: [{
+        role: 'user',
+        parts: [{
+          text: prompt
+        }]
+      }]
+    })
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Vertex AI API error: ${response.status} ${errorText}`);
+  }
+
+  const data = await response.json();
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  
+  if (!text) {
+    throw new Error('No response text from Vertex AI');
+  }
+  
+  console.log('Vertex AI response received:', text.substring(0, 200) + '...');
+  
+  try {
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      const parsed = JSON.parse(jsonMatch[0]);
+      return {
+        scriptureRef: parsed.scriptureRef || 'John 3:16',
+        scriptureText: parsed.scriptureText || 'For God so loved the world...',
+        responseText: parsed.responseText || 'Thank you for sharing your heart.',
+      };
+    } else {
+      throw new Error('No JSON found in response');
+    }
+  } catch (error) {
+    console.error('Failed to parse Vertex AI response:', error);
+    throw new Error('Invalid response format from Vertex AI');
   }
 }
 
@@ -138,14 +214,20 @@ async function generateMockAIResponse(
   };
 }
 
-// Gemini AI integration
+// Vertex AI REST API integration
 export async function generateReflectionResponseWithGemini(
   reflectionText: string,
   mood: string | null,
   excludedVerses: string[]
 ): Promise<AIResponse> {
-  const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
-  const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+  console.log('Vertex AI API Key exists:', !!process.env.VERTEX_AI_API_KEY);
+  console.log('Vertex AI API Key length:', process.env.VERTEX_AI_API_KEY?.length);
+  
+  const projectId = 'gen-lang-client-0817718377';
+  const location = 'us-central1';
+  const model = 'gemini-2.5-flash-lite';
+  
+  console.log('Using Vertex AI REST API with model:', model);
 
   const prompt = `
     Generate a personalized, encouraging response for a faith-based reflection.
@@ -172,6 +254,8 @@ export async function generateReflectionResponseWithGemini(
   const result = await model.generateContent(prompt);
   const response = await result.response;
   const text = response.text();
+  
+  console.log('Vertex AI response received:', text.substring(0, 200) + '...');
   
   try {
     // Try to parse the JSON response
