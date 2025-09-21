@@ -8,7 +8,6 @@ import { ValidationError, NotFoundError } from '../middleware/errorHandler';
 const router = Router();
 
 const createReflectionSchema = z.object({
-  mood: z.string().optional(),
   text: z.string().min(1, 'Reflection text is required').max(2000, 'Reflection text too long'),
 });
 
@@ -78,7 +77,7 @@ const paginationSchema = z.object({
  */
 router.post('/entries', authenticateToken, async (req, res, next) => {
   try {
-    const { mood, text } = createReflectionSchema.parse(req.body);
+    const { text } = createReflectionSchema.parse(req.body);
     
     const prisma = getPrismaClient();
     
@@ -86,13 +85,13 @@ router.post('/entries', authenticateToken, async (req, res, next) => {
     const reflection = await prisma.reflection.create({
       data: {
         userId: req.user!.id,
-        mood,
+        mood: null,
         text,
       },
     });
     
     // Generate AI response
-    const aiResponse = await generateReflectionResponse(text, mood || null, req.user!.id);
+    const aiResponse = await generateReflectionResponse(text, null, req.user!.id);
     
     // Create response record
     const response = await prisma.reflectionResponse.create({

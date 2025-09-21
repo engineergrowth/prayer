@@ -36,10 +36,12 @@ class CreateReflectionFab extends StatelessWidget {
 
 class CreateReflectionDialog extends StatefulWidget {
   final Function(Reflection) onReflectionCreated;
+  final String? initialPrompt;
   
   const CreateReflectionDialog({
     super.key,
     required this.onReflectionCreated,
+    this.initialPrompt,
   });
 
   @override
@@ -62,6 +64,14 @@ class _CreateReflectionDialogState extends State<CreateReflectionDialog> {
     'anxious',
     'thankful',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialPrompt != null) {
+      _textController.text = widget.initialPrompt!;
+    }
+  }
 
   @override
   void dispose() {

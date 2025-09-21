@@ -41,10 +41,9 @@ class ApiClient {
   }
   
   // Reflection endpoints
-  Future<Response> createReflection(String text, {String? mood}) async {
+  Future<Response> createReflection(String text) async {
     return _dio.post('/reflect/entries', data: {
       'text': text,
-      if (mood != null) 'mood': mood,
     });
   }
   

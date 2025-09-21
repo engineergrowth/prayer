@@ -40,12 +40,17 @@ prayer/
 - **Abandoned request handling**: 30-minute timeout system to return abandoned requests to queue
 - **Dynamic UI**: Shows appropriate messages based on remaining limits and available requests
 
-### 3. Reflection System
-- **Daily reflection posts** with optional mood tracking
+### 3. Reflection System (Redesigned)
+- **Clean, warm interface** styled like Prayer page with green header and white content
+- **Encouraging prompts** - "How are you feeling today? What's on your mind? How was your day?"
+- **Large text input** for detailed, personal reflections (no mood presets)
 - **AI-powered responses** using Vertex AI `gemini-2.5-flash-lite` (REST API)
 - **Performance**: ~52ms median latency (vs 14,680ms with other APIs)
-- **Unique Bible verses** to avoid repetition
-- **Private storage** per user
+- **Sincere AI responses** - natural, conversational tone (no generic "sweet friend" language)
+- **Beautiful result screen** - displays user's reflection + AI encouragement + Bible verse
+- **Pagination** - loads 10 reflections at a time (handles years of data efficiently)
+- **Delete confirmation** - prevents accidental deletions
+- **Private storage** per user with auto-refresh
 
 ### 4. Church & Events
 - **Sermon management** with upcoming/past views
@@ -214,10 +219,10 @@ cd frontend && flutter run -d web-server --web-port 3002
 - `GET /api/me` - Get current user profile
 - `PUT /api/me` - Update user profile
 
-### Reflections
-- `GET /api/reflect` - List user reflections
-- `POST /api/reflect` - Create new reflection
-- `GET /api/reflect/:id` - Get specific reflection
+### Reflections (Updated)
+- `GET /api/reflect/entries` - List user reflections (paginated, 10 per page)
+- `POST /api/reflect/entries` - Create new reflection (text only, no mood)
+- `DELETE /api/reflect/entries/:id` - Delete specific reflection
 
 ### Prayer System
 - `GET /api/prayer/requests` - List prayer requests (with mine=true/false filter)

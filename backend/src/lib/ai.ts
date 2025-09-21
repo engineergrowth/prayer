@@ -61,15 +61,17 @@ export async function generateReflectionResponseWithGoogleAI(
     Generate a personalized, encouraging response for a faith-based reflection.
     
     Reflection: "${reflectionText}"
-    Mood: ${mood || 'not specified'}
     
     Requirements:
     - Provide a relevant Bible verse (avoid these recently used: ${excludedVerses.join(', ')})
-    - Write an encouraging, personalized response
-    - Keep it warm and supportive
-    - Reference the Bible verse naturally
-    - Make it feel personal and authentic
+    - Write an encouraging, personalized response based on the reflection content
+    - Be sincere and authentic - avoid overly sweet or generic phrases like "Oh my dear friend" or "sweet friend"
+    - Use a natural, conversational tone that feels genuine
+    - Reference the Bible verse naturally in context
+    - Acknowledge their specific situation and feelings
+    - Offer practical encouragement and hope
     - Keep the response under 200 words
+    - Sound like a caring friend, not a greeting card
     
     Return as JSON:
     {
@@ -233,15 +235,17 @@ export async function generateReflectionResponseWithGemini(
     Generate a personalized, encouraging response for a faith-based reflection.
     
     Reflection: "${reflectionText}"
-    Mood: ${mood || 'not specified'}
     
     Requirements:
     - Provide a relevant Bible verse (avoid these recently used: ${excludedVerses.join(', ')})
-    - Write an encouraging, personalized response
-    - Keep it warm and supportive
-    - Reference the Bible verse naturally
-    - Make it feel personal and authentic
+    - Write an encouraging, personalized response based on the reflection content
+    - Be sincere and authentic - avoid overly sweet or generic phrases like "Oh my dear friend" or "sweet friend"
+    - Use a natural, conversational tone that feels genuine
+    - Reference the Bible verse naturally in context
+    - Acknowledge their specific situation and feelings
+    - Offer practical encouragement and hope
     - Keep the response under 200 words
+    - Sound like a caring friend, not a greeting card
     
     Return as JSON:
     {

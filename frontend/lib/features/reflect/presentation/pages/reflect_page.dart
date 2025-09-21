@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../core/models/reflection.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/di/injection.dart';
 import '../widgets/reflection_card.dart';
-import '../widgets/create_reflection_fab.dart';
 
 class ReflectPage extends StatefulWidget {
   const ReflectPage({super.key});
@@ -17,6 +15,15 @@ class ReflectPage extends StatefulWidget {
 class _ReflectPageState extends State<ReflectPage> {
   final List<Reflection> _reflections = [];
   bool _isLoading = false;
+  bool _showPastReflections = false;
+  bool _showReflectionResult = false;
+  final TextEditingController _reflectionController = TextEditingController();
+  bool _isSubmitting = false;
+  Reflection? _currentReflection;
+  Map<String, dynamic>? _currentResponse;
+  int _currentPage = 1;
+  bool _hasMoreReflections = true;
+  bool _isLoadingMore = false;
 
   @override
   void initState() {
@@ -24,23 +31,44 @@ class _ReflectPageState extends State<ReflectPage> {
     _loadReflections();
   }
 
-  Future<void> _loadReflections() async {
+  @override
+  void dispose() {
+    _reflectionController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadReflections({bool reset = false}) async {
+    if (reset) {
+      setState(() {
+        _currentPage = 1;
+        _hasMoreReflections = true;
+        _reflections.clear();
+      });
+    }
+
     setState(() {
       _isLoading = true;
     });
 
     try {
       final apiClient = getIt<ApiClient>();
-      final response = await apiClient.getReflections();
+      final response = await apiClient.getReflections(
+        page: _currentPage,
+        limit: 10, // Load 10 at a time
+      );
       
       if (response.statusCode == 200) {
         final data = response.data as Map<String, dynamic>;
         final reflectionsData = data['reflections'] as List<dynamic>;
+        final pagination = data['pagination'] as Map<String, dynamic>;
         final reflections = reflectionsData.map((json) => Reflection.fromJson(json)).toList();
         
         setState(() {
-          _reflections.clear();
+          if (reset) {
+            _reflections.clear();
+          }
           _reflections.addAll(reflections);
+          _hasMoreReflections = _currentPage < (pagination['totalPages'] as int);
         });
       }
     } catch (e) {
@@ -52,36 +80,580 @@ class _ReflectPageState extends State<ReflectPage> {
     }
   }
 
-  void _onReflectionCreated(Reflection reflection) {
+  Future<void> _loadMoreReflections() async {
+    if (_isLoadingMore || !_hasMoreReflections) return;
+
     setState(() {
-      _reflections.insert(0, reflection);
+      _isLoadingMore = true;
     });
+
+    try {
+      _currentPage++;
+      final apiClient = getIt<ApiClient>();
+      final response = await apiClient.getReflections(
+        page: _currentPage,
+        limit: 10,
+      );
+      
+      if (response.statusCode == 200) {
+        final data = response.data as Map<String, dynamic>;
+        final reflectionsData = data['reflections'] as List<dynamic>;
+        final pagination = data['pagination'] as Map<String, dynamic>;
+        final reflections = reflectionsData.map((json) => Reflection.fromJson(json)).toList();
+        
+        setState(() {
+          _reflections.addAll(reflections);
+          _hasMoreReflections = _currentPage < (pagination['totalPages'] as int);
+        });
+      }
+    } catch (e) {
+      print('Error loading more reflections: $e');
+      _currentPage--; // Revert page on error
+    } finally {
+      setState(() {
+        _isLoadingMore = false;
+      });
+    }
+  }
+
+
+  Future<void> _submitReflection() async {
+    if (_reflectionController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please share your thoughts before submitting')),
+      );
+      return;
+    }
+
+    setState(() {
+      _isSubmitting = true;
+    });
+
+    try {
+      final apiClient = getIt<ApiClient>();
+      final response = await apiClient.createReflection(
+        _reflectionController.text.trim(),
+      );
+
+      if (response.statusCode == 201) {
+        final data = response.data as Map<String, dynamic>;
+        final reflection = Reflection.fromJson(data['reflection']);
+        
+        setState(() {
+          _reflections.insert(0, reflection);
+          _reflectionController.clear();
+          _currentReflection = reflection;
+          _currentResponse = data['response'];
+          _showReflectionResult = true;
+        });
+      }
+    } catch (e) {
+      print('Error creating reflection: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to share reflection. Please try again.')),
+        );
+      }
+    } finally {
+      setState(() {
+        _isSubmitting = false;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Reflect'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _loadReflections,
-          ),
-        ],
-      ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : _reflections.isEmpty
-              ? _buildEmptyState()
-              : _buildReflectionsList(),
-      floatingActionButton: CreateReflectionFab(
-        onReflectionCreated: _onReflectionCreated,
+          : _showReflectionResult
+              ? _buildReflectionResultView()
+              : _showPastReflections
+                  ? _buildPastReflectionsView()
+                  : _buildMainReflectionView(),
+    );
+  }
+
+  Widget _buildMainReflectionView() {
+    return Scaffold(
+      body: Column(
+        children: [
+          // Header - styled like Prayer page
+          Container(
+            color: Theme.of(context).colorScheme.primary,
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.auto_awesome,
+                          color: Colors.white,
+                          size: 24,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Reflect',
+                          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (_reflections.isNotEmpty)
+                      TextButton.icon(
+                        onPressed: () {
+                          setState(() {
+                            _showPastReflections = true;
+                          });
+                        },
+                        icon: const Icon(Icons.history, size: 18, color: Colors.white),
+                        label: const Text(
+                          'Past Reflections',
+                          style: TextStyle(color: Colors.white),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          
+          // Main content area
+          Expanded(
+            child: Container(
+              color: Colors.white,
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // Large icon
+                    Icon(
+                      Icons.auto_awesome,
+                      size: 80,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    const SizedBox(height: 24),
+                    
+                    // Welcome message
+                    Text(
+                      'Welcome to Your Reflection Space',
+                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    
+                    // Encouraging paragraph
+                    Text(
+                      'How are you feeling today? What\'s on your mind? How was your day? What would you like to reflect on? Share your thoughts, feelings, struggles, and joys. After you reflect, we\'ll offer you personalized encouragement and a relevant Bible verse.',
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: Colors.grey[600],
+                        height: 1.6,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 32),
+                    
+                    // Large text input area
+                    Container(
+                      decoration: BoxDecoration(
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                          width: 2,
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: TextField(
+                        controller: _reflectionController,
+                        maxLines: 8,
+                        decoration: InputDecoration(
+                          hintText: 'Share your thoughts, feelings, and reflections here...',
+                          hintStyle: TextStyle(
+                            color: Colors.grey[400],
+                            fontSize: 16,
+                          ),
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.all(16),
+                        ),
+                        style: const TextStyle(fontSize: 16),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    
+                    // Submit button
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: _isSubmitting ? null : _submitReflection,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Theme.of(context).colorScheme.primary,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: _isSubmitting
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Text(
+                                'Reflect',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildReflectionResultView() {
+    return Scaffold(
+      body: Column(
+        children: [
+          // Header - same as main view
+          Container(
+            color: Theme.of(context).colorScheme.primary,
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.auto_awesome,
+                          color: Colors.white,
+                          size: 24,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Reflect',
+                          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                    TextButton.icon(
+                      onPressed: () async {
+                        await _loadReflections(reset: true); // Reset and refresh data
+                        setState(() {
+                          _showReflectionResult = false;
+                          _showPastReflections = true;
+                        });
+                      },
+                      icon: const Icon(Icons.history, size: 18, color: Colors.white),
+                      label: const Text(
+                        'Past Reflections',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          
+          // Main content area
+          Expanded(
+            child: Container(
+              color: Colors.white,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Success message
+                    Center(
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.check_circle,
+                            size: 64,
+                            color: Colors.green[600],
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            'Thank you for sharing!',
+                            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                              color: Theme.of(context).colorScheme.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Here\'s your personalized encouragement:',
+                            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                              color: Colors.grey[600],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+                    
+                    // Your reflection
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.primary.withOpacity(0.05),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Your Reflection',
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              color: Theme.of(context).colorScheme.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            _currentReflection?.text ?? '',
+                            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                              height: 1.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    
+                    // AI Response
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.grey.withOpacity(0.1),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.auto_awesome,
+                                color: Theme.of(context).colorScheme.primary,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Encouragement for You',
+                                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  color: Theme.of(context).colorScheme.primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          
+                          // Bible verse
+                          if (_currentResponse?['scriptureRef'] != null) ...[
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _currentResponse!['scriptureRef'],
+                                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                      color: Theme.of(context).colorScheme.primary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    '"${_currentResponse!['scriptureText']}"',
+                                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                      fontStyle: FontStyle.italic,
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                          ],
+                          
+                          // AI response text
+                          Text(
+                            _currentResponse?['responseText'] ?? '',
+                            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                              height: 1.6,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+                    
+                    // Action button
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          setState(() {
+                            _showReflectionResult = false;
+                            _currentReflection = null;
+                            _currentResponse = null;
+                          });
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Theme.of(context).colorScheme.primary,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Text(
+                          'Reflect Again',
+                          style: TextStyle(color: Colors.white),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPastReflectionsView() {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Past Reflections'),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            setState(() {
+              _showPastReflections = false;
+            });
+          },
+        ),
+      ),
+      body: _reflections.isEmpty
+          ? _buildEmptyPastReflections()
+          : RefreshIndicator(
+              onRefresh: () => _loadReflections(reset: true),
+              child: ListView.builder(
+                padding: const EdgeInsets.all(16),
+                itemCount: _reflections.length + (_hasMoreReflections ? 1 : 0),
+                itemBuilder: (context, index) {
+                  if (index == _reflections.length) {
+                    // Load more button
+                    return _hasMoreReflections
+                        ? Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Center(
+                              child: _isLoadingMore
+                                  ? const CircularProgressIndicator()
+                                  : ElevatedButton(
+                                      onPressed: _loadMoreReflections,
+                                      child: const Text('Load More Reflections'),
+                                    ),
+                            ),
+                          )
+                        : const SizedBox.shrink();
+                  }
+                  
+                  final reflection = _reflections[index];
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: ReflectionCard(
+                      reflection: reflection,
+                      onDelete: () => _confirmDeleteReflection(reflection, index),
+                    ),
+                  );
+                },
+              ),
+            ),
+    );
+  }
+
+  Future<void> _confirmDeleteReflection(Reflection reflection, int index) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Reflection'),
+        content: const Text('Are you sure you want to delete this reflection? This action cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      setState(() {
+        _reflections.removeAt(index);
+      });
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Reflection deleted')),
+        );
+      }
+    }
+  }
+
+  Widget _buildEmptyPastReflections() {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32.0),
@@ -95,12 +667,12 @@ class _ReflectPageState extends State<ReflectPage> {
             ),
             const SizedBox(height: 24),
             Text(
-              'Start Your Journey',
+              'No Reflections Yet',
               style: Theme.of(context).textTheme.headlineMedium,
             ),
             const SizedBox(height: 8),
             Text(
-              'Share your daily thoughts and receive personalized encouragement with relevant Bible verses.',
+              'Start your reflection journey by sharing your thoughts and feelings.',
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                 color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
               ),
@@ -109,42 +681,15 @@ class _ReflectPageState extends State<ReflectPage> {
             const SizedBox(height: 32),
             ElevatedButton.icon(
               onPressed: () {
-                showDialog(
-                  context: context,
-                  builder: (context) => CreateReflectionDialog(
-                    onReflectionCreated: _onReflectionCreated,
-                  ),
-                );
+                setState(() {
+                  _showPastReflections = false;
+                });
               },
               icon: const Icon(Icons.add),
-              label: const Text('Create First Reflection'),
+              label: const Text('Start Reflecting'),
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildReflectionsList() {
-    return RefreshIndicator(
-      onRefresh: _loadReflections,
-      child: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: _reflections.length,
-        itemBuilder: (context, index) {
-          final reflection = _reflections[index];
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: ReflectionCard(
-              reflection: reflection,
-              onDelete: () {
-                setState(() {
-                  _reflections.removeAt(index);
-                });
-              },
-            ),
-          );
-        },
       ),
     );
   }

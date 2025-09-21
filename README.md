@@ -11,11 +11,17 @@ This is a monorepo containing:
 
 ## Core Features
 
-### Reflect Tab
-- Daily reflection posts with optional mood tracking
-- AI-powered personalized responses with unique Bible verses using Vertex AI `gemini-2.5-flash-lite`
-- Private storage of all user entries
+### Reflect Tab (Redesigned)
+- **Clean, warm interface** styled like Prayer page with encouraging prompts
+- **Personal reflection space** - "How are you feeling today? What's on your mind? How was your day?"
+- **Large text input** for detailed, personal reflections (no mood presets)
+- **AI-powered responses** using Vertex AI `gemini-2.5-flash-lite` (REST API)
 - **Performance**: ~52ms median latency (vs 14,680ms with other APIs)
+- **Sincere AI responses** - natural, conversational tone (no generic language)
+- **Beautiful result screen** - displays user's reflection + AI encouragement + Bible verse
+- **Pagination** - loads 10 reflections at a time (handles years of data efficiently)
+- **Delete confirmation** - prevents accidental deletions
+- **Private storage** per user with auto-refresh
 
 ### Prayer Tab
 - "Give-to-receive" prayer request system
@@ -172,6 +178,11 @@ flutter analyze  # Run static analysis
 - `GET /api/prayer/tasks/next` - Get next prayer task (returns 200 with prayerLimit when none available)
 - `POST /api/prayer/matches/:id/complete` - Complete prayer task with optional message
 - `POST /api/prayer/matches/:id/cancel` - Cancel pending prayer match
+
+### Reflection System (Updated)
+- `GET /api/reflect/entries` - List user reflections (paginated, 10 per page)
+- `POST /api/reflect/entries` - Create new reflection (text only, no mood)
+- `DELETE /api/reflect/entries/:id` - Delete specific reflection
 - `POST /api/prayer/requests` - Create prayer request (rate limited to 3/day)
 - `GET /api/prayer/requests` - Get prayer requests (with mine=true/false filter)
 - `GET /api/prayer/matches/mine` - Get my prayer tasks
@@ -245,6 +256,11 @@ flutter analyze  # Run static analysis
 17. **Backend Optimization**: Added database indexes for performance, consolidated API endpoints
 18. **Error Handling**: Improved error messages and user feedback
 19. **Real API Integration**: Frontend now uses real database data instead of mock data
+20. **Reflection System Redesign**: Complete UI overhaul with warm, personal interface
+21. **AI Response Improvements**: Sincere, natural responses using Vertex AI `gemini-2.5-flash-lite`
+22. **Pagination System**: Efficient loading of past reflections (10 per page)
+23. **Delete Confirmation**: Prevents accidental reflection deletions
+24. **Performance Optimization**: ~52ms AI response time with Vertex AI REST API
 
 ### Prayer Flow Sequence
 1. User prays for someone else
