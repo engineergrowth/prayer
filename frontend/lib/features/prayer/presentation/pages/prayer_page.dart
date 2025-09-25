@@ -131,65 +131,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
     }
   }
 
-  Future<void> _loadPrayerCount() async {
-    try {
-      final apiClient = ref.read(apiClientProvider);
-      final response = await apiClient.getNextPrayerTask();
-      
-      print('Prayer count API response status: ${response.statusCode}');
-      
-      if (response.statusCode == 200) {
-        final data = response.data as Map<String, dynamic>;
-        final prayerLimitData = data['prayerLimit'] as Map<String, dynamic>;
-        
-        print('Prayer count loaded: ${prayerLimitData['remaining']} remaining');
-        
-        setState(() {
-          _prayersRemaining = prayerLimitData['remaining'] as int;
-        });
-      }
-    } catch (e) {
-      print('Error loading prayer count: $e');
-      // Don't change the count on error - keep current value
-      // This prevents the count from appearing to decrement on failed requests
-    }
-  }
 
-  Future<void> _loadRequestCount() async {
-    try {
-      final apiClient = ref.read(apiClientProvider);
-      final response = await apiClient.getPrayerRequests(mine: true);
-      
-      print('Request count API response status: ${response.statusCode}');
-      
-      if (response.statusCode == 200) {
-        final data = response.data as Map<String, dynamic>;
-        final requestsList = data['requests'] as List<dynamic>;
-        
-        // Count requests from today
-        final now = DateTime.now();
-        final today = DateTime(now.year, now.month, now.day);
-        final tomorrow = DateTime(now.year, now.month, now.day + 1);
-        
-        final todayRequestCount = requestsList.where((request) {
-          final createdAt = DateTime.parse(request['createdAt']);
-          return createdAt.isAfter(today) && createdAt.isBefore(tomorrow);
-        }).length;
-        
-        final remaining = 3 - todayRequestCount;
-        
-        print('Request count loaded: $todayRequestCount today, $remaining remaining');
-        
-        setState(() {
-          _requestsRemaining = remaining;
-        });
-      }
-    } catch (e) {
-      print('Error loading request count: $e');
-      // Don't change the count on error - keep current value
-      // This prevents the count from appearing to decrement on failed requests
-    }
-  }
 
   Future<void> _loadAllLimits() async {
     try {
@@ -265,13 +207,8 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
       
       if (response.statusCode == 200) {
         final data = response.data as Map<String, dynamic>;
-        final prayerLimitData = data['prayerLimit'] as Map<String, dynamic>;
-        
-        print('Prayer limit remaining: ${prayerLimitData['remaining']}');
-        
-        setState(() {
-          _prayersRemaining = prayerLimitData['remaining'] as int;
-        });
+        // Don't override prayer limits here - they're already loaded by _loadAllLimits()
+        // The prayerLimit data in this response might be stale
         
         // Check if there's a match available
         if (data.containsKey('match')) {
@@ -303,15 +240,11 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
           setState(() {
             _currentTask = null;
             _isInDialogFlow = false;
+            _hasAvailableRequests = false; // No more requests available
           });
           
-          // Update prayer count from the response
-          if (data.containsKey('prayerLimit')) {
-            final prayerLimitData = data['prayerLimit'] as Map<String, dynamic>;
-            setState(() {
-              _prayersRemaining = prayerLimitData['remaining'] as int;
-            });
-          }
+          // Don't override prayer limits here - they're already loaded by _loadAllLimits()
+          // The prayerLimit data in this response might be stale
           
           // Show a friendly message to the user
           if (mounted) {
@@ -330,6 +263,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
       setState(() {
         _currentTask = null;
         _isInDialogFlow = false;
+        _hasAvailableRequests = false; // Assume no requests available on error
       });
     }
   }
@@ -386,10 +320,8 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
         await apiClient.completePrayerMatch(_currentTask!.id);
         print('Prayer match completed successfully');
         
-        // Update prayer count after completion
-        setState(() {
-          _prayersRemaining--;
-        });
+        // Refresh all limits to get accurate counts from server
+        await _loadAllLimits();
         
         // Refresh available requests check only if we still have prayers remaining
         if (_prayersRemaining > 0) {
@@ -528,18 +460,28 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
       context: context,
       barrierDismissible: false,
       builder: (context) => PrayerCompletionDialog(
-        onMessageSubmitted: (message) {
+        onMessageSubmitted: (message) async {
           Navigator.of(context).pop();
-          // Go back to main screen - UI will show appropriate status
-    setState(() {
+          // Refresh limits and check for new tasks
+          await _loadAllLimits();
+          if (_prayersRemaining > 0) {
+            await _checkAvailableRequests();
+            _loadNextPrayerTask();
+          }
+          setState(() {
             _currentTask = null;
             _isInDialogFlow = false;
           });
         },
-        onSkip: () {
+        onSkip: () async {
           Navigator.of(context).pop();
-          // Go back to main screen - UI will show appropriate status
-      setState(() {
+          // Refresh limits and check for new tasks
+          await _loadAllLimits();
+          if (_prayersRemaining > 0) {
+            await _checkAvailableRequests();
+            _loadNextPrayerTask();
+          }
+          setState(() {
             _currentTask = null;
             _isInDialogFlow = false;
           });
@@ -567,9 +509,11 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
               
               setState(() {
                 _requests.insert(0, newRequest);
-                _requestsRemaining--;
                 _isInDialogFlow = false;
               });
+              
+              // Refresh limits to get accurate counts from server
+              await _loadAllLimits();
             } else {
               throw Exception('Failed to create prayer request');
             }
@@ -1411,14 +1355,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
                     return Container(
                       margin: const EdgeInsets.only(bottom: 16),
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            Theme.of(context).colorScheme.primary.withOpacity(0.05),
-                            Theme.of(context).colorScheme.secondary.withOpacity(0.05),
-                          ],
-                        ),
+                        color: Theme.of(context).colorScheme.primary.withOpacity(0.05),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
@@ -1599,14 +1536,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
                     return Container(
                       margin: const EdgeInsets.only(bottom: 16),
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            Theme.of(context).colorScheme.primary.withOpacity(0.05),
-                            Theme.of(context).colorScheme.secondary.withOpacity(0.05),
-                          ],
-                        ),
+                        color: Theme.of(context).colorScheme.primary.withOpacity(0.05),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: Theme.of(context).colorScheme.primary.withOpacity(0.1),

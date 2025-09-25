@@ -18,14 +18,50 @@ class PrayerRequestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
+      elevation: 1,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header
+            // Header with status and date
             Row(
               children: [
+                // Status indicator
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: request.isAnswered == true 
+                        ? Colors.green.withOpacity(0.1)
+                        : Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        request.isAnswered == true ? Icons.check_circle : Icons.favorite,
+                        size: 16,
+                        color: request.isAnswered == true 
+                            ? Colors.green[700]
+                            : Theme.of(context).colorScheme.primary,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        request.isAnswered == true ? 'Answered' : 'Prayer Request',
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: request.isAnswered == true 
+                              ? Colors.green[700]
+                              : Theme.of(context).colorScheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 const Spacer(),
                 Text(
                   DateFormat('MMM d, y').format(request.createdAt),
@@ -36,7 +72,7 @@ class PrayerRequestCard extends StatelessWidget {
               ],
             ),
             
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             
             // Title
             Text(
@@ -57,38 +93,8 @@ class PrayerRequestCard extends StatelessWidget {
               const SizedBox(height: 12),
             ],
             
-            // Answered indicator
-            if (request.isAnswered == true) ...[
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.green.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.check_circle,
-                      size: 16,
-                      color: Colors.green[700],
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Prayer Answered',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: Colors.green[700],
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            
             // Message count indicator
             if (messageCount > 0) ...[
-              const SizedBox(height: 12),
               InkWell(
                 onTap: onViewMessages,
                 borderRadius: BorderRadius.circular(8),
