@@ -1,6 +1,0 @@
-{
-  "react-native": {
-    "android_app_id": "YOUR_ANDROID_APP_ID",
-    "ios_app_id": "YOUR_IOS_APP_ID"
-  }
-}
