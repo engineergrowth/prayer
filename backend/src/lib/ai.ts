@@ -12,7 +12,7 @@ export async function generateReflectionResponse(
   userId: string
 ): Promise<AIResponse> {
   const prisma = getPrismaClient();
-  
+
   // Get user's recent verse history to avoid repetition
   const recentVerses = await prisma.reflectionResponse.findMany({
     where: {
@@ -28,9 +28,9 @@ export async function generateReflectionResponse(
       scriptureRef: true,
     },
   });
-  
+
   const excludedVerses = recentVerses.map(r => r.scriptureRef);
-  
+
   // Use Google AI API for Gemini models, fall back to mock if error
   try {
     console.log('Attempting to use Google AI with gemini-1.5-flash');
@@ -48,11 +48,11 @@ export async function generateReflectionResponseWithGoogleAI(
   excludedVerses: string[]
 ): Promise<AIResponse> {
   console.log('Vertex AI API Key exists:', !!process.env.VERTEX_AI_API_KEY);
-  
+
   const projectId = 'gen-lang-client-0817718377';
   const location = 'us-central1';
   const model = 'gemini-2.5-flash-lite';
-  
+
   console.log('Using Vertex AI REST API with model:', model);
 
   const prompt = `
@@ -84,7 +84,7 @@ export async function generateReflectionResponseWithGoogleAI(
   `;
 
   const url = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent?key=${process.env.VERTEX_AI_API_KEY}`;
-  
+
   const response = await fetch(url, {
     method: 'POST',
     headers: {
@@ -107,13 +107,13 @@ export async function generateReflectionResponseWithGoogleAI(
 
   const data = await response.json();
   const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-  
+
   if (!text) {
     throw new Error('No response text from Vertex AI');
   }
-  
+
   console.log('Vertex AI response received:', text.substring(0, 200) + '...');
-  
+
   try {
     const jsonMatch = text.match(/\{[\s\S]*\}/);
     if (jsonMatch) {
@@ -172,14 +172,14 @@ async function generateMockAIResponse(
       text: "Trust in the Lord with all your heart and lean not on your own understanding; in all your ways submit to him, and he will make your paths straight."
     }
   ];
-  
+
   // Filter out recently used verses
   const availableVerses = verses.filter(v => !excludedVerses.includes(v.ref));
   const selectedVerse = availableVerses[Math.floor(Math.random() * availableVerses.length)] || verses[0];
-  
+
   // Generate contextual response based on mood and content
   let responseText = "";
-  
+
   if (mood) {
     switch (mood.toLowerCase()) {
       case 'joyful':
@@ -208,9 +208,9 @@ async function generateMockAIResponse(
   } else {
     responseText = "Thank you for taking time to reflect and share your thoughts. God is with you in this moment. ";
   }
-  
+
   responseText += `This verse from ${selectedVerse.ref} reminds us: "${selectedVerse.text}" May it bring you comfort and encouragement as you continue your journey of faith.`;
-  
+
   return {
     scriptureRef: selectedVerse.ref,
     scriptureText: selectedVerse.text,
