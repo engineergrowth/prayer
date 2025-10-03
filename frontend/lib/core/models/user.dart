@@ -31,13 +31,4 @@ class UserProfile with _$UserProfile {
   factory UserProfile.fromJson(Map<String, dynamic> json) => _$UserProfileFromJson(json);
 }
 
-@freezed
-class AuthResponse with _$AuthResponse {
-  const factory AuthResponse({
-    required User user,
-    required String accessToken,
-    required String refreshToken,
-  }) = _AuthResponse;
-  
-  factory AuthResponse.fromJson(Map<String, dynamic> json) => _$AuthResponseFromJson(json);
-}
+// AuthResponse removed - now using Firebase Auth

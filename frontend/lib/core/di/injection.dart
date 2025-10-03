@@ -46,7 +46,7 @@ dio.options.validateStatus = (status) {
 };
   
   // Add auth interceptor
-  dio.interceptors.add(AuthInterceptor(getIt<SecureStorageService>()));
+  dio.interceptors.add(AuthInterceptor());
   
   getIt.registerSingleton<Dio>(dio);
   getIt.registerLazySingleton<ApiClient>(() => ApiClient(getIt<Dio>()));

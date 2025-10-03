@@ -312,30 +312,11 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
   void _onTaskCompleted() async {
     // Cancel the timeout timer
     _prayerTimeoutTimer?.cancel();
-    
-    if (_currentTask != null) {
-      try {
-        // Complete the prayer match via API
-        final apiClient = ref.read(apiClientProvider);
-        await apiClient.completePrayerMatch(_currentTask!.id);
-        print('Prayer match completed successfully');
-        
-        // Refresh all limits to get accurate counts from server
-        await _loadAllLimits();
-        
-        // Refresh available requests check only if we still have prayers remaining
-        if (_prayersRemaining > 0) {
-          await _checkAvailableRequests();
-        }
-      } catch (e) {
-        print('Error completing prayer match: $e');
-      }
-    }
-    
+
     setState(() {
       _isInDialogFlow = false;
     });
-    
+
     _showPrayerCompletionDialog();
   }
 
@@ -456,10 +437,13 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
   }
 
   void _showPrayerCompletionDialog() {
+    final currentTaskId = _currentTask?.id; // Capture task ID before showing dialog
+
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (context) => PrayerCompletionDialog(
+        taskId: currentTaskId,
         onMessageSubmitted: (message) async {
           Navigator.of(context).pop();
           // Refresh limits and check for new tasks
@@ -1642,21 +1626,23 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
   }
 }
 
-class PrayerCompletionDialog extends StatefulWidget {
+class PrayerCompletionDialog extends ConsumerStatefulWidget {
+  final String? taskId;
   final Function(String) onMessageSubmitted;
   final VoidCallback onSkip;
 
   const PrayerCompletionDialog({
     super.key,
+    required this.taskId,
     required this.onMessageSubmitted,
     required this.onSkip,
   });
 
   @override
-  State<PrayerCompletionDialog> createState() => _PrayerCompletionDialogState();
+  ConsumerState<PrayerCompletionDialog> createState() => _PrayerCompletionDialogState();
 }
 
-class _PrayerCompletionDialogState extends State<PrayerCompletionDialog> {
+class _PrayerCompletionDialogState extends ConsumerState<PrayerCompletionDialog> {
   final _messageController = TextEditingController();
   bool _isSubmitting = false;
 
@@ -1667,8 +1653,11 @@ class _PrayerCompletionDialogState extends State<PrayerCompletionDialog> {
   }
 
   Future<void> _submitMessage() async {
-    if (_messageController.text.trim().isEmpty) {
-      widget.onSkip();
+    final message = _messageController.text.trim();
+
+    // If no message, just complete without message
+    if (message.isEmpty) {
+      await _completeWithoutMessage();
       return;
     }
 
@@ -1677,14 +1666,55 @@ class _PrayerCompletionDialogState extends State<PrayerCompletionDialog> {
     });
 
     try {
-      // TODO: Send message to API
-      await Future.delayed(const Duration(seconds: 1));
-      widget.onMessageSubmitted(_messageController.text.trim());
+      if (widget.taskId != null) {
+        // Complete the prayer match with message via API
+        final apiClient = ref.read(apiClientProvider);
+        await apiClient.completePrayerMatch(widget.taskId!, message: message);
+        print('Prayer match completed with message');
+
+        widget.onMessageSubmitted(message);
+      } else {
+        throw Exception('No task ID available');
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Failed to send message: ${e.toString()}'),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _completeWithoutMessage() async {
+    setState(() {
+      _isSubmitting = true;
+    });
+
+    try {
+      if (widget.taskId != null) {
+        // Complete the prayer match without message via API
+        final apiClient = ref.read(apiClientProvider);
+        await apiClient.completePrayerMatch(widget.taskId!);
+        print('Prayer match completed without message');
+
+        widget.onSkip();
+      } else {
+        throw Exception('No task ID available');
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to complete prayer: ${e.toString()}'),
             backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );
@@ -1730,7 +1760,7 @@ class _PrayerCompletionDialogState extends State<PrayerCompletionDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: _isSubmitting ? null : widget.onSkip,
+          onPressed: _isSubmitting ? null : _completeWithoutMessage,
           child: const Text('Skip'),
         ),
         ElevatedButton(

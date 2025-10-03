@@ -1,14 +1,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { getPrismaClient } from '../lib/database';
-import { 
-  hashPassword, 
-  verifyPassword, 
-  generateAccessToken, 
-  generateRefreshToken,
-  verifyRefreshToken,
-  authSchemas 
-} from '../lib/auth';
+import { getFirebaseAuth } from '../lib/firebase';
+import { ConflictError, ValidationError } from '../middleware/errorHandler';
+import { authenticateToken } from '../middleware/auth';
+
+const router = Router();
 
 // Utility function to format display names consistently
 function formatDisplayName(displayName: string): string {
@@ -16,46 +13,36 @@ function formatDisplayName(displayName: string): string {
   if (parts.length === 1) {
     return parts[0]; // Single name, return as is
   }
-  
+
   const firstName = parts[0];
   const lastName = parts[parts.length - 1];
   const lastNameInitial = lastName.charAt(0).toUpperCase();
-  
+
   return `${firstName} ${lastNameInitial}.`;
 }
-import { ConflictError, UnauthorizedError, ValidationError } from '../middleware/errorHandler';
-
-const router = Router();
 
 /**
  * @swagger
- * /api/auth/register:
+ * /api/auth/sync:
  *   post:
- *     summary: Register a new user
+ *     summary: Sync Firebase user to database
+ *     description: Creates or updates user in database after Firebase authentication
  *     tags: [Authentication]
+ *     security:
+ *       - bearerAuth: []
  *     requestBody:
  *       required: true
  *       content:
  *         application/json:
  *           schema:
  *             type: object
- *             required:
- *               - email
- *               - password
- *               - displayName
  *             properties:
- *               email:
- *                 type: string
- *                 format: email
- *               password:
- *                 type: string
- *                 minLength: 8
  *               displayName:
  *                 type: string
- *                 minLength: 2
+ *                 description: Optional display name override
  *     responses:
- *       201:
- *         description: User registered successfully
+ *       200:
+ *         description: User synced successfully
  *         content:
  *           application/json:
  *             schema:
@@ -72,39 +59,64 @@ const router = Router();
  *                       type: string
  *                     role:
  *                       type: string
- *                 accessToken:
- *                   type: string
- *                 refreshToken:
- *                   type: string
- *       400:
- *         description: Validation error
- *       409:
- *         description: Email already exists
+ *       401:
+ *         description: Unauthorized - invalid Firebase token
  */
-router.post('/register', async (req, res, next) => {
+router.post('/sync', async (req, res, next) => {
   try {
-    const { email, password, displayName } = authSchemas.register.parse(req.body);
-    
-    const prisma = getPrismaClient();
-    
-    // Check if user already exists
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
-    });
-    
-    if (existingUser) {
-      throw new ConflictError('Email already registered');
+    // Extract Firebase ID token from Authorization header
+    const authHeader = req.headers.authorization;
+    const token = authHeader && authHeader.split(' ')[1];
+
+    if (!token) {
+      res.status(401).json({ error: 'Firebase ID token required' });
+      return;
     }
-    
-    // Hash password
-    const passwordHash = await hashPassword(password);
-    
+
+    // Verify Firebase ID token
+    const decodedToken = await getFirebaseAuth().verifyIdToken(token);
+
+    const prisma = getPrismaClient();
+
+    // Check if user exists in database
+    let user = await prisma.user.findUnique({
+      where: { firebaseUid: decodedToken.uid },
+      select: {
+        id: true,
+        email: true,
+        displayName: true,
+        role: true,
+        createdAt: true,
+      },
+    });
+
+    if (user) {
+      // User exists, return their info
+      res.json({
+        user: {
+          ...user,
+          displayName: formatDisplayName(user.displayName),
+        },
+      });
+      return;
+    }
+
+    // User doesn't exist, create them
+    const displayName = req.body.displayName || decodedToken.name || decodedToken.email?.split('@')[0] || 'User';
+    const email = decodedToken.email;
+
+    if (!email) {
+      res.status(400).json({ error: 'Email not found in Firebase token' });
+      return;
+    }
+
     // Create user
-    const user = await prisma.user.create({
+    user = await prisma.user.create({
       data: {
         email,
-        passwordHash,
+        firebaseUid: decodedToken.uid,
         displayName,
+        role: 'USER',
       },
       select: {
         id: true,
@@ -114,61 +126,44 @@ router.post('/register', async (req, res, next) => {
         createdAt: true,
       },
     });
-    
+
     // Create user profile
     await prisma.userProfile.create({
       data: {
         userId: user.id,
       },
     });
-    
-    // Generate tokens
-    const accessToken = generateAccessToken({
-      userId: user.id,
-      email: user.email,
-      role: user.role as any,
-    });
-    
-    const refreshToken = generateRefreshToken({
-      userId: user.id,
-      email: user.email,
-      role: user.role as any,
-    });
-    
+
     res.status(201).json({
-      user,
-      accessToken,
-      refreshToken,
+      user: {
+        ...user,
+        displayName: formatDisplayName(user.displayName),
+      },
     });
-  } catch (error) {
+  } catch (error: any) {
+    if (error.code === 'auth/id-token-expired') {
+      res.status(401).json({ error: 'Firebase token expired' });
+      return;
+    }
+    if (error.code === 'auth/argument-error') {
+      res.status(401).json({ error: 'Invalid Firebase token' });
+      return;
+    }
     next(error);
   }
 });
 
 /**
  * @swagger
- * /api/auth/login:
- *   post:
- *     summary: Login user
+ * /api/auth/me:
+ *   get:
+ *     summary: Get current user info
  *     tags: [Authentication]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required:
- *               - email
- *               - password
- *             properties:
- *               email:
- *                 type: string
- *                 format: email
- *               password:
- *                 type: string
+ *     security:
+ *       - bearerAuth: []
  *     responses:
  *       200:
- *         description: Login successful
+ *         description: User info retrieved successfully
  *         content:
  *           application/json:
  *             schema:
@@ -185,131 +180,34 @@ router.post('/register', async (req, res, next) => {
  *                       type: string
  *                     role:
  *                       type: string
- *                 accessToken:
- *                   type: string
- *                 refreshToken:
- *                   type: string
  *       401:
- *         description: Invalid credentials
+ *         description: Unauthorized
  */
-router.post('/login', async (req, res, next) => {
+router.get('/me', authenticateToken, async (req, res, next) => {
   try {
-    const { email, password } = authSchemas.login.parse(req.body);
-    
     const prisma = getPrismaClient();
-    
-    // Find user
+
     const user = await prisma.user.findUnique({
-      where: { email },
+      where: { id: req.user!.id },
+      select: {
+        id: true,
+        email: true,
+        displayName: true,
+        role: true,
+        createdAt: true,
+      },
     });
-    
+
     if (!user) {
-      throw new UnauthorizedError('Invalid credentials');
+      res.status(404).json({ error: 'User not found' });
+      return;
     }
-    
-    // Verify password
-    const isValidPassword = await verifyPassword(password, user.passwordHash);
-    
-    if (!isValidPassword) {
-      throw new UnauthorizedError('Invalid credentials');
-    }
-    
-    // Generate tokens
-    const accessToken = generateAccessToken({
-      userId: user.id,
-      email: user.email,
-      role: user.role as any,
-    });
-    
-    const refreshToken = generateRefreshToken({
-      userId: user.id,
-      email: user.email,
-      role: user.role as any,
-    });
-    
+
     res.json({
       user: {
-        id: user.id,
-        email: user.email,
+        ...user,
         displayName: formatDisplayName(user.displayName),
-        role: user.role,
-        createdAt: user.createdAt,
       },
-      accessToken,
-      refreshToken,
-    });
-  } catch (error) {
-    next(error);
-  }
-});
-
-/**
- * @swagger
- * /api/auth/refresh:
- *   post:
- *     summary: Refresh access token
- *     tags: [Authentication]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required:
- *               - refreshToken
- *             properties:
- *               refreshToken:
- *                 type: string
- *     responses:
- *       200:
- *         description: Token refreshed successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 accessToken:
- *                   type: string
- *                 refreshToken:
- *                   type: string
- *       401:
- *         description: Invalid refresh token
- */
-router.post('/refresh', async (req, res, next) => {
-  try {
-    const { refreshToken } = authSchemas.refresh.parse(req.body);
-    
-    // Verify refresh token
-    const payload = verifyRefreshToken(refreshToken);
-    
-    const prisma = getPrismaClient();
-    
-    // Verify user still exists
-    const user = await prisma.user.findUnique({
-      where: { id: payload.userId },
-      select: { id: true, email: true, role: true },
-    });
-    
-    if (!user) {
-      throw new UnauthorizedError('User not found');
-    }
-    
-    // Generate new tokens
-    const newAccessToken = generateAccessToken({
-      userId: user.id,
-      email: user.email,
-      role: user.role as any,
-    });
-    
-    const newRefreshToken = generateRefreshToken({
-      userId: user.id,
-      email: user.email,
-      role: user.role as any,
-    });
-    
-    res.json({
-      accessToken: newAccessToken,
-      refreshToken: newRefreshToken,
     });
   } catch (error) {
     next(error);
@@ -320,18 +218,14 @@ router.post('/refresh', async (req, res, next) => {
  * @swagger
  * /api/auth/logout:
  *   post:
- *     summary: Logout user (client-side token invalidation)
+ *     summary: Logout user (handled by Firebase on client-side)
  *     tags: [Authentication]
- *     security:
- *       - bearerAuth: []
  *     responses:
  *       200:
  *         description: Logout successful
  */
 router.post('/logout', (req, res) => {
-  // In a stateless JWT system, logout is handled client-side
-  // by removing tokens from storage. For enhanced security,
-  // you could implement a token blacklist using Redis.
+  // Logout is handled client-side by Firebase Auth
   res.json({ message: 'Logout successful' });
 });
 

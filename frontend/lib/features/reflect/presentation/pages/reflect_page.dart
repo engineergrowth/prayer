@@ -641,14 +641,31 @@ class _ReflectPageState extends State<ReflectPage> {
     );
 
     if (confirmed == true) {
-      setState(() {
-        _reflections.removeAt(index);
-      });
-      
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Reflection deleted')),
-        );
+      try {
+        // Delete reflection via API
+        final apiClient = getIt<ApiClient>();
+        await apiClient.deleteReflection(reflection.id);
+
+        // Remove from local list only after successful API call
+        setState(() {
+          _reflections.removeAt(index);
+        });
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Reflection deleted')),
+          );
+        }
+      } catch (e) {
+        print('Error deleting reflection: $e');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Failed to delete reflection: ${e.toString()}'),
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+          );
+        }
       }
     }
   }

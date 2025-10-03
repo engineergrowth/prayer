@@ -2,20 +2,35 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:go_router/go_router.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/di/injection.dart';
+import 'core/config/firebase_config.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
+
+  // Initialize Firebase
+  await Firebase.initializeApp(
+    options: FirebaseOptions(
+      apiKey: FirebaseConfig.firebaseConfig['apiKey']!,
+      authDomain: FirebaseConfig.firebaseConfig['authDomain']!,
+      projectId: FirebaseConfig.firebaseConfig['projectId']!,
+      storageBucket: FirebaseConfig.firebaseConfig['storageBucket']!,
+      messagingSenderId: FirebaseConfig.firebaseConfig['messagingSenderId']!,
+      appId: FirebaseConfig.firebaseConfig['appId']!,
+      measurementId: FirebaseConfig.firebaseConfig['measurementId'],
+    ),
+  );
+
   // Initialize Hive for local storage
   await Hive.initFlutter();
-  
+
   // Initialize dependency injection
   await setupDependencies();
-  
+
   runApp(
     const ProviderScope(
       child: PrayerApp(),

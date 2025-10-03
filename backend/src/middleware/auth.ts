@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
-import { verifyAccessToken, Role } from '../lib/auth';
+import { getFirebaseAuth } from '../lib/firebase';
 import { getPrismaClient } from '../lib/database';
+import { Role } from '@prisma/client';
 
 declare global {
   namespace Express {
@@ -36,32 +37,36 @@ export async function authenticateToken(
       return;
     }
 
-    const payload = verifyAccessToken(token);
-    
-    // Verify user still exists and is active
+    // Verify Firebase ID token
+    const decodedToken = await getFirebaseAuth().verifyIdToken(token);
+
+    // Get or create user in database
     const prisma = getPrismaClient();
-    const user = await prisma.user.findUnique({
-      where: { id: payload.userId },
+    let user = await prisma.user.findUnique({
+      where: { firebaseUid: decodedToken.uid },
       select: { id: true, email: true, role: true },
     });
 
     if (!user) {
-      res.status(401).json({ error: 'User not found' });
+      // User authenticated with Firebase but not in our database
+      res.status(401).json({ error: 'User not found in system' });
       return;
     }
 
     req.user = user;
     next();
   } catch (error) {
-    if (error instanceof Error && error.name === 'JsonWebTokenError') {
-      res.status(401).json({ error: 'Invalid token' });
-      return;
+    if (error instanceof Error) {
+      if (error.message.includes('expired')) {
+        res.status(401).json({ error: 'Token expired' });
+        return;
+      }
+      if (error.message.includes('invalid')) {
+        res.status(401).json({ error: 'Invalid token' });
+        return;
+      }
     }
-    if (error instanceof Error && error.name === 'TokenExpiredError') {
-      res.status(401).json({ error: 'Token expired' });
-      return;
-    }
-    
+
     console.error('Authentication error:', error);
     res.status(500).json({ error: 'Authentication failed' });
   }

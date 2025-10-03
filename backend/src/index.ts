@@ -20,6 +20,7 @@ import { bibleRoutes } from './routes/bible';
 import { adminRoutes } from './routes/admin';
 import { initializeDatabase } from './lib/database';
 import { initializeRedis } from './lib/redis';
+import { initializeFirebase } from './lib/firebase';
 
 const logger = pino({
   level: process.env.NODE_ENV === 'production' ? 'info' : 'debug',
@@ -107,7 +108,8 @@ async function startServer() {
   try {
     await initializeDatabase();
     await initializeRedis();
-    
+    initializeFirebase(); // Initialize Firebase Admin SDK
+
     const PORT = process.env.PORT || 5000;
     server.listen(PORT, () => {
       logger.info(`Server running on port ${PORT}`);

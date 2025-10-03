@@ -1,5 +1,3 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
-import { VertexAI } from '@google-cloud/vertexai';
 import { getPrismaClient } from './database';
 
 export interface AIResponse {
@@ -214,75 +212,4 @@ async function generateMockAIResponse(
     scriptureText: selectedVerse.text,
     responseText,
   };
-}
-
-// Vertex AI REST API integration
-export async function generateReflectionResponseWithGemini(
-  reflectionText: string,
-  mood: string | null,
-  excludedVerses: string[]
-): Promise<AIResponse> {
-  console.log('Vertex AI API Key exists:', !!process.env.VERTEX_AI_API_KEY);
-  console.log('Vertex AI API Key length:', process.env.VERTEX_AI_API_KEY?.length);
-  
-  const projectId = 'gen-lang-client-0817718377';
-  const location = 'us-central1';
-  const model = 'gemini-2.5-flash-lite';
-  
-  console.log('Using Vertex AI REST API with model:', model);
-
-  const prompt = `
-    Generate a personalized, encouraging response for a faith-based reflection.
-    
-    Reflection: "${reflectionText}"
-    
-    Requirements:
-    - Provide a relevant Bible verse (avoid these recently used: ${excludedVerses.join(', ')})
-    - Write an encouraging, personalized response based on the reflection content
-    - Be sincere and authentic - avoid overly sweet or generic phrases like "Oh my dear friend" or "sweet friend"
-    - Use a natural, conversational tone that feels genuine
-    - Reference the Bible verse naturally in context
-    - Acknowledge their specific situation and feelings
-    - Offer practical encouragement and hope
-    - Keep the response under 200 words
-    - Sound like a caring friend, not a greeting card
-    
-    Return as JSON:
-    {
-      "scriptureRef": "Book Chapter:Verse",
-      "scriptureText": "The actual verse text",
-      "responseText": "Your encouraging response"
-    }
-  `;
-
-  const result = await model.generateContent(prompt);
-  const response = await result.response;
-  const text = response.text();
-  
-  console.log('Vertex AI response received:', text.substring(0, 200) + '...');
-  
-  try {
-    // Try to parse the JSON response
-    const jsonMatch = text.match(/\{[\s\S]*\}/);
-    if (jsonMatch) {
-      const parsed = JSON.parse(jsonMatch[0]);
-      return {
-        scriptureRef: parsed.scriptureRef || 'John 3:16',
-        scriptureText: parsed.scriptureText || 'For God so loved the world...',
-        responseText: parsed.responseText || 'Thank you for sharing your heart.',
-      };
-    } else {
-      throw new Error('No JSON found in response');
-    }
-  } catch (error) {
-    console.error('Failed to parse Gemini response:', error);
-    console.error('Raw response:', text);
-    
-    // Fallback response if parsing fails
-    return {
-      scriptureRef: 'John 3:16',
-      scriptureText: 'For God so loved the world that he gave his one and only Son, that whoever believes in him shall not perish but have eternal life.',
-      responseText: 'Thank you for sharing your heart. God is with you in this moment and cares deeply about your journey.',
-    };
-  }
 }

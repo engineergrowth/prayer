@@ -59,7 +59,7 @@ enum ReportStatus {
 model User {
   id              String          @id @default(uuid())
   email           String          @unique
-  passwordHash    String
+  firebaseUid     String          @unique
   displayName     String
   role            Role            @default(USER)
   createdAt       DateTime        @default(now())

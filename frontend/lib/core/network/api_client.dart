@@ -6,24 +6,9 @@ class ApiClient {
   ApiClient(this._dio);
   
   // Auth endpoints
-  Future<Response> login(String email, String password) async {
-    return _dio.post('http://localhost:5000/api/auth/login', data: {
-      'email': email,
-      'password': password,
-    });
-  }
-  
-  Future<Response> register(String email, String password, String displayName) async {
-    return _dio.post('http://localhost:5000/api/auth/register', data: {
-      'email': email,
-      'password': password,
-      'displayName': displayName,
-    });
-  }
-  
-  Future<Response> refreshToken(String refreshToken) async {
-    return _dio.post('/auth/refresh', data: {
-      'refreshToken': refreshToken,
+  Future<Response> syncFirebaseUser({String? displayName}) async {
+    return _dio.post('/auth/sync', data: {
+      if (displayName != null) 'displayName': displayName,
     });
   }
   
@@ -63,8 +48,10 @@ class ApiClient {
     return _dio.get('/prayer/tasks/next');
   }
   
-  Future<Response> completePrayerMatch(String matchId) async {
-    return _dio.post('/prayer/matches/$matchId/complete');
+  Future<Response> completePrayerMatch(String matchId, {String? message}) async {
+    return _dio.post('/prayer/matches/$matchId/complete', data: {
+      if (message != null && message.isNotEmpty) 'message': message,
+    });
   }
   
   Future<Response> createPrayerRequest(String title, {String? details}) async {

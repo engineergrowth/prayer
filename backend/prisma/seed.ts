@@ -1,20 +1,59 @@
 import { PrismaClient } from '@prisma/client';
-import bcrypt from 'bcrypt';
+import * as admin from 'firebase-admin';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 
 const prisma = new PrismaClient();
 
+// Initialize Firebase Admin
+const serviceAccount = JSON.parse(
+  readFileSync(join(__dirname, '../christgrowth-firebase-adminsdk.json'), 'utf8')
+);
+
+admin.initializeApp({
+  credential: admin.credential.cert(serviceAccount),
+});
+
+async function createFirebaseUser(email: string, displayName: string, password: string = 'password123') {
+  try {
+    // Try to create user in Firebase
+    const userRecord = await admin.auth().createUser({
+      email,
+      password,
+      displayName,
+      emailVerified: true, // Auto-verify for test accounts
+    });
+    return userRecord.uid;
+  } catch (error: any) {
+    // If user already exists, get their UID
+    if (error.code === 'auth/email-already-exists') {
+      const userRecord = await admin.auth().getUserByEmail(email);
+      return userRecord.uid;
+    }
+    throw error;
+  }
+}
+
 async function main() {
   console.log('🌱 Starting database seed...');
+  console.log('🔥 Creating Firebase users...');
 
-  // Create users
-  const hashedPassword = await bcrypt.hash('password123', 12);
-  
-  const admin = await prisma.user.upsert({
+  // Create Firebase users and get UIDs
+  const adminUid = await createFirebaseUser('admin@prayer-app.com', 'System Admin');
+  const churchAdminUid = await createFirebaseUser('pastor@gracechurch.com', 'Pastor John S.');
+  const user1Uid = await createFirebaseUser('sarah@example.com', 'Sarah J.');
+  const user2Uid = await createFirebaseUser('mike@example.com', 'Mike D.');
+  const user3Uid = await createFirebaseUser('lisa@example.com', 'Lisa W.');
+
+  console.log('✅ Firebase users created');
+
+  // Create users in database
+  const admin_user = await prisma.user.upsert({
     where: { email: 'admin@prayer-app.com' },
     update: {},
     create: {
       email: 'admin@prayer-app.com',
-      passwordHash: hashedPassword,
+      firebaseUid: adminUid,
       displayName: 'System Admin',
       role: 'ADMIN',
     },
@@ -25,7 +64,7 @@ async function main() {
     update: {},
     create: {
       email: 'pastor@gracechurch.com',
-      passwordHash: hashedPassword,
+      firebaseUid: churchAdminUid,
       displayName: 'Pastor John S.',
       role: 'CHURCH_ADMIN',
     },
@@ -36,7 +75,7 @@ async function main() {
     update: {},
     create: {
       email: 'sarah@example.com',
-      passwordHash: hashedPassword,
+      firebaseUid: user1Uid,
       displayName: 'Sarah J.',
       role: 'USER',
     },
@@ -47,7 +86,7 @@ async function main() {
     update: {},
     create: {
       email: 'mike@example.com',
-      passwordHash: hashedPassword,
+      firebaseUid: user2Uid,
       displayName: 'Mike D.',
       role: 'USER',
     },
@@ -58,20 +97,20 @@ async function main() {
     update: {},
     create: {
       email: 'lisa@example.com',
-      passwordHash: hashedPassword,
+      firebaseUid: user3Uid,
       displayName: 'Lisa W.',
       role: 'USER',
     },
   });
 
-  console.log('✅ Users created');
+  console.log('✅ Database users created');
 
   // Create user profiles
   await prisma.userProfile.upsert({
-    where: { userId: admin.id },
+    where: { userId: admin_user.id },
     update: {},
     create: {
-      userId: admin.id,
+      userId: admin_user.id,
       denominations: ['Non-denominational'],
       bibleTranslation: 'NIV',
       includeApocrypha: false,
@@ -153,7 +192,7 @@ async function main() {
       website: 'https://hopefellowship-chicago.org',
       denomination: 'Non-denominational',
       imageUrl: 'https://picsum.photos/400/300?random=11',
-      managedById: admin.id,
+      managedById: admin_user.id,
     },
   });
 
@@ -169,7 +208,7 @@ async function main() {
       website: 'https://peacelutheran-peoria.org',
       denomination: 'Lutheran',
       imageUrl: 'https://picsum.photos/400/300?random=12',
-      managedById: admin.id,
+      managedById: admin_user.id,
     },
   });
 

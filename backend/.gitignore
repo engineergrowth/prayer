@@ -108,3 +108,7 @@ Thumbs.db
 
 # Prisma
 prisma/migrations/
+
+# Firebase service account credentials
+*firebase*.json
+christgrowth-firebase-adminsdk.json
