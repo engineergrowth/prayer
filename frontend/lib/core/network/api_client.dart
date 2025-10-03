@@ -42,7 +42,11 @@ class ApiClient {
   Future<Response> deleteReflection(String id) async {
     return _dio.delete('/reflect/entries/$id');
   }
-  
+
+  Future<Response> getReflectionStats() async {
+    return _dio.get('/reflect/stats');
+  }
+
   // Prayer endpoints
   Future<Response> getNextPrayerTask() async {
     return _dio.get('/prayer/tasks/next');

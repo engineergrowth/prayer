@@ -24,11 +24,29 @@ class _ReflectPageState extends State<ReflectPage> {
   int _currentPage = 1;
   bool _hasMoreReflections = true;
   bool _isLoadingMore = false;
+  int _remainingReflections = 3;
 
   @override
   void initState() {
     super.initState();
     _loadReflections();
+    _loadReflectionStats();
+  }
+
+  Future<void> _loadReflectionStats() async {
+    try {
+      final apiClient = getIt<ApiClient>();
+      final response = await apiClient.getReflectionStats();
+
+      if (response.statusCode == 200) {
+        final data = response.data as Map<String, dynamic>;
+        setState(() {
+          _remainingReflections = data['remainingReflections'] as int;
+        });
+      }
+    } catch (e) {
+      print('Error loading reflection stats: $e');
+    }
   }
 
   @override
@@ -138,20 +156,26 @@ class _ReflectPageState extends State<ReflectPage> {
       if (response.statusCode == 201) {
         final data = response.data as Map<String, dynamic>;
         final reflection = Reflection.fromJson(data['reflection']);
-        
+
         setState(() {
           _reflections.insert(0, reflection);
           _reflectionController.clear();
           _currentReflection = reflection;
           _currentResponse = data['response'];
+          _remainingReflections = data['remainingReflections'] as int? ?? 0;
           _showReflectionResult = true;
         });
       }
     } catch (e) {
       print('Error creating reflection: $e');
       if (mounted) {
+        // Check if it's a rate limit error
+        final errorMessage = e.toString().contains('Rate limit')
+            ? 'You can only create 3 reflections per day. Come back tomorrow!'
+            : 'Failed to share reflection. Please try again.';
+
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to share reflection. Please try again.')),
+          SnackBar(content: Text(errorMessage)),
         );
       }
     } finally {
@@ -250,7 +274,7 @@ class _ReflectPageState extends State<ReflectPage> {
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 16),
-                    
+
                     // Encouraging paragraph
                     Text(
                       'How are you feeling today? What\'s on your mind? How was your day? What would you like to reflect on? Share your thoughts, feelings, struggles, and joys. After you reflect, we\'ll offer you personalized encouragement and a relevant Bible verse.',
@@ -289,35 +313,51 @@ class _ReflectPageState extends State<ReflectPage> {
                     const SizedBox(height: 24),
                     
                     // Submit button
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: _isSubmitting ? null : _submitReflection,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Theme.of(context).colorScheme.primary,
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                    Column(
+                      children: [
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: (_isSubmitting || _remainingReflections <= 0) ? null : _submitReflection,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Theme.of(context).colorScheme.primary,
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              disabledBackgroundColor: Colors.grey.shade300,
+                            ),
+                            child: _isSubmitting
+                                ? const SizedBox(
+                                    height: 20,
+                                    width: 20,
+                                    child: CircularProgressIndicator(
+                                      color: Colors.white,
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Text(
+                                    'Reflect',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
                           ),
                         ),
-                        child: _isSubmitting
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  color: Colors.white,
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Text(
-                                'Reflect',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                      ),
+                        if (_remainingReflections <= 0) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                            'You\'ve reached your daily limit. Please come back tomorrow!',
+                            style: TextStyle(
+                              color: Colors.grey[600],
+                              fontSize: 14,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ],
                     ),
                   ],
                 ),
@@ -533,30 +573,52 @@ class _ReflectPageState extends State<ReflectPage> {
                       ),
                     ),
                     const SizedBox(height: 32),
-                    
+
                     // Action button
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          setState(() {
-                            _showReflectionResult = false;
-                            _currentReflection = null;
-                            _currentResponse = null;
-                          });
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Theme.of(context).colorScheme.primary,
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                    Column(
+                      children: [
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: _remainingReflections > 0
+                                ? () {
+                                    setState(() {
+                                      _showReflectionResult = false;
+                                      _currentReflection = null;
+                                      _currentResponse = null;
+                                    });
+                                  }
+                                : null,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Theme.of(context).colorScheme.primary,
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              disabledBackgroundColor: Colors.grey.shade300,
+                            ),
+                            child: const Text(
+                              'Reflect Again',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
                         ),
-                        child: const Text(
-                          'Reflect Again',
-                          style: TextStyle(color: Colors.white),
-                        ),
-                      ),
+                        if (_remainingReflections <= 0) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                            'You\'ve reached your daily limit. Please come back tomorrow!',
+                            style: TextStyle(
+                              color: Colors.grey[600],
+                              fontSize: 14,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ],
                     ),
                   ],
                 ),

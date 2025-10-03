@@ -23,7 +23,7 @@ export async function generateReflectionResponse(
     orderBy: {
       createdAt: 'desc',
     },
-    take: 10,
+    take: 15,
     select: {
       scriptureRef: true,
     },
@@ -56,26 +56,30 @@ export async function generateReflectionResponseWithGoogleAI(
   console.log('Using Vertex AI REST API with model:', model);
 
   const prompt = `
-    Generate a personalized, encouraging response for a faith-based reflection.
-    
+    Generate a personalized, encouraging response for a faith-based reflection that includes biblical teaching and context.
+
     Reflection: "${reflectionText}"
-    
+
     Requirements:
     - Provide a relevant Bible verse (avoid these recently used: ${excludedVerses.join(', ')})
-    - Write an encouraging, personalized response based on the reflection content
-    - Be sincere and authentic - avoid overly sweet or generic phrases like "Oh my dear friend" or "sweet friend"
-    - Use a natural, conversational tone that feels genuine
-    - Reference the Bible verse naturally in context
-    - Acknowledge their specific situation and feelings
-    - Offer practical encouragement and hope
-    - Keep the response under 200 words
-    - Sound like a caring friend, not a greeting card
-    
+    - Write the response as ONE continuous flowing paragraph (not multiple short paragraphs)
+    - Start by acknowledging their reflection and feelings
+    - Then provide biblical context about who wrote the verse and what they were experiencing
+    - Connect the biblical author's situation to the user's reflection naturally
+    - Reference the verse by name (e.g., "In Philippians 4:13...") but DO NOT quote the full verse text in the response - it's shown separately
+    - Offer practical encouragement and hope based on the biblical context
+    - Use broad Christian language that works for all denominations - avoid denominational-specific terms or phrases
+    - Use "God," "Jesus," or "Christ" instead of denominational titles
+    - Be sincere and authentic - avoid overly sweet phrases like "Oh my dear friend" or "sweet friend"
+    - Use a natural, conversational tone that feels genuine and flows smoothly
+    - Keep the response under 200 words in ONE cohesive paragraph
+    - Sound like a caring friend who's teaching them the Bible, not a greeting card
+
     Return as JSON:
     {
       "scriptureRef": "Book Chapter:Verse",
       "scriptureText": "The actual verse text",
-      "responseText": "Your encouraging response"
+      "responseText": "Your encouraging response in ONE flowing paragraph with biblical context"
     }
   `;
 

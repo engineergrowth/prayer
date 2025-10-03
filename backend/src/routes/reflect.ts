@@ -78,9 +78,29 @@ const paginationSchema = z.object({
 router.post('/entries', authenticateToken, async (req, res, next) => {
   try {
     const { text } = createReflectionSchema.parse(req.body);
-    
+
     const prisma = getPrismaClient();
-    
+
+    // Check daily reflection limit: 3 reflections per day per user
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    const todayReflectionCount = await prisma.reflection.count({
+      where: {
+        userId: req.user!.id,
+        createdAt: {
+          gte: today,
+          lt: tomorrow,
+        },
+      },
+    });
+
+    if (todayReflectionCount >= 3) {
+      throw new ConflictError('Rate limit exceeded: You can only create 3 reflections per day');
+    }
+
     // Create reflection
     const reflection = await prisma.reflection.create({
       data: {
@@ -103,6 +123,9 @@ router.post('/entries', authenticateToken, async (req, res, next) => {
       },
     });
     
+    // Calculate remaining reflections for today
+    const remainingReflections = 3 - (todayReflectionCount + 1);
+
     res.status(201).json({
       reflection: {
         id: reflection.id,
@@ -115,6 +138,7 @@ router.post('/entries', authenticateToken, async (req, res, next) => {
         scriptureText: response.scriptureText,
         responseText: response.responseText,
       },
+      remainingReflections,
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -191,6 +215,62 @@ router.post('/entries', authenticateToken, async (req, res, next) => {
  *       401:
  *         description: Unauthorized
  */
+/**
+ * @swagger
+ * /api/reflect/stats:
+ *   get:
+ *     summary: Get user's reflection stats (remaining reflections today)
+ *     tags: [Reflect]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Stats retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 remainingReflections:
+ *                   type: integer
+ *                   description: Number of reflections remaining today
+ *                 totalToday:
+ *                   type: integer
+ *                   description: Total reflections created today
+ *       401:
+ *         description: Unauthorized
+ */
+router.get('/stats', authenticateToken, async (req, res, next) => {
+  try {
+    const prisma = getPrismaClient();
+
+    // Calculate today's reflection count
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    const todayReflectionCount = await prisma.reflection.count({
+      where: {
+        userId: req.user!.id,
+        createdAt: {
+          gte: today,
+          lt: tomorrow,
+        },
+      },
+    });
+
+    const remainingReflections = Math.max(0, 3 - todayReflectionCount);
+
+    res.json({
+      remainingReflections,
+      totalToday: todayReflectionCount,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 router.get('/entries', authenticateToken, async (req, res, next) => {
   try {
     const { page, limit } = paginationSchema.parse(req.query);

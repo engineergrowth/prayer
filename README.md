@@ -41,7 +41,12 @@ This is a monorepo containing:
 - **Clean, warm interface** with encouraging prompts
 - **Personal reflection space** - "How are you feeling today? What's on your mind?"
 - **AI-powered responses** using Vertex AI `gemini-2.5-flash-lite` (~52ms latency)
-- **Sincere AI responses** - natural, conversational tone
+- **Biblical teaching focus** - AI explains verse context, biblical author's situation, and how it relates to reflection
+- **Smart verse variety** - excludes last 15 verses for fresh content (~5 days of unique verses at 3/day limit)
+- **Broad Christian theology** - works across all Trinitarian denominations (God, Jesus, Christ language)
+- **Flowing response structure** - one cohesive paragraph, verse referenced by name (not quoted inline)
+- **Daily rate limiting** - 3 reflections per day with clean UX (greyed button + message when at limit)
+- **Sincere AI responses** - natural, conversational tone (no generic "sweet friend" language)
 - **Beautiful result screen** - reflection + AI encouragement + Bible verse
 - **Pagination** - loads 10 reflections at a time
 - **Delete confirmation** - with working API integration ✅

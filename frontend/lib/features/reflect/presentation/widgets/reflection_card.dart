@@ -53,7 +53,7 @@ class ReflectionCard extends StatelessWidget {
                   IconButton(
                     icon: const Icon(Icons.delete_outline, size: 20),
                     onPressed: onDelete,
-                    color: Theme.of(context).colorScheme.error,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
                 ],
               ],
