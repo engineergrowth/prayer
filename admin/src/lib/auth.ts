@@ -1,36 +1,35 @@
-// Hard-coded authentication credentials
-export const AUTH_CONFIG = {
-  email: 'admin@example.com',
-  password: 'letmein123',
-};
+import { signInWithEmailAndPassword, signOut as firebaseSignOut } from 'firebase/auth';
+import { auth } from './firebase';
+import axios from 'axios';
 
-export const login = (email: string, password: string): boolean => {
-  return email === AUTH_CONFIG.email && password === AUTH_CONFIG.password;
-};
+const API_URL = import.meta.env.VITE_API_URL;
 
-export const isAuthenticated = (): boolean => {
-  return localStorage.getItem('isAuthenticated') === 'true';
-};
+export const login = async (email: string, password: string): Promise<void> => {
+  // Sign in with Firebase
+  const userCredential = await signInWithEmailAndPassword(auth, email, password);
+  const token = await userCredential.user.getIdToken();
 
-export const setAuthenticated = (value: boolean, rememberMe: boolean = false): void => {
-  if (rememberMe) {
-    localStorage.setItem('isAuthenticated', value.toString());
-    localStorage.setItem('rememberMe', 'true');
-  } else {
-    sessionStorage.setItem('isAuthenticated', value.toString());
-    localStorage.removeItem('isAuthenticated');
-    localStorage.removeItem('rememberMe');
+  // Verify admin role with backend
+  const response = await axios.post(`${API_URL}/auth/admin/login`, {
+    firebaseToken: token,
+  });
+
+  // Check if user has ADMIN role
+  if (response.data.user.role !== 'ADMIN') {
+    // Sign them out if they're not an admin
+    await firebaseSignOut(auth);
+    throw new Error('Access denied. Admin privileges required.');
   }
 };
 
-export const logout = (): void => {
-  localStorage.removeItem('isAuthenticated');
-  sessionStorage.removeItem('isAuthenticated');
-  localStorage.removeItem('rememberMe');
+export const logout = async (): Promise<void> => {
+  await firebaseSignOut(auth);
 };
 
-export const checkRememberedAuth = (): boolean => {
-  const rememberMe = localStorage.getItem('rememberMe') === 'true';
-  const isAuth = localStorage.getItem('isAuthenticated') === 'true';
-  return rememberMe && isAuth;
+export const isAuthenticated = (): boolean => {
+  return auth.currentUser !== null;
+};
+
+export const getCurrentUser = () => {
+  return auth.currentUser;
 };

@@ -3,15 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { login, setAuthenticated, isAuthenticated } from '@/lib/auth';
-import { Church } from 'lucide-react';
+import { login, isAuthenticated } from '@/lib/auth';
+import { Cross } from 'lucide-react';
 
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
@@ -28,14 +26,18 @@ const Login = () => {
     setError('');
     setIsLoading(true);
 
-    // Simulate network delay for better UX
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    if (login(email, password)) {
-      setAuthenticated(true, rememberMe);
+    try {
+      await login(email, password);
       navigate('/dashboard');
-    } else {
-      setError('Invalid email or password. Please try again.');
+    } catch (err: any) {
+      console.error('Login error:', err);
+      if (err.message.includes('Admin privileges required')) {
+        setError('Access denied. Admin privileges required.');
+      } else if (err.code === 'auth/invalid-credential') {
+        setError('Invalid email or password');
+      } else {
+        setError(err.message || 'Login failed. Please try again.');
+      }
       setIsLoading(false);
     }
   };
@@ -46,12 +48,12 @@ const Login = () => {
         <CardHeader className="space-y-4 text-center">
           <div className="flex justify-center">
             <div className="h-16 w-16 rounded-full bg-primary flex items-center justify-center">
-              <Church className="h-8 w-8 text-primary-foreground" />
+              <Cross className="h-8 w-8 text-primary-foreground" />
             </div>
           </div>
           <CardTitle className="text-2xl">Admin Dashboard</CardTitle>
           <CardDescription>
-            Sign in to manage your church content
+            Sign in to manage your app
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -61,7 +63,7 @@ const Login = () => {
               <Input
                 id="email"
                 type="email"
-                placeholder="admin@example.com"
+                placeholder="admin@christgrowth.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -80,19 +82,6 @@ const Login = () => {
                 className="h-11"
               />
             </div>
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="remember"
-                checked={rememberMe}
-                onCheckedChange={(checked) => setRememberMe(checked as boolean)}
-              />
-              <label
-                htmlFor="remember"
-                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-              >
-                Remember me
-              </label>
-            </div>
             {error && (
               <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20">
                 <p className="text-sm text-destructive font-medium">{error}</p>
@@ -105,10 +94,6 @@ const Login = () => {
             >
               {isLoading ? 'Signing in...' : 'Sign In'}
             </Button>
-            <div className="pt-4 text-center text-sm text-muted-foreground">
-              <p>Demo credentials:</p>
-              <p className="font-mono text-xs mt-1">admin@example.com / letmein123</p>
-            </div>
           </form>
         </CardContent>
       </Card>
