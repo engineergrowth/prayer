@@ -216,6 +216,90 @@ router.get('/me', authenticateToken, async (req, res, next) => {
 
 /**
  * @swagger
+ * /api/auth/admin/login:
+ *   post:
+ *     summary: Admin login - verifies admin role
+ *     description: Validates Firebase token and checks if user has admin role
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               firebaseToken:
+ *                 type: string
+ *                 description: Firebase ID token
+ *     responses:
+ *       200:
+ *         description: Admin login successful
+ *       403:
+ *         description: Access denied - not an admin
+ *       401:
+ *         description: Invalid Firebase token
+ */
+router.post('/admin/login', async (req, res, next) => {
+  try {
+    const { firebaseToken } = req.body;
+
+    if (!firebaseToken) {
+      res.status(401).json({ error: 'Firebase ID token required' });
+      return;
+    }
+
+    // Verify Firebase ID token
+    const decodedToken = await getFirebaseAuth().verifyIdToken(firebaseToken);
+
+    const prisma = getPrismaClient();
+
+    // Get user from database
+    const user = await prisma.user.findUnique({
+      where: { firebaseUid: decodedToken.uid },
+      select: {
+        id: true,
+        email: true,
+        displayName: true,
+        role: true,
+        createdAt: true,
+      },
+    });
+
+    if (!user) {
+      res.status(404).json({ error: 'User not found in database' });
+      return;
+    }
+
+    // Check if user has admin role
+    if (user.role !== 'ADMIN') {
+      res.status(403).json({
+        error: 'Access denied. Admin privileges required.'
+      });
+      return;
+    }
+
+    // Return user data
+    res.json({
+      user: {
+        ...user,
+        displayName: formatDisplayName(user.displayName),
+      },
+    });
+  } catch (error: any) {
+    if (error.code === 'auth/id-token-expired') {
+      res.status(401).json({ error: 'Firebase token expired' });
+      return;
+    }
+    if (error.code === 'auth/argument-error') {
+      res.status(401).json({ error: 'Invalid Firebase token' });
+      return;
+    }
+    next(error);
+  }
+});
+
+/**
+ * @swagger
  * /api/auth/logout:
  *   post:
  *     summary: Logout user (handled by Firebase on client-side)

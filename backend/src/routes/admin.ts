@@ -1,7 +1,312 @@
 import { Router } from 'express';
-import { authenticateToken, requireAdmin } from '../middleware/auth';
+import { z } from 'zod';
+import { authenticateToken } from '../middleware/auth';
+import { requireAdmin } from '../middleware/admin';
+import { ValidationError, NotFoundError } from '../middleware/errorHandler';
+import { getPrismaClient } from '../lib/database';
 
 const router = Router();
+
+/**
+ * @swagger
+ * /api/admin/users:
+ *   get:
+ *     summary: Get all users (admin only)
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 50
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Users retrieved successfully
+ */
+router.get('/users', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const { page = '1', limit = '50', search = '' } = req.query;
+    const pageNum = parseInt(page as string, 10);
+    const limitNum = parseInt(limit as string, 10);
+    const skip = (pageNum - 1) * limitNum;
+
+    const prisma = getPrismaClient();
+
+    const where = search
+      ? {
+          OR: [
+            { email: { contains: search as string, mode: 'insensitive' as const } },
+            { displayName: { contains: search as string, mode: 'insensitive' as const } },
+          ],
+        }
+      : {};
+
+    const [users, total] = await Promise.all([
+      prisma.user.findMany({
+        where,
+        select: {
+          id: true,
+          email: true,
+          displayName: true,
+          role: true,
+          isBanned: true,
+          bannedAt: true,
+          bannedReason: true,
+          createdAt: true,
+          _count: {
+            select: {
+              reflections: true,
+              prayerRequests: true,
+              reports: true,
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limitNum,
+      }),
+      prisma.user.count({ where }),
+    ]);
+
+    res.json({
+      users,
+      pagination: {
+        page: pageNum,
+        limit: limitNum,
+        total,
+        totalPages: Math.ceil(total / limitNum),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+const banUserSchema = z.object({
+  reason: z.string().min(1, 'Ban reason is required'),
+});
+
+/**
+ * @swagger
+ * /api/admin/users/{id}/ban:
+ *   post:
+ *     summary: Ban a user (admin only)
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ */
+router.post('/users/:id/ban', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { reason } = banUserSchema.parse(req.body);
+
+    const prisma = getPrismaClient();
+
+    const user = await prisma.user.update({
+      where: { id },
+      data: {
+        isBanned: true,
+        bannedAt: new Date(),
+        bannedReason: reason,
+      },
+      select: {
+        id: true,
+        email: true,
+        displayName: true,
+        isBanned: true,
+        bannedAt: true,
+        bannedReason: true,
+      },
+    });
+
+    res.json({
+      message: 'User banned successfully',
+      user,
+    });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      next(new ValidationError('Invalid request data', error.errors[0]?.path.join('.')));
+      return;
+    }
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/admin/users/{id}/unban:
+ *   post:
+ *     summary: Unban a user (admin only)
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ */
+router.post('/users/:id/unban', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const prisma = getPrismaClient();
+
+    const user = await prisma.user.update({
+      where: { id },
+      data: {
+        isBanned: false,
+        bannedAt: null,
+        bannedReason: null,
+      },
+      select: {
+        id: true,
+        email: true,
+        displayName: true,
+        isBanned: true,
+      },
+    });
+
+    res.json({
+      message: 'User unbanned successfully',
+      user,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/admin/reports:
+ *   get:
+ *     summary: Get all prayer reports (admin only)
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ */
+router.get('/reports', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const { status, page = '1', limit = '50' } = req.query;
+    const pageNum = parseInt(page as string, 10);
+    const limitNum = parseInt(limit as string, 10);
+    const skip = (pageNum - 1) * limitNum;
+
+    const prisma = getPrismaClient();
+
+    const where = status ? { status: status as any } : {};
+
+    const [reports, total] = await Promise.all([
+      prisma.prayerReport.findMany({
+        where,
+        include: {
+          request: {
+            select: {
+              id: true,
+              title: true,
+              details: true,
+              status: true,
+              user: {
+                select: {
+                  id: true,
+                  email: true,
+                  displayName: true,
+                },
+              },
+            },
+          },
+          reporter: {
+            select: {
+              id: true,
+              email: true,
+              displayName: true,
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limitNum,
+      }),
+      prisma.prayerReport.count({ where }),
+    ]);
+
+    res.json({
+      reports,
+      pagination: {
+        page: pageNum,
+        limit: limitNum,
+        total,
+        totalPages: Math.ceil(total / limitNum),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+const resolveReportSchema = z.object({
+  status: z.enum(['REVIEWED', 'RESOLVED', 'DISMISSED']),
+  resolution: z.string().optional(),
+});
+
+/**
+ * @swagger
+ * /api/admin/reports/{id}/resolve:
+ *   post:
+ *     summary: Resolve a prayer report (admin only)
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ */
+router.post('/reports/:id/resolve', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { status, resolution } = resolveReportSchema.parse(req.body);
+
+    const prisma = getPrismaClient();
+
+    const report = await prisma.prayerReport.update({
+      where: { id },
+      data: {
+        status,
+        resolution,
+        reviewedAt: new Date(),
+        reviewedBy: req.user!.id,
+      },
+      include: {
+        request: {
+          select: {
+            id: true,
+            title: true,
+          },
+        },
+        reporter: {
+          select: {
+            id: true,
+            email: true,
+            displayName: true,
+          },
+        },
+      },
+    });
+
+    res.json({
+      message: 'Report resolved successfully',
+      report,
+    });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      next(new ValidationError('Invalid request data', error.errors[0]?.path.join('.')));
+      return;
+    }
+    next(error);
+  }
+});
 
 /**
  * @swagger
