@@ -154,4 +154,8 @@ class ApiClient {
   Future<Response> getPrayerLimits() async {
     return _dio.get('/prayer/limits');
   }
+
+  Future<Response> deletePrayerRequest(String id) async {
+    return _dio.delete('/prayer/requests/$id');
+  }
 }

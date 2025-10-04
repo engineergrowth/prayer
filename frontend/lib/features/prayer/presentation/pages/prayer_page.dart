@@ -116,11 +116,11 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
     try {
       final apiClient = ref.read(apiClientProvider);
       final messagesResponse = await apiClient.getPrayerMessages();
-      
+
       if (messagesResponse.statusCode == 200) {
         final messagesData = messagesResponse.data as Map<String, dynamic>;
         final messagesList = messagesData['messages'] as List<dynamic>;
-        
+
         setState(() {
           _messages.clear();
           _messages.addAll(messagesList.map((json) => PrayerMessage.fromJson(json)));
@@ -131,7 +131,63 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
     }
   }
 
+  Future<void> _deletePrayerRequest(String requestId, String requestTitle) async {
+    // Show confirmation dialog
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Delete Prayer Request'),
+        content: Text(
+          'Are you sure you want to delete "$requestTitle"?',
+          style: const TextStyle(fontSize: 16),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
 
+    if (confirmed != true) return;
+
+    try {
+      final apiClient = ref.read(apiClientProvider);
+      final response = await apiClient.deletePrayerRequest(requestId);
+
+      if (response.statusCode == 200) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Prayer request deleted successfully'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+
+        // Reload the requests list
+        await _loadMyRequests();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error deleting prayer request: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
 
   Future<void> _loadAllLimits() async {
     try {
@@ -1274,6 +1330,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
                 request: request,
                 messageCount: messageCount,
                 onViewMessages: messageCount > 0 ? () => _showMessagesForRequest(request.id) : null,
+                onDelete: () => _deletePrayerRequest(request.id, request.title),
               ),
             );
           }).toList(),

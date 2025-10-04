@@ -90,11 +90,11 @@ router.get('/tasks/next', authenticateToken, async (req, res, next) => {
       },
     });
     
-    // Check daily prayer limit: 3 prayers per day per user
+    // Check daily prayer limit: 3 prayers per day per user (use UTC to match database)
     const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    today.setUTCHours(0, 0, 0, 0);
     const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
     
     const todayPrayerCount = await prisma.prayerMatch.count({
       where: {
@@ -430,9 +430,9 @@ router.post('/skip', authenticateToken, async (req, res, next) => {
     
     // Check daily skip limit: 5 skips per day per user
     const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    today.setUTCHours(0, 0, 0, 0);
     const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
     
     const todaySkipCount = await prisma.prayerSkip.count({
       where: {
@@ -561,9 +561,9 @@ router.get('/limits', authenticateToken, async (req, res, next) => {
     
     // Check daily prayer limit
     const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    today.setUTCHours(0, 0, 0, 0);
     const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
     
     const todayPrayerCount = await prisma.prayerMatch.count({
       where: {
@@ -614,9 +614,9 @@ router.post('/requests', authenticateToken, async (req, res, next) => {
     
     // Check rate limit: 3 prayer requests per day per user
     const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    today.setUTCHours(0, 0, 0, 0);
     const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
     
     const todayRequestCount = await prisma.prayerRequest.count({
       where: {
@@ -1083,11 +1083,31 @@ router.post('/report', authenticateToken, async (req, res, next) => {
     const prayerRequest = await prisma.prayerRequest.findUnique({
       where: { id: requestId },
     });
-    
+
     if (!prayerRequest) {
       throw new NotFoundError('Prayer request not found');
     }
-    
+
+    // Check daily report limit: 3 reports per day per user (prevent abuse)
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+
+    const todayReportCount = await prisma.prayerReport.count({
+      where: {
+        reporterId: req.user!.id,
+        createdAt: {
+          gte: today,
+          lt: tomorrow,
+        },
+      },
+    });
+
+    if (todayReportCount >= 3) {
+      throw new ConflictError('Daily report limit exceeded. You can only report 3 prayer requests per day.');
+    }
+
     // Check if user has already reported this request
     const existingReport = await prisma.prayerReport.findFirst({
       where: {
@@ -1095,12 +1115,21 @@ router.post('/report', authenticateToken, async (req, res, next) => {
         reporterId: req.user!.id,
       },
     });
-    
+
     if (existingReport) {
       throw new ConflictError('You have already reported this prayer request');
     }
     
-    // Create the report
+    // Cancel any PENDING match for this user with this request (don't count against their prayer limit)
+    await prisma.prayerMatch.deleteMany({
+      where: {
+        requestId,
+        intercessorUserId: req.user!.id,
+        status: 'PENDING',
+      },
+    });
+
+    // Create the report and remove prayer from queue
     const report = await prisma.prayerReport.create({
       data: {
         requestId,
@@ -1109,9 +1138,15 @@ router.post('/report', authenticateToken, async (req, res, next) => {
         description,
       },
     });
-    
+
+    // Mark prayer request as CLOSED to remove from queue (admin can review and reactivate if needed)
+    await prisma.prayerRequest.update({
+      where: { id: requestId },
+      data: { status: 'CLOSED' },
+    });
+
     res.status(201).json({
-      message: 'Report submitted successfully',
+      message: 'Report submitted successfully. This prayer request has been removed from the queue for review.',
       reportId: report.id,
     });
   } catch (error) {
@@ -1119,6 +1154,65 @@ router.post('/report', authenticateToken, async (req, res, next) => {
       next(new ValidationError('Invalid request data', error.errors[0]?.path.join('.')));
       return;
     }
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/prayer/requests/{id}:
+ *   delete:
+ *     summary: Delete a prayer request
+ *     tags: [Prayer]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Prayer request ID
+ *     responses:
+ *       200:
+ *         description: Prayer request deleted successfully
+ *       404:
+ *         description: Prayer request not found
+ *       409:
+ *         description: Cannot delete closed prayer request
+ *       401:
+ *         description: Unauthorized
+ */
+router.delete('/requests/:id', authenticateToken, async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    const prisma = getPrismaClient();
+
+    // Check if prayer request exists and belongs to user
+    const request = await prisma.prayerRequest.findFirst({
+      where: {
+        id,
+        userId: req.user!.id,
+      },
+    });
+
+    if (!request) {
+      throw new NotFoundError('Prayer request');
+    }
+
+    // Only allow deleting ACTIVE or IN_PRAYER requests, not CLOSED
+    if (request.status === 'CLOSED') {
+      throw new ConflictError('Cannot delete a closed prayer request');
+    }
+
+    // Delete prayer request (cascade will delete matches and reports)
+    await prisma.prayerRequest.delete({
+      where: { id },
+    });
+
+    res.json({ message: 'Prayer request deleted successfully' });
+  } catch (error) {
     next(error);
   }
 });

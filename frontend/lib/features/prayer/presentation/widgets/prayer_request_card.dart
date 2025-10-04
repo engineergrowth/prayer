@@ -7,12 +7,14 @@ class PrayerRequestCard extends StatelessWidget {
   final PrayerRequest request;
   final int messageCount;
   final VoidCallback? onViewMessages;
+  final VoidCallback? onDelete;
 
   const PrayerRequestCard({
     super.key,
     required this.request,
     this.messageCount = 0,
     this.onViewMessages,
+    this.onDelete,
   });
 
   @override
@@ -69,6 +71,15 @@ class PrayerRequestCard extends StatelessWidget {
                     color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
                   ),
                 ),
+                // Only show delete icon for non-CLOSED requests
+                if (onDelete != null && request.status != 'CLOSED') ...[
+                  const SizedBox(width: 8),
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline, size: 20),
+                    onPressed: onDelete,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ],
               ],
             ),
             

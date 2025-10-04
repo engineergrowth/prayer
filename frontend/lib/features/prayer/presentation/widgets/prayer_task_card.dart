@@ -39,7 +39,7 @@ class _PrayerTaskCardState extends State<PrayerTaskCard> {
         widget.onCompleted();
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Prayer completed! You can now post your own request.'),
+            content: Text('Thank you for praying. God bless you!'),
             backgroundColor: Colors.green,
           ),
         );
