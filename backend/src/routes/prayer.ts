@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { getPrismaClient } from '../lib/database';
 import { authenticateToken } from '../middleware/auth';
 import { ValidationError, NotFoundError, ConflictError } from '../middleware/errorHandler';
+import { checkRateLimit } from '../lib/redis';
 
 // Utility function to format display names consistently
 function formatDisplayName(displayName: string | undefined): string {
@@ -263,9 +264,15 @@ router.post('/matches/:matchId/complete', authenticateToken, async (req, res, ne
   try {
     const { matchId } = req.params;
     const { message } = completeMatchSchema.parse(req.body);
-    
+
+    // Check Redis rate limit: 3 prayers for others per day
+    const allowed = await checkRateLimit(req.user!.id, 'prayers');
+    if (!allowed) {
+      throw new ConflictError('Rate limit exceeded: You can only pray for others 3 times per day');
+    }
+
     const prisma = getPrismaClient();
-    
+
     // Find and update the match
     const match = await prisma.prayerMatch.findFirst({
       where: {
@@ -274,11 +281,11 @@ router.post('/matches/:matchId/complete', authenticateToken, async (req, res, ne
         status: 'PENDING',
       },
     });
-    
+
     if (!match) {
       throw new NotFoundError('Prayer match');
     }
-    
+
     // Update match status with optional message
     await prisma.prayerMatch.update({
       where: { id: matchId },
@@ -296,7 +303,7 @@ router.post('/matches/:matchId/complete', authenticateToken, async (req, res, ne
         isAnswered: true,
       },
     });
-    
+
     res.json({
       message: 'Prayer completed successfully',
       unlocked: true, // This completion unlocks the ability to post a request
@@ -412,40 +419,26 @@ router.post('/matches/:matchId/complete', authenticateToken, async (req, res, ne
 router.post('/skip', authenticateToken, async (req, res, next) => {
   try {
     const { requestId } = req.body;
-    
+
     if (!requestId || typeof requestId !== 'string') {
       return res.status(400).json({ error: 'Request ID is required' });
     }
-    
+
     const prisma = getPrismaClient();
-    
+
     // Check if the request exists
     const request = await prisma.prayerRequest.findUnique({
       where: { id: requestId },
     });
-    
+
     if (!request) {
       return res.status(404).json({ error: 'Prayer request not found' });
     }
-    
-    // Check daily skip limit: 5 skips per day per user
-    const today = new Date();
-    today.setUTCHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
-    
-    const todaySkipCount = await prisma.prayerSkip.count({
-      where: {
-        intercessorUserId: req.user!.id,
-        createdAt: {
-          gte: today,
-          lt: tomorrow,
-        },
-      },
-    });
-    
-    if (todaySkipCount >= 5) {
-      return res.status(429).json({ 
+
+    // Check Redis rate limit: 5 skips per day per user
+    const allowed = await checkRateLimit(req.user!.id, 'skips');
+    if (!allowed) {
+      return res.status(429).json({
         error: 'Daily skip limit exceeded. You can only skip 5 prayer requests per day.',
         skipsRemaining: 0
       });
@@ -609,28 +602,14 @@ router.get('/limits', authenticateToken, async (req, res, next) => {
 router.post('/requests', authenticateToken, async (req, res, next) => {
   try {
     const { title, details } = createPrayerRequestSchema.parse(req.body);
-    
-    const prisma = getPrismaClient();
-    
-    // Check rate limit: 3 prayer requests per day per user
-    const today = new Date();
-    today.setUTCHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
-    
-    const todayRequestCount = await prisma.prayerRequest.count({
-      where: {
-        userId: req.user!.id,
-        createdAt: {
-          gte: today,
-          lt: tomorrow,
-        },
-      },
-    });
-    
-    if (todayRequestCount >= 3) {
+
+    // Check Redis rate limit: 3 prayer requests per day per user
+    const allowed = await checkRateLimit(req.user!.id, 'requests');
+    if (!allowed) {
       throw new ConflictError('Rate limit exceeded: You can only submit 3 prayer requests per day');
     }
+
+    const prisma = getPrismaClient();
     
     // Create the prayer request
     const request = await prisma.prayerRequest.create({

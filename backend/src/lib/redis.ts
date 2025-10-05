@@ -28,3 +28,89 @@ export async function disconnectRedis(): Promise<void> {
   const client = getRedisClient();
   await client.disconnect();
 }
+
+// Rate limiting constants
+const RATE_LIMITS = {
+  PRAYERS: 3,        // Pray for others: 3 per day
+  REQUESTS: 3,       // Prayer requests: 3 per day
+  REFLECTIONS: 3,    // Reflections: 3 per day
+  SKIPS: 5,          // Skip prayers: 5 per day
+};
+
+// Get seconds until midnight (for TTL)
+function getSecondsUntilMidnight(): number {
+  const now = new Date();
+  const midnight = new Date(now);
+  midnight.setHours(24, 0, 0, 0);
+  return Math.floor((midnight.getTime() - now.getTime()) / 1000);
+}
+
+/**
+ * Check if user is within rate limit and increment counter
+ * @returns true if allowed, false if limit exceeded
+ */
+export async function checkRateLimit(
+  userId: string,
+  action: 'prayers' | 'requests' | 'reflections' | 'skips'
+): Promise<boolean> {
+  const redis = getRedisClient();
+  const key = `ratelimit:${userId}:${action}`;
+  const limit = RATE_LIMITS[action.toUpperCase() as keyof typeof RATE_LIMITS];
+
+  // Get current count
+  const count = await redis.get(key);
+
+  if (!count) {
+    // First action of the day, set to 1 with TTL until midnight
+    await redis.setex(key, getSecondsUntilMidnight(), '1');
+    return true;
+  }
+
+  const currentCount = parseInt(count);
+
+  if (currentCount >= limit) {
+    return false; // Limit exceeded
+  }
+
+  // Increment counter (keeps existing TTL)
+  await redis.incr(key);
+  return true;
+}
+
+/**
+ * Get remaining count for all rate limits
+ */
+export async function getRateLimitStatus(userId: string): Promise<{
+  prayers: { remaining: number; limit: number };
+  requests: { remaining: number; limit: number };
+  reflections: { remaining: number; limit: number };
+  skips: { remaining: number; limit: number };
+}> {
+  const redis = getRedisClient();
+
+  const [prayersCount, requestsCount, reflectionsCount, skipsCount] = await Promise.all([
+    redis.get(`ratelimit:${userId}:prayers`),
+    redis.get(`ratelimit:${userId}:requests`),
+    redis.get(`ratelimit:${userId}:reflections`),
+    redis.get(`ratelimit:${userId}:skips`),
+  ]);
+
+  return {
+    prayers: {
+      remaining: RATE_LIMITS.PRAYERS - parseInt(prayersCount || '0'),
+      limit: RATE_LIMITS.PRAYERS,
+    },
+    requests: {
+      remaining: RATE_LIMITS.REQUESTS - parseInt(requestsCount || '0'),
+      limit: RATE_LIMITS.REQUESTS,
+    },
+    reflections: {
+      remaining: RATE_LIMITS.REFLECTIONS - parseInt(reflectionsCount || '0'),
+      limit: RATE_LIMITS.REFLECTIONS,
+    },
+    skips: {
+      remaining: RATE_LIMITS.SKIPS - parseInt(skipsCount || '0'),
+      limit: RATE_LIMITS.SKIPS,
+    },
+  };
+}

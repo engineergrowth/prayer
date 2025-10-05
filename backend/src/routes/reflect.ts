@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { getPrismaClient } from '../lib/database';
 import { generateReflectionResponse } from '../lib/ai';
 import { authenticateToken } from '../middleware/auth';
-import { ValidationError, NotFoundError } from '../middleware/errorHandler';
+import { ValidationError, NotFoundError, ConflictError } from '../middleware/errorHandler';
+import { checkRateLimit } from '../lib/redis';
 
 const router = Router();
 
@@ -79,25 +80,9 @@ router.post('/entries', authenticateToken, async (req, res, next) => {
   try {
     const { text } = createReflectionSchema.parse(req.body);
 
-    const prisma = getPrismaClient();
-
-    // Check daily reflection limit: 3 reflections per day per user
-    const today = new Date();
-    today.setUTCHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
-
-    const todayReflectionCount = await prisma.reflection.count({
-      where: {
-        userId: req.user!.id,
-        createdAt: {
-          gte: today,
-          lt: tomorrow,
-        },
-      },
-    });
-
-    if (todayReflectionCount >= 3) {
+    // Check Redis rate limit: 3 reflections per day per user
+    const allowed = await checkRateLimit(req.user!.id, 'reflections');
+    if (!allowed) {
       throw new ConflictError('Rate limit exceeded: You can only create 3 reflections per day');
     }
 
