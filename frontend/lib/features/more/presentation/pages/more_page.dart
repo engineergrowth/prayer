@@ -11,6 +11,7 @@ class MorePage extends StatelessWidget {
       {'title': 'Bible', 'icon': Icons.menu_book_outlined, 'route': '/main/bible'},
       {'title': 'Bible 101', 'icon': Icons.school_outlined, 'route': '/main/bible-101'},
       {'title': 'Books', 'icon': Icons.book_outlined, 'route': '/main/books'},
+      {'title': 'Churches', 'icon': Icons.groups, 'route': '/main/churches'},
       {'title': 'Music', 'icon': Icons.music_note_outlined, 'route': '/main/music'},
       {'title': 'Podcasts', 'icon': Icons.podcasts_outlined, 'route': '/main/podcasts'},
     ];

@@ -11,6 +11,7 @@ import '../../features/main/presentation/pages/splash_page.dart';
 import '../../features/bible/presentation/pages/bible_page.dart';
 import '../../features/bible/presentation/pages/book_chapters_page.dart';
 import '../../features/bible/presentation/pages/chapter_content_page.dart';
+import '../../features/churches/presentation/pages/churches_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authStateProvider);
@@ -156,6 +157,12 @@ final routerProvider = Provider<GoRouter>((ref) {
               final reference = state.extra as String;
               return ChapterContentPage(chapterId: chapterId, reference: reference);
             },
+          ),
+
+          // Churches route
+          GoRoute(
+            path: 'churches',
+            builder: (context, state) => const ChurchesPage(),
           ),
         ],
       ),
