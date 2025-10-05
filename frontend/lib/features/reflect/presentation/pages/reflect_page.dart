@@ -249,19 +249,17 @@ class _ReflectPageState extends State<ReflectPage> {
           
           // Main content area
           Expanded(
-            child: Container(
-              color: Colors.white,
-              child: Padding(
-                padding: const EdgeInsets.all(24.0),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    // Large icon
-                    Icon(
-                      Icons.auto_awesome,
-                      size: 80,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
+            child: Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // Large icon
+                  Icon(
+                    Icons.auto_awesome,
+                    size: 80,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
                     const SizedBox(height: 24),
                     
                     // Welcome message
@@ -421,19 +419,17 @@ class _ReflectPageState extends State<ReflectPage> {
           
           // Main content area
           Expanded(
-            child: Container(
-              color: Colors.white,
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Success message
-                    Center(
-                      child: Column(
-                        children: [
-                          Icon(
-                            Icons.check_circle,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Success message
+                  Center(
+                    child: Column(
+                      children: [
+                        Icon(
+                          Icons.check_circle,
                             size: 64,
                             color: Colors.green[600],
                           ),

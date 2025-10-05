@@ -61,7 +61,8 @@ export async function generateReflectionResponseWithGoogleAI(
     Reflection: "${reflectionText}"
 
     Requirements:
-    - Provide a relevant Bible verse (avoid these recently used: ${excludedVerses.join(', ')})
+    - Provide a relevant Bible verse in modern, easy-to-understand English (avoid these recently used: ${excludedVerses.join(', ')})
+    - Use contemporary language for the verse text - no "thee," "thou," or archaic phrasing
     - Write the response as ONE continuous flowing paragraph (not multiple short paragraphs)
     - Start by acknowledging their reflection and feelings
     - Then provide biblical context about who wrote the verse and what they were experiencing
