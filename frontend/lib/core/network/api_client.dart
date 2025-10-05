@@ -130,13 +130,25 @@ class ApiClient {
   }
   
   // Bible endpoints
-  Future<Response> getVerseOfDay() async {
-    return _dio.get('/bible/vod');
+  Future<Response> getBibleVersions() async {
+    return _dio.get('/bible/versions');
   }
-  
-  Future<Response> getBiblePassage(String reference) async {
-    return _dio.get('/bible/passage', queryParameters: {
-      'ref': reference,
+
+  Future<Response> getBibleBooks() async {
+    return _dio.get('/bible/books');
+  }
+
+  Future<Response> getBookChapters(String bookId) async {
+    return _dio.get('/bible/books/$bookId/chapters');
+  }
+
+  Future<Response> getChapterContent(String chapterId) async {
+    return _dio.get('/bible/chapters/$chapterId');
+  }
+
+  Future<Response> updateBibleVersion(String version) async {
+    return _dio.patch('/me/preferences', data: {
+      'bibleTranslation': version,
     });
   }
   

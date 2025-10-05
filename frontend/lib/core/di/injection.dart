@@ -7,6 +7,7 @@ import '../network/api_client.dart';
 import '../network/auth_interceptor.dart';
 import '../storage/secure_storage_service.dart';
 import '../storage/preferences_service.dart';
+import '../../features/bible/data/bible_service.dart';
 
 final getIt = GetIt.instance;
 
@@ -50,4 +51,7 @@ dio.options.validateStatus = (status) {
   
   getIt.registerSingleton<Dio>(dio);
   getIt.registerLazySingleton<ApiClient>(() => ApiClient(getIt<Dio>()));
+
+  // Feature services
+  getIt.registerLazySingleton<BibleService>(() => BibleService(getIt<ApiClient>()));
 }

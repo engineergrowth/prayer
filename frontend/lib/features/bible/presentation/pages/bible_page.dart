@@ -1,234 +1,123 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../providers/bible_provider.dart';
 
-import '../../../../core/models/bible.dart';
-import '../widgets/verse_of_day_card.dart';
-import '../widgets/bible_search_bar.dart';
-
-class BiblePage extends ConsumerStatefulWidget {
+class BiblePage extends ConsumerWidget {
   const BiblePage({super.key});
 
   @override
-  ConsumerState<BiblePage> createState() => _BiblePageState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final booksAsync = ref.watch(bibleBooksProvider);
+    final versionsAsync = ref.watch(bibleVersionsProvider);
+    final currentVersionAsync = ref.watch(currentBibleVersionProvider);
 
-class _BiblePageState extends ConsumerState<BiblePage> {
-  BiblePassage? _verseOfDay;
-  bool _isLoading = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadVerseOfDay();
-  }
-
-  Future<void> _loadVerseOfDay() async {
-    setState(() {
-      _isLoading = true;
-    });
-
-    try {
-      // TODO: Load verse of day from API
-      await Future.delayed(const Duration(seconds: 1));
-      
-      setState(() {
-        _verseOfDay = const BiblePassage(
-          reference: 'John 3:16',
-          text: 'For God so loved the world that he gave his one and only Son, that whoever believes in him shall not perish but have eternal life.',
-        );
-      });
-    } finally {
-      setState(() {
-        _isLoading = false;
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Bible'),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _loadVerseOfDay,
+          versionsAsync.when(
+            data: (versions) {
+              final currentVersion = currentVersionAsync.value ?? 'BSB';
+              return PopupMenuButton<String>(
+                icon: const Icon(Icons.translate),
+                tooltip: 'Bible Version',
+                onSelected: (version) async {
+                  final service = ref.read(bibleServiceProvider);
+                  await service.updateVersion(version);
+                  ref.invalidate(bibleBooksProvider);
+                  ref.invalidate(currentBibleVersionProvider);
+                },
+                itemBuilder: (context) => versions.map((version) {
+                  final isSelected = version['abbreviation']! == currentVersion;
+                  return PopupMenuItem<String>(
+                    value: version['abbreviation']!,
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 24,
+                          child: isSelected
+                              ? Icon(
+                                  Icons.check,
+                                  size: 18,
+                                  color: Theme.of(context).primaryColor,
+                                )
+                              : null,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                version['abbreviation']!,
+                                style: TextStyle(
+                                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                                ),
+                              ),
+                              Text(
+                                version['name']!,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey[600],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              );
+            },
+            loading: () => const SizedBox.shrink(),
+            error: (_, __) => const SizedBox.shrink(),
           ),
         ],
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Search bar
-                  const BibleSearchBar(),
-                  
-                  const SizedBox(height: 24),
-                  
-                  // Verse of the day
-                  if (_verseOfDay != null) ...[
-                    Text(
-                      'Verse of the Day',
-                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    VerseOfDayCard(passage: _verseOfDay!),
-                    const SizedBox(height: 32),
-                  ],
-                  
-                  // Quick access sections
-                  Text(
-                    'Quick Access',
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  
-                  _buildQuickAccessGrid(),
-                  
-                  const SizedBox(height: 32),
-                  
-                  // Popular passages
-                  Text(
-                    'Popular Passages',
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  
-                  _buildPopularPassages(),
-                ],
+      body: booksAsync.when(
+        data: (books) => ListView.builder(
+          itemCount: books.length,
+          itemBuilder: (context, index) {
+            final book = books[index];
+            return ListTile(
+              leading: Icon(
+                Icons.menu_book,
+                color: Theme.of(context).primaryColor,
               ),
-            ),
-    );
-  }
-
-  Widget _buildQuickAccessGrid() {
-    final quickAccessItems = [
-      QuickAccessItem(
-        title: 'Psalms',
-        icon: Icons.music_note,
-        color: Colors.blue,
-        onTap: () => _searchPassage('Psalm 23'),
-      ),
-      QuickAccessItem(
-        title: 'Gospels',
-        icon: Icons.book,
-        color: Colors.green,
-        onTap: () => _searchPassage('Matthew 6:9-13'),
-      ),
-      QuickAccessItem(
-        title: 'Proverbs',
-        icon: Icons.lightbulb,
-        color: Colors.orange,
-        onTap: () => _searchPassage('Proverbs 3:5-6'),
-      ),
-      QuickAccessItem(
-        title: 'Epistles',
-        icon: Icons.mail,
-        color: Colors.purple,
-        onTap: () => _searchPassage('Romans 8:28'),
-      ),
-    ];
-
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        childAspectRatio: 1.5,
-        crossAxisSpacing: 16,
-        mainAxisSpacing: 16,
-      ),
-      itemCount: quickAccessItems.length,
-      itemBuilder: (context, index) {
-        final item = quickAccessItems[index];
-        return Card(
-          child: InkWell(
-            onTap: item.onTap,
-            borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    item.icon,
-                    size: 32,
-                    color: item.color,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    item.title,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
+              title: Text(
+                book.name,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
-            ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                context.push('/main/bible/book/${book.id}', extra: book.name);
+              },
+            );
+          },
+        ),
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, stack) => Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.error_outline, size: 48, color: Colors.red),
+              const SizedBox(height: 16),
+              Text('Error loading books: $error'),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () => ref.invalidate(bibleBooksProvider),
+                child: const Text('Retry'),
+              ),
+            ],
           ),
-        );
-      },
-    );
-  }
-
-  Widget _buildPopularPassages() {
-    final passages = [
-      'John 3:16',
-      'Psalm 23',
-      'Matthew 6:9-13',
-      'Romans 8:28',
-      'Philippians 4:13',
-      'Isaiah 40:31',
-    ];
-
-    return Column(
-      children: passages.map((passage) {
-        return Card(
-          child: ListTile(
-            leading: Icon(
-              Icons.menu_book,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-            title: Text(passage),
-            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-            onTap: () => _searchPassage(passage),
-          ),
-        );
-      }).toList(),
-    );
-  }
-
-  void _searchPassage(String reference) {
-    // TODO: Navigate to passage view
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Searching for: $reference'),
-        duration: const Duration(seconds: 1),
+        ),
       ),
     );
   }
-}
-
-class QuickAccessItem {
-  final String title;
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-
-  QuickAccessItem({
-    required this.title,
-    required this.icon,
-    required this.color,
-    required this.onTap,
-  });
 }

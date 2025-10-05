@@ -1,84 +1,70 @@
 import { Router } from 'express';
-import { z } from 'zod';
-import { getVerseOfDay, getBiblePassage } from '../lib/bible';
-import { ValidationError } from '../middleware/errorHandler';
+import { getBibleBooks, getBookChapters, getChapterContent, getAvailableVersions } from '../lib/bible';
+import { authenticateToken } from '../middleware/auth';
+import { getPrismaClient } from '../lib/database';
 
 const router = Router();
 
-const passageQuerySchema = z.object({
-  ref: z.string().min(1, 'Reference is required'),
+/**
+ * Get available Bible versions
+ */
+router.get('/versions', (req, res) => {
+  const versions = getAvailableVersions();
+  res.json(versions);
 });
 
 /**
- * @swagger
- * /api/bible/vod:
- *   get:
- *     summary: Get verse of the day
- *     tags: [Bible]
- *     responses:
- *       200:
- *         description: Verse of the day retrieved successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 reference:
- *                   type: string
- *                 text:
- *                   type: string
- *       500:
- *         description: Server error
+ * Get user's Bible version preference
  */
-router.get('/vod', async (req, res, next) => {
+async function getUserBibleVersion(userId?: string): Promise<string> {
+  if (!userId) return 'BSB';
+
+  const prisma = getPrismaClient();
+  const profile = await prisma.userProfile.findUnique({
+    where: { userId },
+    select: { bibleTranslation: true },
+  });
+
+  return profile?.bibleTranslation || 'BSB';
+}
+
+/**
+ * Get all Bible books
+ */
+router.get('/books', authenticateToken, async (req, res, next) => {
   try {
-    const verse = await getVerseOfDay();
-    res.json(verse);
+    const version = await getUserBibleVersion(req.user?.id);
+    const books = await getBibleBooks(version);
+    res.json(books);
   } catch (error) {
     next(error);
   }
 });
 
 /**
- * @swagger
- * /api/bible/passage:
- *   get:
- *     summary: Get Bible passage by reference
- *     tags: [Bible]
- *     parameters:
- *       - in: query
- *         name: ref
- *         required: true
- *         schema:
- *           type: string
- *         description: Bible reference (e.g., "John 3:16", "Psalm 23")
- *     responses:
- *       200:
- *         description: Bible passage retrieved successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 reference:
- *                   type: string
- *                 text:
- *                   type: string
- *       400:
- *         description: Validation error
- *       500:
- *         description: Server error
+ * Get chapters for a specific book
  */
-router.get('/passage', async (req, res, next) => {
+router.get('/books/:bookId/chapters', authenticateToken, async (req, res, next) => {
   try {
-    const { ref } = passageQuerySchema.parse(req.query);
-    const passage = await getBiblePassage(ref);
-    res.json(passage);
+    const { bookId } = req.params;
+    const version = await getUserBibleVersion(req.user?.id);
+    const chapters = await getBookChapters(bookId, version);
+    res.json(chapters);
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      next(new ValidationError('Invalid query parameters', error.errors[0]?.path.join('.')));
-      return;
-    }
+    next(error);
+  }
+});
+
+/**
+ * Get chapter content
+ */
+router.get('/chapters/:chapterId', authenticateToken, async (req, res, next) => {
+  try {
+    const { chapterId } = req.params;
+    const version = await getUserBibleVersion(req.user?.id);
+    const content = await getChapterContent(chapterId, version);
+    res.json(content);
+  } catch (error) {
     next(error);
   }
 });

@@ -2,22 +2,6 @@
 
 A faith-based community application that fosters active participation through prayer swaps, daily reflections, church events, and Bible study. **Now powered by Firebase Authentication for production-ready security!**
 
-## 🔥 Recent Updates (December 2024)
-
-### Firebase Authentication Migration ✅
-- **Migrated from custom JWT** to **Firebase Authentication**
-- Email/password authentication with **OAuth-ready** for mobile (Google, Apple)
-- **400+ lines of code removed** (JWT, bcrypt, password hashing)
-- **Production-ready** for Railway deployment
-- **Free up to 50K users**, then only $0.0055 per user
-- Auto token refresh, better security, less maintenance
-
-### Bug Fixes ✅
-- Fixed prayer message submission (now actually saves to database)
-- Fixed delete reflection (now calls backend API)
-- Removed 410 lines of unused widget code
-- Removed 71 lines of duplicate backend code
-
 ## Architecture
 
 This is a monorepo containing:
@@ -29,13 +13,20 @@ This is a monorepo containing:
 
 ## Core Features
 
-### 🔐 Authentication (**UPDATED - Firebase Auth**)
+### 🏠 Navigation (5 Tabs - NEW)
+1. **Home** - Landing page with Christ Growth branding
+2. **Reflect** - AI-powered daily reflections
+3. **Pray** - Prayer swap system
+4. **Sermons** - Church events (cross icon ✝)
+5. **Explore** - Menu to Bible, Account, Bible 101, Books, Music, Podcasts
+
+### 🔐 Authentication (**Firebase Auth**)
 - **Firebase email/password** authentication
 - **OAuth-ready** for Google/Apple sign-in (mobile app)
 - **Role-based access**: USER, CHURCH_ADMIN, ADMIN
 - **Auto token refresh** handled by Firebase SDK
 - **Backend sync** creates user in PostgreSQL after Firebase auth
-- **Production-ready** for launch next week!
+- **Production-ready** for launch!
 
 ### 📖 Reflect Tab
 - **Clean, warm interface** with encouraging prompts
@@ -65,16 +56,24 @@ This is a monorepo containing:
 - **Smart flow**: Automatic navigation after completion
 - **Active community participation** enforcement
 
-### ⛪ Church Tab
+### ⛪ Sermons Tab
 - Events-first directory of church sermons
 - Upcoming and past sermon views
 - Support for in-person, livestream, and hybrid events
 - Church directory with location and contact info
 
-### 📚 Bible Tab
-- Verse of the Day display
-- Bible passage lookup with caching
-- Multiple translation support
+### 📚 Bible Reader (NEW - Complete Rewrite)
+- **Full Bible browsing** - All 66 books from Genesis to Revelation
+- **Natural formatting** - Verses flow in paragraphs like a real Bible
+- **Superscript verse numbers** - ¹ ² ³ for traditional appearance
+- **Multiple translations** - BSB (default), WEB, KJV, ASV
+- **Translation selector** - Dropdown with checkmark for current version
+- **Section titles** - Bold green headings (e.g., "The First Day")
+- **Main chapter titles** - Large prominent titles (e.g., "The Creation")
+- **Cross-references** - Small italic gray references
+- **Next/Previous navigation** - Easy chapter-to-chapter browsing
+- **User preferences** - Stores Bible version choice in database
+- **Scripture API** - Free api.scripture.api.bible integration
 
 ## Quick Start
 
@@ -229,11 +228,12 @@ prayer/
 ├── frontend/              # Flutter mobile app
 │   ├── lib/
 │   │   ├── features/     # Feature modules
-│   │   │   ├── auth/     # Firebase Auth (UPDATED)
+│   │   │   ├── auth/     # Firebase Auth
+│   │   │   ├── home/     # Home page (NEW)
 │   │   │   ├── prayer/   # Prayer swap system
 │   │   │   ├── reflect/  # AI-powered reflections
-│   │   │   ├── church/   # Church events
-│   │   │   └── bible/    # Bible passages
+│   │   │   ├── more/     # Explore menu (NEW)
+│   │   │   └── bible/    # Full Bible reader (REWRITTEN)
 │   │   ├── core/
 │   │   │   ├── config/   # Firebase config (NEW)
 │   │   │   ├── providers/# Auth provider (REWRITTEN)
@@ -284,11 +284,15 @@ prayer/
 - `GET /api/prayer/limits` - Get daily limits
 - `GET /api/prayer/requests/messages` - View messages
 
-### Church & Bible
+### Church
 - `GET /api/churches` - List churches
 - `GET /api/sermons` - List sermons
-- `GET /api/bible/verse-of-day` - Daily verse
-- `GET /api/bible/passage` - Lookup passage
+
+### Bible (NEW - Full Bible Reader)
+- `GET /api/bible/versions` - Get available translations
+- `GET /api/bible/books` - List all 66 Bible books
+- `GET /api/bible/books/:bookId/chapters` - Get chapters for a book
+- `GET /api/bible/chapters/:chapterId` - Get formatted chapter content
 
 ## Development
 
@@ -348,19 +352,26 @@ npx prisma generate
 
 ## Future Enhancements
 
+### Implemented ✅
+- ✅ **Full Bible Reader** - Complete browsing with translations
+- ✅ **Firebase Authentication** - Production-ready security
+- ✅ **5-tab Navigation** - Home, Reflect, Pray, Sermons, Explore
+
 ### Short Term (Ready Now!)
-- ✅ **OAuth Sign-In**: Google/Apple (Firebase makes this trivial)
-- ✅ **Mobile App**: Flutter already built, just deploy
+- 📱 **OAuth Sign-In**: Google/Apple (Firebase makes this trivial)
+- 📱 **Mobile App**: Flutter already built, just deploy to stores
+- 📖 **More Bible features**: Verse search, bookmarks, highlights
 
 ### Medium Term
-- Push notifications for prayer requests
-- Video streaming for sermons
-- Social features for community building
+- 🔔 Push notifications for prayer requests
+- 🎥 Video streaming for sermons
+- 👥 Social features for community building
+- 📊 Analytics dashboard for church admins
 
 ### Long Term
-- Analytics dashboard for church admins
-- Advanced AI features
-- Multi-language support
+- 🤖 Advanced AI features
+- 🌍 Multi-language support
+- 💬 Community chat/forums
 
 ## Contributing
 

@@ -1,184 +1,161 @@
-import { getPrismaClient } from './database';
+const BIBLE_API_KEY = process.env.BIBLE_API_KEY || '';
+const BIBLE_API_BASE = process.env.BIBLE_API_BASE || 'https://api.scripture.api.bible';
 
-export interface BiblePassage {
+// Available Bible translations (free versions)
+const BIBLE_VERSIONS: Record<string, string> = {
+  'BSB': 'bba9f40183526463-01', // Berean Standard Bible (default - modern like NIV)
+  'WEB': '9879dbb7cfe39e4d-01', // World English Bible (modern)
+  'KJV': 'de4e12af7f28f599-02', // King James Version (traditional)
+  'ASV': '06125adad2d5898a-01', // American Standard Version
+};
+
+export interface BibleBook {
+  id: string;
+  name: string;
+  abbreviation: string;
+}
+
+export interface BibleChapter {
+  id: string;
+  number: string;
   reference: string;
-  text: string;
 }
 
-export async function getVerseOfDay(): Promise<BiblePassage> {
-  const prisma = getPrismaClient();
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  
-  // Check if we already have a verse for today
-  let vod = await prisma.verseOfDay.findUnique({
-    where: { date: today },
+export interface BibleChapterContent {
+  id: string;
+  reference: string;
+  content: string;
+  verseCount: number;
+}
+
+async function fetchBibleAPI(endpoint: string) {
+  const response = await fetch(`${BIBLE_API_BASE}/v1${endpoint}`, {
+    headers: {
+      'api-key': BIBLE_API_KEY,
+    },
   });
-  
-  if (!vod) {
-    // Generate a new verse of the day
-    const newVerse = await generateVerseOfDay();
-    
-    vod = await prisma.verseOfDay.create({
-      data: {
-        reference: newVerse.reference,
-        text: newVerse.text,
-        date: today,
-      },
-    });
+
+  if (!response.ok) {
+    throw new Error(`Bible API error: ${response.status}`);
   }
-  
-  return {
-    reference: vod.reference,
-    text: vod.text,
-  };
+
+  return response.json();
 }
 
-export async function getBiblePassage(reference: string): Promise<BiblePassage> {
-  const prisma = getPrismaClient();
-  
-  // Check cache first
-  const cached = await prisma.biblePassageCache.findUnique({
-    where: { reference },
-  });
-  
-  if (cached) {
-    return {
-      reference: cached.reference,
-      text: cached.text,
-    };
-  }
-  
-  // Fetch from Bible API (mock implementation)
-  const passage = await fetchBiblePassage(reference);
-  
-  // Cache the result
-  await prisma.biblePassageCache.create({
-    data: {
-      reference: passage.reference,
-      text: passage.text,
-    },
-  });
-  
-  return passage;
+function getBibleId(version: string): string {
+  return BIBLE_VERSIONS[version] || BIBLE_VERSIONS['BSB'];
 }
 
-async function generateVerseOfDay(): Promise<BiblePassage> {
-  // Mock implementation - in production, integrate with Bible API
-  const verses = [
-    {
-      reference: "John 3:16",
-      text: "For God so loved the world that he gave his one and only Son, that whoever believes in him shall not perish but have eternal life."
-    },
-    {
-      reference: "Jeremiah 29:11",
-      text: "For I know the plans I have for you, declares the Lord, plans to prosper you and not to harm you, to give you hope and a future."
-    },
-    {
-      reference: "Philippians 4:13",
-      text: "I can do all things through Christ who strengthens me."
-    },
-    {
-      reference: "Romans 8:28",
-      text: "And we know that in all things God works for the good of those who love him, who have been called according to his purpose."
-    },
-    {
-      reference: "Isaiah 40:31",
-      text: "But those who hope in the Lord will renew their strength. They will soar on wings like eagles; they will run and not grow weary, they will walk and not be faint."
-    },
-    {
-      reference: "Matthew 11:28",
-      text: "Come to me, all you who are weary and burdened, and I will give you rest."
-    },
-    {
-      reference: "Psalm 23:1-3",
-      text: "The Lord is my shepherd, I lack nothing. He makes me lie down in green pastures, he leads me beside quiet waters, he refreshes my soul."
-    },
-    {
-      reference: "2 Corinthians 12:9",
-      text: "But he said to me, 'My grace is sufficient for you, for my power is made perfect in weakness.'"
-    },
-    {
-      reference: "Proverbs 3:5-6",
-      text: "Trust in the Lord with all your heart and lean not on your own understanding; in all your ways submit to him, and he will make your paths straight."
-    },
-    {
-      reference: "1 Corinthians 13:4-7",
-      text: "Love is patient, love is kind. It does not envy, it does not boast, it is not proud. It does not dishonor others, it is not self-seeking, it is not easily angered, it keeps no record of wrongs. Love does not delight in evil but rejoices with the truth. It always protects, always trusts, always hopes, always perseveres."
-    }
+export function getAvailableVersions(): { abbreviation: string; name: string }[] {
+  return [
+    { abbreviation: 'BSB', name: 'Berean Standard Bible' },
+    { abbreviation: 'WEB', name: 'World English Bible' },
+    { abbreviation: 'KJV', name: 'King James Version' },
+    { abbreviation: 'ASV', name: 'American Standard Version' },
   ];
-  
-  // Select verse based on day of year for consistency
-  const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / (1000 * 60 * 60 * 24));
-  const verseIndex = dayOfYear % verses.length;
-  
-  return verses[verseIndex];
 }
 
-async function fetchBiblePassage(reference: string): Promise<BiblePassage> {
-  // Mock implementation - in production, integrate with Bible API like Scripture API
-  const mockPassages: Record<string, BiblePassage> = {
-    "John 3:16": {
-      reference: "John 3:16",
-      text: "For God so loved the world that he gave his one and only Son, that whoever believes in him shall not perish but have eternal life."
-    },
-    "Psalm 23": {
-      reference: "Psalm 23",
-      text: "The Lord is my shepherd, I lack nothing. He makes me lie down in green pastures, he leads me beside quiet waters, he refreshes my soul. He guides me along the right paths for his name's sake. Even though I walk through the darkest valley, I will fear no evil, for you are with me; your rod and your staff, they comfort me. You prepare a table before me in the presence of my enemies. You anoint my head with oil; my cup overflows. Surely your goodness and love will follow me all the days of my life, and I will dwell in the house of the Lord forever."
-    },
-    "Matthew 6:9-13": {
-      reference: "Matthew 6:9-13",
-      text: "This, then, is how you should pray: 'Our Father in heaven, hallowed be your name, your kingdom come, your will be done, on earth as it is in heaven. Give us today our daily bread. And forgive us our debts, as we also have forgiven our debtors. And lead us not into temptation, but deliver us from the evil one.'"
+export async function getBibleBooks(version: string = 'BSB'): Promise<BibleBook[]> {
+  const bibleId = getBibleId(version);
+  const data = await fetchBibleAPI(`/bibles/${bibleId}/books`);
+
+  return data.data.map((book: any) => ({
+    id: book.id,
+    name: book.name,
+    abbreviation: book.abbreviation,
+  }));
+}
+
+export async function getBookChapters(bookId: string, version: string = 'BSB'): Promise<BibleChapter[]> {
+  const bibleId = getBibleId(version);
+  const data = await fetchBibleAPI(`/bibles/${bibleId}/books/${bookId}/chapters`);
+
+  // Filter out intro chapters (those with "intro" in the ID or non-numeric chapter numbers)
+  return data.data
+    .filter((chapter: any) => !chapter.id.includes('intro') && /^\d+$/.test(chapter.number))
+    .map((chapter: any) => ({
+      id: chapter.id,
+      number: chapter.number,
+      reference: chapter.reference,
+    }));
+}
+
+export async function getChapterContent(chapterId: string, version: string = 'BSB'): Promise<BibleChapterContent> {
+  const bibleId = getBibleId(version);
+  const data = await fetchBibleAPI(`/bibles/${bibleId}/chapters/${chapterId}?content-type=text&include-verse-numbers=true`);
+
+  const chapter = data.data;
+
+  let cleanContent = chapter.content || '';
+
+  // Convert verse numbers to superscript format
+  cleanContent = cleanContent.replace(/\[(\d+)\]/g, (match, num) => {
+    const superscriptMap: Record<string, string> = {
+      '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴',
+      '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹'
+    };
+    return num.split('').map((digit: string) => superscriptMap[digit] || digit).join('');
+  });
+
+  // Detect different types of headings:
+  // 1. Main chapter title (first non-empty line, no leading whitespace)
+  // 2. Cross-references (in parentheses)
+  // 3. Section titles (indented, like "The First Day")
+  const lines = cleanContent.split('\n');
+  let foundMainTitle = false;
+
+  const processedLines = lines.map((line, index) => {
+    const trimmed = line.trim();
+    const hasLeadingWhitespace = line.startsWith('    '); // Section titles have 4+ spaces
+
+    // Skip empty lines and verse numbers
+    if (!trimmed || /^[⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(trimmed)) {
+      return line;
     }
-  };
-  
-  const passage = mockPassages[reference];
-  if (passage) {
-    return passage;
-  }
-  
-  // Fallback for unknown references
+
+    // Cross-references (lines starting with parentheses)
+    if (trimmed.startsWith('(') && trimmed.endsWith(')')) {
+      return `##XREF##${trimmed}##/XREF##`;
+    }
+
+    // Main chapter title (first real line, no indent, before any verse numbers)
+    if (!foundMainTitle && !hasLeadingWhitespace && /^[A-Z]/.test(trimmed)) {
+      const isBeforeFirstVerse = lines.slice(0, index).every(l =>
+        !l.trim() || !/^[⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(l.trim())
+      );
+      if (isBeforeFirstVerse) {
+        foundMainTitle = true;
+        return `##MAINTITLE##${trimmed}##/MAINTITLE##`;
+      }
+    }
+
+    // Section titles (indented, short, no quotes/punctuation)
+    const looksLikeTitle = hasLeadingWhitespace &&
+                          /^[A-Z]/.test(trimmed) &&
+                          trimmed.length < 80 &&
+                          !trimmed.includes('"') &&
+                          !trimmed.includes('"') &&
+                          !trimmed.includes('"') &&
+                          !/[,.]$/.test(trimmed);
+
+    if (looksLikeTitle) {
+      return `##TITLE##${trimmed}##/TITLE##`;
+    }
+
+    return line;
+  });
+
+  cleanContent = processedLines.join('\n');
+
+  // Clean up excess whitespace but preserve paragraph breaks
+  cleanContent = cleanContent.replace(/ {2,}/g, ' '); // Multiple spaces -> single space
+  cleanContent = cleanContent.replace(/\n{3,}/g, '\n\n'); // Multiple newlines -> double newline
+  cleanContent = cleanContent.trim();
+
   return {
-    reference,
-    text: `Passage not found: ${reference}. Please check the reference and try again.`
+    id: chapter.id,
+    reference: chapter.reference,
+    content: cleanContent,
+    verseCount: chapter.verseCount || 0,
   };
 }
-
-// Production Bible API integration would look like this:
-/*
-async function fetchBiblePassageFromAPI(reference: string): Promise<BiblePassage> {
-  const apiKey = process.env.BIBLE_API_KEY;
-  const baseUrl = process.env.BIBLE_API_BASE;
-  
-  if (!apiKey || !baseUrl) {
-    throw new Error('Bible API not configured');
-  }
-  
-  try {
-    const response = await fetch(`${baseUrl}/v1/bibles/de4e12af7f28f599-02/search?query=${encodeURIComponent(reference)}`, {
-      headers: {
-        'api-key': apiKey,
-      },
-    });
-    
-    if (!response.ok) {
-      throw new Error(`Bible API error: ${response.status}`);
-    }
-    
-    const data = await response.json();
-    
-    if (data.data?.passages?.length > 0) {
-      const passage = data.data.passages[0];
-      return {
-        reference: passage.reference,
-        text: passage.text,
-      };
-    }
-    
-    throw new Error('Passage not found');
-  } catch (error) {
-    console.error('Bible API error:', error);
-    throw new Error('Failed to fetch Bible passage');
-  }
-}
-*/

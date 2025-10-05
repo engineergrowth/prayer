@@ -18,20 +18,28 @@ class BottomNavigation extends StatelessWidget {
       type: BottomNavigationBarType.fixed,
       items: const [
         BottomNavigationBarItem(
-          icon: Icon(Icons.auto_awesome),
+          icon: Icon(Icons.home_outlined),
+          activeIcon: Icon(Icons.home),
+          label: 'Home',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.auto_awesome_outlined),
+          activeIcon: Icon(Icons.auto_awesome),
           label: 'Reflect',
         ),
         BottomNavigationBarItem(
-          icon: Icon(Icons.favorite),
-          label: 'Prayer',
+          icon: Icon(Icons.favorite_outline),
+          activeIcon: Icon(Icons.favorite),
+          label: 'Pray',
         ),
         BottomNavigationBarItem(
-          icon: Icon(Icons.church),
-          label: 'Church',
+          icon: Text('✝', style: TextStyle(fontSize: 24)),
+          activeIcon: Text('✝', style: TextStyle(fontSize: 24)),
+          label: 'Sermons',
         ),
         BottomNavigationBarItem(
-          icon: Icon(Icons.menu_book),
-          label: 'Bible',
+          icon: Icon(Icons.apps),
+          label: 'Explore',
         ),
       ],
     );

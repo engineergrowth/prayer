@@ -8,6 +8,9 @@ import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/main/presentation/pages/main_page.dart';
 import '../../features/main/presentation/pages/splash_page.dart';
+import '../../features/bible/presentation/pages/bible_page.dart';
+import '../../features/bible/presentation/pages/book_chapters_page.dart';
+import '../../features/bible/presentation/pages/chapter_content_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authStateProvider);
@@ -133,15 +136,25 @@ final routerProvider = Provider<GoRouter>((ref) {
             },
           ),
           
-          // Bible tab routes
+          // Bible routes
           GoRoute(
-            path: 'bible/passage',
+            path: 'bible',
+            builder: (context, state) => const BiblePage(),
+          ),
+          GoRoute(
+            path: 'bible/book/:bookId',
             builder: (context, state) {
-              final reference = state.uri.queryParameters['ref'] ?? '';
-              return Scaffold(
-                appBar: AppBar(title: Text('Bible Passage')),
-                body: Center(child: Text('Bible Passage: $reference')),
-              );
+              final bookId = state.pathParameters['bookId']!;
+              final bookName = state.extra as String;
+              return BookChaptersPage(bookId: bookId, bookName: bookName);
+            },
+          ),
+          GoRoute(
+            path: 'bible/chapter/:chapterId',
+            builder: (context, state) {
+              final chapterId = state.pathParameters['chapterId']!;
+              final reference = state.extra as String;
+              return ChapterContentPage(chapterId: chapterId, reference: reference);
             },
           ),
         ],
