@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { getPrismaClient } from '../lib/database';
 import { authenticateToken } from '../middleware/auth';
 import { ValidationError, NotFoundError, ConflictError } from '../middleware/errorHandler';
-import { checkRateLimit } from '../lib/redis';
+import { checkRateLimit, incrementRateLimit, getRedisClient } from '../lib/redis';
 
 // Utility function to format display names consistently
 function formatDisplayName(displayName: string | undefined): string {
@@ -79,7 +79,7 @@ const paginationSchema = z.object({
 router.get('/tasks/next', authenticateToken, async (req, res, next) => {
   try {
     const prisma = getPrismaClient();
-    
+
     // Clean up abandoned prayer matches (older than 30 minutes)
     const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000);
     await prisma.prayerMatch.deleteMany({
@@ -90,31 +90,13 @@ router.get('/tasks/next', authenticateToken, async (req, res, next) => {
         },
       },
     });
-    
-    // Check daily prayer limit: 3 prayers per day per user (use UTC to match database)
-    const today = new Date();
-    today.setUTCHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
-    
-    const todayPrayerCount = await prisma.prayerMatch.count({
-      where: {
-        intercessorUserId: req.user!.id,
-        status: 'COMPLETED',
-        completedAt: {
-          gte: today,
-          lt: tomorrow,
-        },
-      },
-    });
-    
-    console.log(`User ${req.user!.id} prayer count check:`, {
-      today: today.toISOString(),
-      tomorrow: tomorrow.toISOString(),
-      todayPrayerCount,
-      remaining: 3 - todayPrayerCount
-    });
-    
+
+    // Get prayer count from Redis
+    const redis = getRedisClient();
+    const count = await redis.get(`ratelimit:${req.user!.id}:prayers`);
+    const todayPrayerCount = parseInt(count || '0');
+    const remaining = 3 - todayPrayerCount;
+
     if (todayPrayerCount >= 3) {
       return res.status(200).json({
         message: 'No prayer tasks available at this time',
@@ -124,7 +106,7 @@ router.get('/tasks/next', authenticateToken, async (req, res, next) => {
         },
       });
     }
-    
+
     // Find an active prayer request that the user hasn't already been assigned to or skipped
     // Use a more efficient query with proper indexing
     const availableRequest = await prisma.prayerRequest.findFirst({
@@ -155,18 +137,18 @@ router.get('/tasks/next', authenticateToken, async (req, res, next) => {
       // Add limit for better performance
       take: 1,
     });
-    
+
     if (!availableRequest) {
-      res.status(200).json({ 
+      res.status(200).json({
         message: 'No prayer tasks available at this time',
         prayerLimit: {
           limit: 3,
-          remaining: 3 - todayPrayerCount,
+          remaining,
         },
       });
       return;
     }
-    
+
     // Create a prayer match for this user
     const match = await prisma.prayerMatch.create({
       data: {
@@ -186,7 +168,7 @@ router.get('/tasks/next', authenticateToken, async (req, res, next) => {
         },
       },
     });
-    
+
     res.json({
       match: {
         id: match.id,
@@ -204,7 +186,7 @@ router.get('/tasks/next', authenticateToken, async (req, res, next) => {
       },
       prayerLimit: {
         limit: 3,
-        remaining: 3 - todayPrayerCount, // Count only completed prayers
+        remaining, // Count only completed prayers
       },
     });
   } catch (error) {
@@ -303,6 +285,9 @@ router.post('/matches/:matchId/complete', authenticateToken, async (req, res, ne
         isAnswered: true,
       },
     });
+
+    // Increment rate limit counter after successful completion
+    await incrementRateLimit(req.user!.id, 'prayers');
 
     res.json({
       message: 'Prayer completed successfully',
@@ -443,7 +428,7 @@ router.post('/skip', authenticateToken, async (req, res, next) => {
         skipsRemaining: 0
       });
     }
-    
+
     // Check if user has already skipped this request
     const existingSkip = await prisma.prayerSkip.findFirst({
       where: {
@@ -451,11 +436,11 @@ router.post('/skip', authenticateToken, async (req, res, next) => {
         intercessorUserId: req.user!.id,
       },
     });
-    
+
     if (existingSkip) {
       return res.status(400).json({ error: 'You have already skipped this prayer request' });
     }
-    
+
     // Create the skip record
     await prisma.prayerSkip.create({
       data: {
@@ -463,9 +448,15 @@ router.post('/skip', authenticateToken, async (req, res, next) => {
         intercessorUserId: req.user!.id,
       },
     });
-    
-    const skipsRemaining = 5 - todaySkipCount - 1;
-    
+
+    // Increment rate limit counter after successful skip
+    await incrementRateLimit(req.user!.id, 'skips');
+
+    // Calculate remaining skips from Redis
+    const redis = getRedisClient();
+    const count = await redis.get(`ratelimit:${req.user!.id}:skips`);
+    const skipsRemaining = 5 - parseInt(count || '0');
+
     res.json({
       message: 'Prayer request skipped successfully',
       skipsRemaining: skipsRemaining,
@@ -610,7 +601,7 @@ router.post('/requests', authenticateToken, async (req, res, next) => {
     }
 
     const prisma = getPrismaClient();
-    
+
     // Create the prayer request
     const request = await prisma.prayerRequest.create({
       data: {
@@ -619,7 +610,10 @@ router.post('/requests', authenticateToken, async (req, res, next) => {
         details,
       },
     });
-    
+
+    // Increment rate limit counter after successful creation
+    await incrementRateLimit(req.user!.id, 'requests');
+
     res.status(201).json({
       request: {
         id: request.id,

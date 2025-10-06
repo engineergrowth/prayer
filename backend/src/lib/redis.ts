@@ -46,7 +46,7 @@ function getSecondsUntilMidnight(): number {
 }
 
 /**
- * Check if user is within rate limit and increment counter
+ * Check if user is within rate limit (does NOT increment)
  * @returns true if allowed, false if limit exceeded
  */
 export async function checkRateLimit(
@@ -59,22 +59,31 @@ export async function checkRateLimit(
 
   // Get current count
   const count = await redis.get(key);
+  const currentCount = count ? parseInt(count) : 0;
+
+  // Check if under limit
+  return currentCount < limit;
+}
+
+/**
+ * Increment rate limit counter after successful action
+ */
+export async function incrementRateLimit(
+  userId: string,
+  action: 'prayers' | 'requests' | 'reflections' | 'skips'
+): Promise<void> {
+  const redis = getRedisClient();
+  const key = `ratelimit:${userId}:${action}`;
+
+  const count = await redis.get(key);
 
   if (!count) {
     // First action of the day, set to 1 with TTL until midnight
     await redis.setex(key, getSecondsUntilMidnight(), '1');
-    return true;
+  } else {
+    // Increment counter (keeps existing TTL)
+    await redis.incr(key);
   }
-
-  const currentCount = parseInt(count);
-
-  if (currentCount >= limit) {
-    return false; // Limit exceeded
-  }
-
-  // Increment counter (keeps existing TTL)
-  await redis.incr(key);
-  return true;
 }
 
 /**

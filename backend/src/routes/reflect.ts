@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { getPrismaClient } from '../lib/database';
-import { generateReflectionResponse } from '../lib/ai';
+import { generateReflectionResponse, generateDeepDive } from '../lib/ai';
 import { authenticateToken } from '../middleware/auth';
 import { ValidationError, NotFoundError, ConflictError } from '../middleware/errorHandler';
-import { checkRateLimit } from '../lib/redis';
+import { checkRateLimit, incrementRateLimit, getRedisClient } from '../lib/redis';
 
 const router = Router();
 
@@ -79,6 +79,7 @@ const paginationSchema = z.object({
 router.post('/entries', authenticateToken, async (req, res, next) => {
   try {
     const { text } = createReflectionSchema.parse(req.body);
+    const prisma = getPrismaClient();
 
     // Check Redis rate limit: 3 reflections per day per user
     const allowed = await checkRateLimit(req.user!.id, 'reflections');
@@ -94,10 +95,10 @@ router.post('/entries', authenticateToken, async (req, res, next) => {
         text,
       },
     });
-    
+
     // Generate AI response
     const aiResponse = await generateReflectionResponse(text, null, req.user!.id);
-    
+
     // Create response record
     const response = await prisma.reflectionResponse.create({
       data: {
@@ -107,9 +108,14 @@ router.post('/entries', authenticateToken, async (req, res, next) => {
         responseText: aiResponse.responseText,
       },
     });
-    
-    // Calculate remaining reflections for today
-    const remainingReflections = 3 - (todayReflectionCount + 1);
+
+    // Increment rate limit counter after successful creation
+    await incrementRateLimit(req.user!.id, 'reflections');
+
+    // Calculate remaining reflections from Redis
+    const redis = getRedisClient();
+    const count = await redis.get(`ratelimit:${req.user!.id}:reflections`);
+    const remainingReflections = 3 - parseInt(count || '0');
 
     res.status(201).json({
       reflection: {
@@ -306,6 +312,79 @@ router.get('/entries', authenticateToken, async (req, res, next) => {
       next(new ValidationError('Invalid query parameters', error.errors[0]?.path.join('.')));
       return;
     }
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/reflect/entries/{id}/deep-dive:
+ *   post:
+ *     summary: Generate a deep dive Bible study for a reflection verse
+ *     tags: [Reflect]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Reflection ID
+ *     responses:
+ *       200:
+ *         description: Deep dive generated successfully
+ *       404:
+ *         description: Reflection not found
+ *       401:
+ *         description: Unauthorized
+ */
+router.post('/entries/:id/deep-dive', authenticateToken, async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const prisma = getPrismaClient();
+
+    // Get reflection with response
+    const reflection = await prisma.reflection.findFirst({
+      where: {
+        id,
+        userId: req.user!.id,
+      },
+      include: {
+        response: true,
+      },
+    });
+
+    if (!reflection || !reflection.response) {
+      throw new NotFoundError('Reflection or response');
+    }
+
+    // Check if deep dive already exists
+    if (reflection.response.deepDiveText) {
+      return res.json({
+        deepDiveText: reflection.response.deepDiveText,
+      });
+    }
+
+    // Generate deep dive using AI
+    const deepDive = await generateDeepDive(
+      reflection.text,
+      reflection.response.scriptureRef,
+      reflection.response.scriptureText
+    );
+
+    // Save to database
+    await prisma.reflectionResponse.update({
+      where: { id: reflection.response.id },
+      data: {
+        deepDiveText: deepDive.deepDiveText,
+      },
+    });
+
+    res.json({
+      deepDiveText: deepDive.deepDiveText,
+    });
+  } catch (error) {
     next(error);
   }
 });

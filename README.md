@@ -1,6 +1,6 @@
 # Christ Growth
 
-A faith-based community application that fosters active participation through prayer swaps, daily reflections, church events, and Bible study. **Now powered by Firebase Authentication for production-ready security!**
+A faith-based community application that fosters active participation through a community prayer system, daily reflections, church events, and Bible study. **Now powered by Firebase Authentication for production-ready security!**
 
 ## Architecture
 
@@ -16,9 +16,9 @@ This is a monorepo containing:
 ### 🏠 Navigation (5 Tabs - NEW)
 1. **Home** - Landing page with Christ Growth branding
 2. **Reflect** - AI-powered daily reflections
-3. **Pray** - Prayer swap system
+3. **Pray** - Community prayer request system
 4. **Sermons** - Church events (cross icon ✝)
-5. **Explore** - Menu to Bible, Account, Bible 101, Books, Music, Podcasts
+5. **Explore** - Menu to Bible, Account, Bible 101, Books, Churches, Music, Podcasts
 
 ### 🔐 Authentication (**Firebase Auth**)
 - **Firebase email/password** authentication
@@ -34,27 +34,31 @@ This is a monorepo containing:
 - **AI-powered responses** using Vertex AI `gemini-2.5-flash-lite` (~52ms latency)
 - **Biblical teaching focus** - AI explains verse context, biblical author's situation, and how it relates to reflection
 - **Smart verse variety** - excludes last 15 verses for fresh content (~5 days of unique verses at 3/day limit)
-- **Broad Christian theology** - works across all Trinitarian denominations (God, Jesus, Christ language)
+- **Broad Christian theology** - works across all Trinitarian denominations (God, Jesus, Christ, Holy Spirit language)
 - **Flowing response structure** - one cohesive paragraph, verse referenced by name (not quoted inline)
-- **Daily rate limiting** - 3 reflections per day with clean UX (greyed button + message when at limit)
+- **Daily rate limiting** - 3 reflections per day via Redis with clean UX (greyed button + message when at limit)
 - **Sincere AI responses** - natural, conversational tone (no generic "sweet friend" language)
 - **Beautiful result screen** - reflection + AI encouragement + Bible verse
+- **🆕 Deep Dive Bible Study** - Optional in-depth study on the verse (historical context, cross-references, application questions)
+  - Warm, engaging Bible instructor style (not stiff or boring)
+  - 400-500 words of practical teaching
+  - Cached in database for instant re-access
+  - Trinitarian theology (Father, Son, Holy Spirit)
 - **Pagination** - loads 10 reflections at a time
 - **Delete confirmation** - with working API integration ✅
 - **Private storage** per user with auto-refresh
 
 ### 🙏 Prayer Tab
-- **"Give-to-receive"** prayer request system
-- Users must pray for others before posting their own requests
+- **Community prayer request system** where users can submit requests and pray for others
 - **Queue-based assignment**: Oldest request first (FIFO)
-- **Daily limits**: 3 prayers for others, 3 requests, 5 skips per day
+- **Daily limits**: 3 prayers for others, 3 requests, 5 skips per day (enforced via Redis with TTL)
+- **Redis rate limiting**: Counters reset at midnight UTC using time-to-live (TTL) values
 - **Skip functionality**: Skip requests you don't want to pray for
 - **Report system**: Report inappropriate requests
 - **Dynamic UI**: Adapts based on remaining limits
 - **Message system**: View encouraging messages from intercessors ✅
 - **Abandoned request handling**: 30-minute timeout to return to queue
 - **Smart flow**: Automatic navigation after completion
-- **Active community participation** enforcement
 
 ### ⛪ Sermons Tab
 - Events-first directory of church sermons
@@ -219,7 +223,9 @@ Railway will automatically:
 ### AI
 - **Vertex AI REST API** with `gemini-2.5-flash-lite`
 - **~52ms latency** for AI responses
+- **Two AI modes**: Reflection encouragement + Deep Dive Bible study
 - **Sincere, conversational** AI tone
+- **Trinitarian theology** (Father, Son, Holy Spirit)
 
 ## Project Structure
 
@@ -230,7 +236,7 @@ prayer/
 │   │   ├── features/     # Feature modules
 │   │   │   ├── auth/     # Firebase Auth
 │   │   │   ├── home/     # Home page (NEW)
-│   │   │   ├── prayer/   # Prayer swap system
+│   │   │   ├── prayer/   # Community prayer request system
 │   │   │   ├── reflect/  # AI-powered reflections
 │   │   │   ├── more/     # Explore menu (NEW)
 │   │   │   └── bible/    # Full Bible reader (REWRITTEN)
@@ -272,7 +278,9 @@ prayer/
 
 ### Reflections
 - `GET /api/reflect/entries` - List reflections (paginated)
-- `POST /api/reflect/entries` - Create reflection
+- `POST /api/reflect/entries` - Create reflection (returns AI response + verse)
+- `POST /api/reflect/entries/:id/deep-dive` - Generate Deep Dive Bible study 🆕
+- `GET /api/reflect/stats` - Get remaining reflections for today
 - `DELETE /api/reflect/entries/:id` - Delete reflection ✅
 
 ### Prayer
@@ -344,7 +352,7 @@ npx prisma generate
 - ✅ Firebase Admin SDK verifies all tokens
 
 ### Additional Security
-- Rate limiting (3 prayers/day, 3 requests/day, 5 skips/day)
+- Rate limiting via Redis with TTL counters (3 prayers/day, 3 requests/day, 5 skips/day reset at midnight UTC)
 - Input validation with Zod
 - CORS configuration
 - Database indexing for performance
@@ -376,7 +384,7 @@ npx prisma generate
 ## Contributing
 
 This is a complete faith-based community application with:
-- ✅ Innovative prayer swap mechanics
+- ✅ Community prayer request system
 - ✅ AI-powered reflections
 - ✅ Church event management
 - ✅ **Production-ready Firebase Authentication**

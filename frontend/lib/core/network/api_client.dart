@@ -47,6 +47,10 @@ class ApiClient {
     return _dio.get('/reflect/stats');
   }
 
+  Future<Response> getDeepDive(String reflectionId) async {
+    return _dio.post('/reflect/entries/$reflectionId/deep-dive');
+  }
+
   // Prayer endpoints
   Future<Response> getNextPrayerTask() async {
     return _dio.get('/prayer/tasks/next');

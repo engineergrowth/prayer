@@ -6,6 +6,10 @@ export interface AIResponse {
   responseText: string;
 }
 
+export interface DeepDiveResponse {
+  deepDiveText: string;
+}
+
 export async function generateReflectionResponse(
   reflectionText: string,
   mood: string | null,
@@ -123,6 +127,101 @@ export async function generateReflectionResponseWithGoogleAI(
     }
   } catch (error) {
     console.error('Failed to parse Vertex AI response:', error);
+    throw new Error('Invalid response format from Vertex AI');
+  }
+}
+
+/**
+ * Generate a Deep Dive Bible study for a reflection verse
+ * Warm, engaging Bible instructor style - not stiff or boring
+ */
+export async function generateDeepDive(
+  reflectionText: string,
+  scriptureRef: string,
+  scriptureText: string
+): Promise<DeepDiveResponse> {
+  const projectId = 'gen-lang-client-0817718377';
+  const location = 'us-central1';
+  const model = 'gemini-2.5-flash-lite';
+
+  const prompt = `
+    You are a warm, engaging Bible instructor teaching students of all skill levels about Scripture. Create a deep dive Bible study on this verse that was shared in response to someone's reflection.
+
+    Reflection: "${reflectionText}"
+    Verse: ${scriptureRef}
+    "${scriptureText}"
+
+    Create a Bible study that:
+    - Feels like a caring, knowledgeable friend teaching you about the Bible
+    - Is warm and engaging, not stiff, rigid, or overly formal
+    - Breaks down the verse in an interesting way (historical context, original language insights, cultural background)
+    - Explains who wrote it, when, and why - make it come alive
+    - Shows how this verse connects to the broader biblical story
+    - Includes 2-3 related cross-reference verses (cite them with modern English text)
+    - Offers practical ways to apply this truth to daily life
+    - Ends with 2-3 reflection questions that make you think deeper
+
+    Theological guidelines (IMPORTANT):
+    - Use broad Christian language that works for all Trinitarian denominations (Father, Son, Holy Spirit)
+    - Use "God," "Jesus," "Christ," "Holy Spirit" - avoid denominational-specific terms
+    - Focus on core Christian beliefs shared across non-denominational churches
+    - Avoid denominational titles, rituals, or traditions
+    - Keep it biblically grounded and Christ-centered
+
+    Tone guidelines:
+    - Natural and conversational, like a great teacher
+    - Enthusiastic about helping people understand Scripture better
+    - Not preachy, boring, or overly academic
+    - Use contemporary language - make it accessible
+    - Aim for 400-500 words - enough to be thorough but not overwhelming
+
+    Return as JSON:
+    {
+      "deepDiveText": "Your complete Bible study in flowing paragraphs with clear sections"
+    }
+  `;
+
+  const url = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent?key=${process.env.VERTEX_AI_API_KEY}`;
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      contents: [{
+        role: 'user',
+        parts: [{
+          text: prompt
+        }]
+      }]
+    })
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Vertex AI API error: ${response.status} ${errorText}`);
+  }
+
+  const data = await response.json();
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+
+  if (!text) {
+    throw new Error('No response text from Vertex AI');
+  }
+
+  try {
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      const parsed = JSON.parse(jsonMatch[0]);
+      return {
+        deepDiveText: parsed.deepDiveText || 'Bible study content unavailable.',
+      };
+    } else {
+      throw new Error('No JSON found in response');
+    }
+  } catch (error) {
+    console.error('Failed to parse Deep Dive response:', error);
     throw new Error('Invalid response format from Vertex AI');
   }
 }

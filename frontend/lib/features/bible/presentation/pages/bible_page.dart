@@ -85,64 +85,43 @@ class BiblePage extends ConsumerWidget {
             orElse: () => {'name': 'Berean Standard Bible'},
           )['name'] ?? 'Berean Standard Bible';
 
-          return Column(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(16),
-                margin: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).primaryColor.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: Theme.of(context).primaryColor.withOpacity(0.3),
+          return ListView.builder(
+            itemCount: books.length + 1, // +1 for header
+            itemBuilder: (context, index) {
+              // First item is the version info
+              if (index == 0) {
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  child: Text(
+                    'Reading: $versionName',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Colors.grey[600],
+                    ),
+                  ),
+                );
+              }
+
+              // Rest are books
+              final book = books[index - 1];
+              return ListTile(
+                leading: Icon(
+                  Icons.menu_book,
+                  color: Theme.of(context).primaryColor,
+                ),
+                title: Text(
+                  book.name,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.info_outline,
-                      color: Theme.of(context).primaryColor,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        'Reading: $versionName. Tap the translate icon above to switch versions.',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Colors.grey[700],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: ListView.builder(
-                  itemCount: books.length,
-                  itemBuilder: (context, index) {
-                    final book = books[index];
-                    return ListTile(
-                      leading: Icon(
-                        Icons.menu_book,
-                        color: Theme.of(context).primaryColor,
-                      ),
-                      title: Text(
-                        book.name,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () {
-                        context.push('/main/bible/book/${book.id}', extra: book.name);
-                      },
-                    );
-                  },
-                ),
-              ),
-            ],
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  context.push('/main/bible/book/${book.id}', extra: book.name);
+                },
+              );
+            },
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
