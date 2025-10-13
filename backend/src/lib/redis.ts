@@ -7,11 +7,17 @@ export function getRedisClient(): Redis {
     const redisUrl = process.env.REDIS_URL || 'redis://localhost:6379';
     console.log('Connecting to Redis with URL:', redisUrl);
     
-    redis = new Redis(redisUrl, {
+    const connectionOptions: any = {
       enableReadyCheck: false,
       maxRetriesPerRequest: null,
-      family: 0, // Enable dual-stack (IPv4+IPv6) for Railway internal networking
-    });
+    };
+
+    // Only add family: 0 for Railway internal URLs
+    if (process.env.RAILWAY_PUBLIC_DOMAIN && redisUrl.includes('railway.internal')) {
+      connectionOptions.family = 0;
+    }
+    
+    redis = new Redis(redisUrl, connectionOptions);
   }
   return redis;
 }
@@ -58,21 +64,16 @@ export async function checkRateLimit(
   userId: string,
   action: 'prayers' | 'requests' | 'reflections' | 'skips'
 ): Promise<boolean> {
-  try {
-    const redis = getRedisClient();
-    const key = `ratelimit:${userId}:${action}`;
-    const limit = RATE_LIMITS[action.toUpperCase() as keyof typeof RATE_LIMITS];
+  const redis = getRedisClient();
+  const key = `ratelimit:${userId}:${action}`;
+  const limit = RATE_LIMITS[action.toUpperCase() as keyof typeof RATE_LIMITS];
 
-    // Get current count
-    const count = await redis.get(key);
-    const currentCount = count ? parseInt(count) : 0;
+  // Get current count
+  const count = await redis.get(key);
+  const currentCount = count ? parseInt(count) : 0;
 
-    // Check if under limit
-    return currentCount < limit;
-  } catch (error) {
-    console.warn('Redis unavailable, allowing request (rate limiting disabled)');
-    return true; // Allow request if Redis is down
-  }
+  // Check if under limit
+  return currentCount < limit;
 }
 
 /**
@@ -82,22 +83,17 @@ export async function incrementRateLimit(
   userId: string,
   action: 'prayers' | 'requests' | 'reflections' | 'skips'
 ): Promise<void> {
-  try {
-    const redis = getRedisClient();
-    const key = `ratelimit:${userId}:${action}`;
+  const redis = getRedisClient();
+  const key = `ratelimit:${userId}:${action}`;
 
-    const count = await redis.get(key);
+  const count = await redis.get(key);
 
-    if (!count) {
-      // First action of the day, set to 1 with TTL until midnight
-      await redis.setex(key, getSecondsUntilMidnight(), '1');
-    } else {
-      // Increment counter (keeps existing TTL)
-      await redis.incr(key);
-    }
-  } catch (error) {
-    console.warn('Redis unavailable, skipping rate limit increment');
-    // Don't throw error - just skip rate limiting
+  if (!count) {
+    // First action of the day, set to 1 with TTL until midnight
+    await redis.setex(key, getSecondsUntilMidnight(), '1');
+  } else {
+    // Increment counter (keeps existing TTL)
+    await redis.incr(key);
   }
 }
 
