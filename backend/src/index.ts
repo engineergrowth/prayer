@@ -79,7 +79,7 @@ const swaggerOptions = {
       {
         url: process.env.NODE_ENV === 'production' 
           ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN || 'your-railway-domain.railway.app'}` 
-          : `http://localhost:${process.env.PORT || 5000}`,
+          : `http://localhost:${process.env.PORT}`,
         description: process.env.NODE_ENV === 'production' ? 'Production server' : 'Development server',
       },
     ],
