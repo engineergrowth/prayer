@@ -238,495 +238,446 @@ class _ReflectPageState extends State<ReflectPage> {
 
   Widget _buildMainReflectionView() {
     return Scaffold(
-      body: Column(
-        children: [
-          // Header - styled like Prayer page
-          Container(
-            color: Theme.of(context).colorScheme.primary,
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.auto_awesome,
-                          color: Colors.white,
-                          size: 24,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Reflect',
-                          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
+      body: SafeArea(
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              children: [
+                const SizedBox(height: 20),
+                // Large icon
+                Icon(
+                  Icons.auto_awesome,
+                  size: 80,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                const SizedBox(height: 24),
+
+                // Welcome message
+                Text(
+                  'Welcome to Your Reflection Space',
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+
+                // Encouraging paragraph
+                Text(
+                  'How are you feeling today? What\'s on your mind? How was your day? What would you like to reflect on? Share your thoughts, feelings, struggles, and joys. After you reflect, we\'ll offer you personalized encouragement and a relevant Bible verse.',
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    color: Colors.grey[600],
+                    height: 1.6,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 32),
+
+                // Large text input area
+                Container(
+                  decoration: BoxDecoration(
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                      width: 2,
                     ),
-                    if (_reflections.isNotEmpty)
-                      TextButton.icon(
-                        onPressed: () {
-                          setState(() {
-                            _showPastReflections = true;
-                          });
-                        },
-                        icon: const Icon(Icons.history, size: 18, color: Colors.white),
-                        label: const Text(
-                          'Past Reflections',
-                          style: TextStyle(color: Colors.white),
-                        ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: TextField(
+                    controller: _reflectionController,
+                    maxLines: 8,
+                    decoration: InputDecoration(
+                      hintText: 'Share your thoughts, feelings, and reflections here...',
+                      hintStyle: TextStyle(
+                        color: Colors.grey[400],
+                        fontSize: 16,
                       ),
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.all(16),
+                    ),
+                    style: const TextStyle(fontSize: 16),
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                // Submit button
+                Column(
+                  children: [
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: (_isSubmitting || _remainingReflections <= 0) ? null : _submitReflection,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Theme.of(context).colorScheme.primary,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          disabledBackgroundColor: Colors.grey.shade300,
+                        ),
+                        child: _isSubmitting
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Text(
+                                'Reflect',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                      ),
+                    ),
+                    if (_remainingReflections <= 0) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        'You\'ve reached your daily limit. Please come back tomorrow!',
+                        style: TextStyle(
+                          color: Colors.grey[600],
+                          fontSize: 14,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
                   ],
                 ),
-              ),
-            ),
-          ),
-          
-          // Main content area
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  // Large icon
-                  Icon(
-                    Icons.auto_awesome,
-                    size: 80,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                  const SizedBox(height: 24),
+                const SizedBox(height: 32),
 
-                  // Welcome message
-                  Text(
-                    'Welcome to Your Reflection Space',
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                // Past Reflections link at bottom
+                if (_reflections.isNotEmpty)
+                  TextButton.icon(
+                    onPressed: () {
+                      setState(() {
+                        _showPastReflections = true;
+                      });
+                    },
+                    icon: Icon(
+                      Icons.history,
+                      size: 20,
                       color: Theme.of(context).colorScheme.primary,
-                      fontWeight: FontWeight.w600,
                     ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Encouraging paragraph
-                  Text(
-                    'How are you feeling today? What\'s on your mind? How was your day? What would you like to reflect on? Share your thoughts, feelings, struggles, and joys. After you reflect, we\'ll offer you personalized encouragement and a relevant Bible verse.',
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: Colors.grey[600],
-                      height: 1.6,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 32),
-
-                  // Large text input area
-                  Container(
-                    decoration: BoxDecoration(
-                      border: Border.all(
-                        color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
-                        width: 2,
+                    label: Text(
+                      'View Past Reflections',
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: TextField(
-                      controller: _reflectionController,
-                      maxLines: 8,
-                      decoration: InputDecoration(
-                        hintText: 'Share your thoughts, feelings, and reflections here...',
-                        hintStyle: TextStyle(
-                          color: Colors.grey[400],
-                          fontSize: 16,
-                        ),
-                        border: InputBorder.none,
-                        contentPadding: const EdgeInsets.all(16),
-                      ),
-                      style: const TextStyle(fontSize: 16),
                     ),
                   ),
-                  const SizedBox(height: 24),
-
-                  // Submit button
-                  Column(
-                    children: [
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: (_isSubmitting || _remainingReflections <= 0) ? null : _submitReflection,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Theme.of(context).colorScheme.primary,
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            disabledBackgroundColor: Colors.grey.shade300,
-                          ),
-                          child: _isSubmitting
-                              ? const SizedBox(
-                                  height: 20,
-                                  width: 20,
-                                  child: CircularProgressIndicator(
-                                    color: Colors.white,
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Text(
-                                  'Reflect',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                        ),
-                      ),
-                      if (_remainingReflections <= 0) ...[
-                        const SizedBox(height: 12),
-                        Text(
-                          'You\'ve reached your daily limit. Please come back tomorrow!',
-                          style: TextStyle(
-                            color: Colors.grey[600],
-                            fontSize: 14,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
-              ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
 
   Widget _buildReflectionResultView() {
     return Scaffold(
-      body: Column(
-        children: [
-          // Header - same as main view
-          Container(
-            color: Theme.of(context).colorScheme.primary,
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 20),
+              // Success message
+              Center(
+                child: Column(
                   children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.auto_awesome,
-                          color: Colors.white,
-                          size: 24,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Reflect',
-                          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
+                    Icon(
+                      Icons.check_circle,
+                      size: 64,
+                      color: Colors.green[600],
                     ),
-                    TextButton.icon(
-                      onPressed: () async {
-                        await _loadReflections(reset: true); // Reset and refresh data
-                        setState(() {
-                          _showReflectionResult = false;
-                          _showPastReflections = true;
-                        });
-                      },
-                      icon: const Icon(Icons.history, size: 18, color: Colors.white),
-                      label: const Text(
-                        'Past Reflections',
-                        style: TextStyle(color: Colors.white),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Thank you for sharing!',
+                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Here\'s your personalized encouragement:',
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: Colors.grey[600],
                       ),
                     ),
                   ],
                 ),
               ),
-            ),
-          ),
-          
-          // Main content area
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Success message
-                  Center(
-                    child: Column(
-                      children: [
-                        Icon(
-                          Icons.check_circle,
-                          size: 64,
-                          color: Colors.green[600],
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Thank you for sharing!',
-                          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                            color: Theme.of(context).colorScheme.primary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Here\'s your personalized encouragement:',
-                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                            color: Colors.grey[600],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 32),
+              const SizedBox(height: 32),
 
-                  // Your reflection
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primary.withOpacity(0.05),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+              // Your reflection
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primary.withOpacity(0.05),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Your Reflection',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.primary,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    const SizedBox(height: 12),
+                    Text(
+                      _currentReflection?.text ?? '',
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        height: 1.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              // AI Response
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.grey.withOpacity(0.1),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       children: [
+                        Icon(
+                          Icons.auto_awesome,
+                          color: Theme.of(context).colorScheme.primary,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 8),
                         Text(
-                          'Your Reflection',
+                          'Encouragement for You',
                           style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             color: Theme.of(context).colorScheme.primary,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        const SizedBox(height: 12),
-                        Text(
-                          _currentReflection?.text ?? '',
-                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                            height: 1.5,
-                          ),
-                        ),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 24),
+                    const SizedBox(height: 16),
 
-                  // AI Response
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.grey.withOpacity(0.1),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
+                    // Bible verse
+                    if (_currentResponse?['scriptureRef'] != null) ...[
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(8),
                         ),
-                      ],
-                      border: Border.all(
-                        color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(
-                              Icons.auto_awesome,
-                              color: Theme.of(context).colorScheme.primary,
-                              size: 20,
-                            ),
-                            const SizedBox(width: 8),
                             Text(
-                              'Encouragement for You',
-                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              _currentResponse!['scriptureRef'],
+                              style: Theme.of(context).textTheme.titleSmall?.copyWith(
                                 color: Theme.of(context).colorScheme.primary,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
+                            const SizedBox(height: 8),
+                            Text(
+                              '"${_currentResponse!['scriptureText']}"',
+                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                fontStyle: FontStyle.italic,
+                                height: 1.4,
+                              ),
+                            ),
                           ],
                         ),
-                        const SizedBox(height: 16),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
 
-                        // Bible verse
-                        if (_currentResponse?['scriptureRef'] != null) ...[
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  _currentResponse!['scriptureRef'],
-                                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                    color: Theme.of(context).colorScheme.primary,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  '"${_currentResponse!['scriptureText']}"',
-                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    fontStyle: FontStyle.italic,
-                                    height: 1.4,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                        ],
+                    // AI response text
+                    Text(
+                      _currentResponse?['responseText'] ?? '',
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        height: 1.6,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 32),
 
-                        // AI response text
-                        Text(
-                          _currentResponse?['responseText'] ?? '',
-                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                            height: 1.6,
-                          ),
-                        ),
-                      ],
+              // Deep Dive button
+              if (!_showDeepDive && !_isLoadingDeepDive)
+                Center(
+                  child: OutlinedButton.icon(
+                    onPressed: _loadDeepDive,
+                    icon: const Icon(Icons.school_outlined),
+                    label: const Text('Deep Dive'),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                      side: BorderSide(color: Theme.of(context).colorScheme.primary),
                     ),
                   ),
-                  const SizedBox(height: 32),
+                ),
 
-                  // Deep Dive button
-                  if (!_showDeepDive && !_isLoadingDeepDive)
-                    Center(
-                      child: OutlinedButton.icon(
-                        onPressed: _loadDeepDive,
-                        icon: const Icon(Icons.school_outlined),
-                        label: const Text('Deep Dive'),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                          side: BorderSide(color: Theme.of(context).colorScheme.primary),
-                        ),
-                      ),
-                    ),
-
-                  // Loading indicator
-                  if (_isLoadingDeepDive)
-                    const Center(
-                      child: Column(
-                        children: [
-                          CircularProgressIndicator(),
-                          SizedBox(height: 16),
-                          Text('Generating deep dive...'),
-                        ],
-                      ),
-                    ),
-
-                  // Deep dive content
-                  if (_showDeepDive && _deepDiveText != null)
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: Colors.blue.withOpacity(0.05),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.blue.withOpacity(0.2)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(Icons.school, color: Colors.blue[700]),
-                              const SizedBox(width: 8),
-                              Text(
-                                'Deep Dive Bible Study',
-                                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                  color: Colors.blue[700],
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            _deepDiveText!,
-                            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                              height: 1.8,
-                              color: Colors.grey[800],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                  const SizedBox(height: 32),
-
-                  // Action button
-                  Column(
+              // Loading indicator
+              if (_isLoadingDeepDive)
+                const Center(
+                  child: Column(
                     children: [
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: _remainingReflections > 0
-                              ? () {
-                                  setState(() {
-                                    _showReflectionResult = false;
-                                    _currentReflection = null;
-                                    _currentResponse = null;
-                                    _deepDiveText = null;
-                                    _showDeepDive = false;
-                                    _isLoadingDeepDive = false;
-                                  });
-                                }
-                              : null,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Theme.of(context).colorScheme.primary,
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            disabledBackgroundColor: Colors.grey.shade300,
-                          ),
-                          child: const Text(
-                            'Reflect Again',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                      if (_remainingReflections <= 0) ...[
-                        const SizedBox(height: 12),
-                        Text(
-                          'You\'ve reached your daily limit. Please come back tomorrow!',
-                          style: TextStyle(
-                            color: Colors.grey[600],
-                            fontSize: 14,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
+                      CircularProgressIndicator(),
+                      SizedBox(height: 16),
+                      Text('Generating deep dive...'),
                     ],
                   ),
+                ),
+
+              // Deep dive content
+              if (_showDeepDive && _deepDiveText != null)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.withOpacity(0.05),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.blue.withOpacity(0.2)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.school, color: Colors.blue[700]),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Deep Dive Bible Study',
+                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              color: Colors.blue[700],
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        _deepDiveText!,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          height: 1.8,
+                          color: Colors.grey[800],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+              const SizedBox(height: 32),
+
+              // Action button
+              Column(
+                children: [
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: _remainingReflections > 0
+                          ? () {
+                              setState(() {
+                                _showReflectionResult = false;
+                                _currentReflection = null;
+                                _currentResponse = null;
+                                _deepDiveText = null;
+                                _showDeepDive = false;
+                                _isLoadingDeepDive = false;
+                              });
+                            }
+                          : null,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        disabledBackgroundColor: Colors.grey.shade300,
+                      ),
+                      child: const Text(
+                        'Reflect Again',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (_remainingReflections <= 0) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      'You\'ve reached your daily limit. Please come back tomorrow!',
+                      style: TextStyle(
+                        color: Colors.grey[600],
+                        fontSize: 14,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                 ],
               ),
-            ),
+
+              const SizedBox(height: 32),
+
+              // Past Reflections link at bottom
+              if (_reflections.isNotEmpty)
+                TextButton.icon(
+                  onPressed: () async {
+                    await _loadReflections(reset: true);
+                    setState(() {
+                      _showReflectionResult = false;
+                      _showPastReflections = true;
+                    });
+                  },
+                  icon: Icon(
+                    Icons.history,
+                    size: 20,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  label: Text(
+                    'View Past Reflections',
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

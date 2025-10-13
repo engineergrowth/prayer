@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/models/reflection.dart';
 
-class ReflectionCard extends StatelessWidget {
+class ReflectionCard extends StatefulWidget {
   final Reflection reflection;
   final VoidCallback? onDelete;
 
@@ -12,6 +12,13 @@ class ReflectionCard extends StatelessWidget {
     required this.reflection,
     this.onDelete,
   });
+
+  @override
+  State<ReflectionCard> createState() => _ReflectionCardState();
+}
+
+class _ReflectionCardState extends State<ReflectionCard> {
+  bool _showDeepDive = false;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +31,7 @@ class ReflectionCard extends StatelessWidget {
             // Header with mood and date
             Row(
               children: [
-                if (reflection.mood != null) ...[
+                if (widget.reflection.mood != null) ...[
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
@@ -32,7 +39,7 @@ class ReflectionCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      reflection.mood!,
+                      widget.reflection.mood!,
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                         color: Theme.of(context).colorScheme.primary,
                         fontWeight: FontWeight.w500,
@@ -43,16 +50,16 @@ class ReflectionCard extends StatelessWidget {
                 ],
                 const Spacer(),
                 Text(
-                  DateFormat('MMM d, y').format(reflection.createdAt),
+                  DateFormat('MMM d, y').format(widget.reflection.createdAt),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
                   ),
                 ),
-                if (onDelete != null) ...[
+                if (widget.onDelete != null) ...[
                   const SizedBox(width: 8),
                   IconButton(
                     icon: const Icon(Icons.delete_outline, size: 20),
-                    onPressed: onDelete,
+                    onPressed: widget.onDelete,
                     color: Theme.of(context).colorScheme.primary,
                   ),
                 ],
@@ -63,12 +70,12 @@ class ReflectionCard extends StatelessWidget {
             
             // Reflection text
             Text(
-              reflection.text,
+              widget.reflection.text,
               style: Theme.of(context).textTheme.bodyLarge,
             ),
-            
+
             // AI response if available
-            if (reflection.response != null) ...[
+            if (widget.reflection.response != null) ...[
               const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.all(12),
@@ -101,7 +108,7 @@ class ReflectionCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      reflection.response!.responseText,
+                      widget.reflection.response!.responseText,
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
                     const SizedBox(height: 12),
@@ -121,7 +128,7 @@ class ReflectionCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            reflection.response!.scriptureRef,
+                            widget.reflection.response!.scriptureRef,
                             style: Theme.of(context).textTheme.labelSmall?.copyWith(
                               color: Theme.of(context).colorScheme.secondary,
                               fontWeight: FontWeight.w500,
@@ -132,7 +139,7 @@ class ReflectionCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      '"${reflection.response!.scriptureText}"',
+                      '"${widget.reflection.response!.scriptureText}"',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         fontStyle: FontStyle.italic,
                         color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
@@ -141,6 +148,65 @@ class ReflectionCard extends StatelessWidget {
                   ],
                 ),
               ),
+
+              // Deep Dive section if exists
+              if (widget.reflection.response!.deepDiveText != null) ...[
+                const SizedBox(height: 12),
+                Center(
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      setState(() {
+                        _showDeepDive = !_showDeepDive;
+                      });
+                    },
+                    icon: Icon(_showDeepDive ? Icons.expand_less : Icons.school_outlined),
+                    label: Text(_showDeepDive ? 'Hide Deep Dive' : 'Deep Dive'),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                      side: BorderSide(color: Theme.of(context).colorScheme.primary),
+                    ),
+                  ),
+                ),
+
+                if (_showDeepDive) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.blue.withOpacity(0.05),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.blue.withOpacity(0.2)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.school, color: Colors.blue[700]),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Deep Dive Bible Study',
+                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                color: Colors.blue[700],
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          widget.reflection.response!.deepDiveText!,
+                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                            height: 1.8,
+                            color: Colors.grey[800],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
             ],
           ],
         ),

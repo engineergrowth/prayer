@@ -298,6 +298,7 @@ router.get('/entries', authenticateToken, async (req, res, next) => {
           scriptureRef: r.response.scriptureRef,
           scriptureText: r.response.scriptureText,
           responseText: r.response.responseText,
+          deepDiveText: r.response.deepDiveText,
         } : null,
       })),
       pagination: {

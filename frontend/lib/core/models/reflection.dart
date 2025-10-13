@@ -22,8 +22,9 @@ class ReflectionResponse with _$ReflectionResponse {
     required String scriptureRef,
     required String scriptureText,
     required String responseText,
+    String? deepDiveText,
   }) = _ReflectionResponse;
-  
+
   factory ReflectionResponse.fromJson(Map<String, dynamic> json) => _$ReflectionResponseFromJson(json);
 }
 

@@ -1,6 +1,6 @@
 # Christ Growth
 
-A faith-based community application that fosters active participation through a community prayer system, daily reflections, church events, and Bible study. **Now powered by Firebase Authentication for production-ready security!**
+A faith-based community application that fosters active participation through a community prayer system, daily reflections, and Bible study. **Now powered by Firebase Authentication for production-ready security!**
 
 ## Architecture
 
@@ -17,8 +17,8 @@ This is a monorepo containing:
 1. **Home** - Landing page with Christ Growth branding
 2. **Reflect** - AI-powered daily reflections
 3. **Pray** - Community prayer request system
-4. **Sermons** - Church events (cross icon ✝)
-5. **Explore** - Menu to Bible, Account, Bible 101, Books, Churches, Music, Podcasts
+4. **Bible** - Full Bible reader with translations
+5. **Explore** - Menu to Account, Bible 101, Books, Music, Podcasts, People
 
 ### 🔐 Authentication (**Firebase Auth**)
 - **Firebase email/password** authentication
@@ -59,12 +59,6 @@ This is a monorepo containing:
 - **Message system**: View encouraging messages from intercessors ✅
 - **Abandoned request handling**: 30-minute timeout to return to queue
 - **Smart flow**: Automatic navigation after completion
-
-### ⛪ Sermons Tab
-- Events-first directory of church sermons
-- Upcoming and past sermon views
-- Support for in-person, livestream, and hybrid events
-- Church directory with location and contact info
 
 ### 📚 Bible Reader (NEW - Complete Rewrite)
 - **Full Bible browsing** - All 66 books from Genesis to Revelation
@@ -292,10 +286,6 @@ prayer/
 - `GET /api/prayer/limits` - Get daily limits
 - `GET /api/prayer/requests/messages` - View messages
 
-### Church
-- `GET /api/churches` - List churches
-- `GET /api/sermons` - List sermons
-
 ### Bible (NEW - Full Bible Reader)
 - `GET /api/bible/versions` - Get available translations
 - `GET /api/bible/books` - List all 66 Bible books
@@ -363,7 +353,7 @@ npx prisma generate
 ### Implemented ✅
 - ✅ **Full Bible Reader** - Complete browsing with translations
 - ✅ **Firebase Authentication** - Production-ready security
-- ✅ **5-tab Navigation** - Home, Reflect, Pray, Sermons, Explore
+- ✅ **5-tab Navigation** - Home, Reflect, Pray, Bible, Explore
 
 ### Short Term (Ready Now!)
 - 📱 **OAuth Sign-In**: Google/Apple (Firebase makes this trivial)
@@ -372,9 +362,9 @@ npx prisma generate
 
 ### Medium Term
 - 🔔 Push notifications for prayer requests
-- 🎥 Video streaming for sermons
-- 👥 Social features for community building
-- 📊 Analytics dashboard for church admins
+- 👥 People feature - Who's who of Christianity
+- 📱 Social features for community building
+- 📊 Analytics dashboard for admins
 
 ### Long Term
 - 🤖 Advanced AI features
@@ -386,7 +376,7 @@ npx prisma generate
 This is a complete faith-based community application with:
 - ✅ Community prayer request system
 - ✅ AI-powered reflections
-- ✅ Church event management
+- ✅ Full Bible reader with translations
 - ✅ **Production-ready Firebase Authentication**
 - ✅ **Ready to launch next week!**
 

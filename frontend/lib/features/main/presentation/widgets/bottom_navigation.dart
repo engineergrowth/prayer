@@ -33,9 +33,9 @@ class BottomNavigation extends StatelessWidget {
           label: 'Pray',
         ),
         BottomNavigationBarItem(
-          icon: Text('✝', style: TextStyle(fontSize: 24)),
-          activeIcon: Text('✝', style: TextStyle(fontSize: 24)),
-          label: 'Sermons',
+          icon: Icon(Icons.menu_book_outlined),
+          activeIcon: Icon(Icons.menu_book),
+          label: 'Bible',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.apps),

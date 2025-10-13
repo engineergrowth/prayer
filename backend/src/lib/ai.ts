@@ -145,39 +145,54 @@ export async function generateDeepDive(
   const model = 'gemini-2.5-flash-lite';
 
   const prompt = `
-    You are a warm, engaging Bible instructor teaching students of all skill levels about Scripture. Create a deep dive Bible study on this verse that was shared in response to someone's reflection.
+    You are writing a Bible study for someone who just shared their personal reflection and received this verse in response. Write directly TO them (use "you"), not ABOUT them.
 
-    Reflection: "${reflectionText}"
-    Verse: ${scriptureRef}
+    Their reflection: "${reflectionText}"
+    The verse they received: ${scriptureRef}
     "${scriptureText}"
 
-    Create a Bible study that:
-    - Feels like a caring, knowledgeable friend teaching you about the Bible
-    - Is warm and engaging, not stiff, rigid, or overly formal
-    - Breaks down the verse in an interesting way (historical context, original language insights, cultural background)
-    - Explains who wrote it, when, and why - make it come alive
-    - Shows how this verse connects to the broader biblical story
-    - Includes 2-3 related cross-reference verses (cite them with modern English text)
-    - Offers practical ways to apply this truth to daily life
-    - Ends with 2-3 reflection questions that make you think deeper
+    Create a warm, engaging Bible study with these sections:
 
-    Theological guidelines (IMPORTANT):
-    - Use broad Christian language that works for all Trinitarian denominations (Father, Son, Holy Spirit)
-    - Use "God," "Jesus," "Christ," "Holy Spirit" - avoid denominational-specific terms
-    - Focus on core Christian beliefs shared across non-denominational churches
-    - Avoid denominational titles, rituals, or traditions
-    - Keep it biblically grounded and Christ-centered
+    CONTEXT & BACKGROUND
+    Tell them about who wrote this, when, and what was happening. Make the history come alive - help them see the real people and situations behind these words.
 
-    Tone guidelines:
-    - Natural and conversational, like a great teacher
-    - Enthusiastic about helping people understand Scripture better
-    - Not preachy, boring, or overly academic
-    - Use contemporary language - make it accessible
-    - Aim for 400-500 words - enough to be thorough but not overwhelming
+    DEEPER MEANING
+    Unpack what this verse really means. If there's something cool from the original Hebrew or Greek, share it. Break down the key ideas in a way that clicks.
+
+    CONNECTIONS
+    Show them how this connects to the bigger story of the Bible. Share 2-3 other verses that relate to this truth (include the actual text so they can read them).
+
+    APPLICATION
+    Give them real, practical ways to live this out. Be specific - what could this look like in their actual life today?
+
+    REFLECTION QUESTIONS
+    Ask 2-3 questions that help them think deeper about how this applies to them personally.
+
+    CRITICAL - Tone & Style:
+    - Write like a caring pastor teaching a church member about the Bible with wisdom and insight
+    - Warm but wise - you're helping them understand deeper biblical truths
+    - Use "you" and "your" - speak directly to them
+    - Share biblical knowledge with authority but in an accessible, encouraging way
+    - Sound like someone who has studied the Bible deeply and wants to help them grow
+    - Be conversational but pastoral - not overly casual, but not stiff or academic either
+    - Skip greetings - jump right into teaching them about the verse
+    - Don't repeat what they already know from their reflection response - go deeper with new biblical insights
+
+    Theological guidelines:
+    - Trinitarian focus (Father, Son, Holy Spirit)
+    - Use God, Jesus, Christ, Holy Spirit - works for all non-denominational Christians
+    - Christ-centered, biblically grounded
+    - No denominational-specific language
+
+    Formatting:
+    - Plain text only - NO markdown, NO **, NO special characters
+    - Just the section headers in CAPS and regular paragraphs
+    - 600-800 words total
+    - Each section is 1-2 paragraphs
 
     Return as JSON:
     {
-      "deepDiveText": "Your complete Bible study in flowing paragraphs with clear sections"
+      "deepDiveText": "Your complete Bible study text"
     }
   `;
 
