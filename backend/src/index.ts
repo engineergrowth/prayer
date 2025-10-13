@@ -78,7 +78,7 @@ const swaggerOptions = {
     servers: [
       {
         url: process.env.NODE_ENV === 'production' 
-          ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` 
+          ? 'https://prayer-production-6388.up.railway.app' 
           : `http://localhost:${process.env.PORT}`,
         description: process.env.NODE_ENV === 'production' ? 'Production server' : 'Development server',
       },
