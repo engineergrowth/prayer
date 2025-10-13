@@ -31,10 +31,7 @@ const server = createServer(app);
 // Security middleware
 app.use(helmet());
 app.use(cors({
-  origin: [
-    'http://localhost:3002', // Flutter web development
-    ...(process.env.CORS_ORIGIN ? [process.env.CORS_ORIGIN] : [])
-  ],
+  origin: 'http://localhost:3002', // Flutter web development
   credentials: true,
 }));
 
