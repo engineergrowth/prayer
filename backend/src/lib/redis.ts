@@ -64,16 +64,21 @@ export async function checkRateLimit(
   userId: string,
   action: 'prayers' | 'requests' | 'reflections' | 'skips'
 ): Promise<boolean> {
-  const redis = getRedisClient();
-  const key = `ratelimit:${userId}:${action}`;
-  const limit = RATE_LIMITS[action.toUpperCase() as keyof typeof RATE_LIMITS];
+  try {
+    const redis = getRedisClient();
+    const key = `ratelimit:${userId}:${action}`;
+    const limit = RATE_LIMITS[action.toUpperCase() as keyof typeof RATE_LIMITS];
 
-  // Get current count
-  const count = await redis.get(key);
-  const currentCount = count ? parseInt(count) : 0;
+    // Get current count
+    const count = await redis.get(key);
+    const currentCount = count ? parseInt(count) : 0;
 
-  // Check if under limit
-  return currentCount < limit;
+    // Check if under limit
+    return currentCount < limit;
+  } catch (error) {
+    console.warn('Redis unavailable for rate limiting, allowing request');
+    return true; // Allow request if Redis is down
+  }
 }
 
 /**
@@ -83,17 +88,22 @@ export async function incrementRateLimit(
   userId: string,
   action: 'prayers' | 'requests' | 'reflections' | 'skips'
 ): Promise<void> {
-  const redis = getRedisClient();
-  const key = `ratelimit:${userId}:${action}`;
+  try {
+    const redis = getRedisClient();
+    const key = `ratelimit:${userId}:${action}`;
 
-  const count = await redis.get(key);
+    const count = await redis.get(key);
 
-  if (!count) {
-    // First action of the day, set to 1 with TTL until midnight
-    await redis.setex(key, getSecondsUntilMidnight(), '1');
-  } else {
-    // Increment counter (keeps existing TTL)
-    await redis.incr(key);
+    if (!count) {
+      // First action of the day, set to 1 with TTL until midnight
+      await redis.setex(key, getSecondsUntilMidnight(), '1');
+    } else {
+      // Increment counter (keeps existing TTL)
+      await redis.incr(key);
+    }
+  } catch (error) {
+    console.warn('Redis unavailable for rate limiting increment, skipping');
+    // Don't throw error - just skip rate limiting
   }
 }
 

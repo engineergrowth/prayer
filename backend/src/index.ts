@@ -118,7 +118,12 @@ async function startServer() {
   try {
     await initializeDatabase();
     
-    await initializeRedis();
+    // Try to initialize Redis, but don't crash if it fails
+    try {
+      await initializeRedis();
+    } catch (redisError) {
+      logger.warn('Redis initialization failed, continuing without Redis:', redisError);
+    }
     
     initializeFirebase(); // Initialize Firebase Admin SDK
 
