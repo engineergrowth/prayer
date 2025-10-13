@@ -32,7 +32,17 @@ const server = createServer(app);
 // Security middleware
 app.use(helmet());
 app.use(cors({
-  origin: ['http://localhost:3000', 'http://localhost:3001', 'http://localhost:3002', 'http://127.0.0.1:3002', 'http://localhost:5173', 'http://localhost:8080'],
+  origin: [
+    // Always allow localhost for development
+    'http://localhost:3000', 
+    'http://localhost:3001', 
+    'http://localhost:3002', 
+    'http://127.0.0.1:3002', 
+    'http://localhost:5173', 
+    'http://localhost:8080',
+    // Allow additional domains from environment
+    ...(process.env.CORS_ORIGIN ? [process.env.CORS_ORIGIN] : [])
+  ],
   credentials: true,
 }));
 
@@ -68,8 +78,8 @@ const swaggerOptions = {
     servers: [
       {
         url: process.env.NODE_ENV === 'production' 
-          ? 'https://api.prayer-app.com' 
-          : 'http://localhost:3000',
+          ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN || 'your-railway-domain.railway.app'}` 
+          : `http://localhost:${process.env.PORT || 5000}`,
         description: process.env.NODE_ENV === 'production' ? 'Production server' : 'Development server',
       },
     ],

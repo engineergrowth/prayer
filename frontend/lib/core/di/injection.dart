@@ -7,6 +7,7 @@ import '../network/api_client.dart';
 import '../network/auth_interceptor.dart';
 import '../storage/secure_storage_service.dart';
 import '../storage/preferences_service.dart';
+import '../config/api_config.dart';
 import '../../features/bible/data/bible_service.dart';
 
 final getIt = GetIt.instance;
@@ -38,7 +39,7 @@ Future<void> setupDependencies() async {
   
   // Network
 final dio = Dio();
-dio.options.baseUrl = 'http://localhost:5000/api';
+dio.options.baseUrl = ApiConfig.getApiUrl();
 dio.options.connectTimeout = const Duration(seconds: 30);
 dio.options.receiveTimeout = const Duration(seconds: 30);
 dio.options.validateStatus = (status) {
