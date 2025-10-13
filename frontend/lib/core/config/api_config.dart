@@ -3,7 +3,7 @@ class ApiConfig {
   // Production: Railway API URL for mobile app
   static const String _baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://your-railway-domain.railway.app/api', // Replace with your actual Railway URL
+    defaultValue: 'https://prayer-production-6388.up.railway.app/api',
   );
   
   static String get baseUrl => _baseUrl;
