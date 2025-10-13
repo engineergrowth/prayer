@@ -4,7 +4,10 @@ let redis: Redis;
 
 export function getRedisClient(): Redis {
   if (!redis) {
-    redis = new Redis(process.env.REDIS_URL || 'redis://localhost:6379', {
+    const redisUrl = process.env.REDIS_URL || 'redis://localhost:6379';
+    console.log('Connecting to Redis with URL:', redisUrl);
+    
+    redis = new Redis(redisUrl, {
       enableReadyCheck: false,
       maxRetriesPerRequest: null,
     });
@@ -20,6 +23,7 @@ export async function initializeRedis(): Promise<void> {
     console.log('Redis connected successfully');
   } catch (error) {
     console.error('Failed to connect to Redis:', error);
+    console.error('Redis URL being used:', process.env.REDIS_URL);
     throw error;
   }
 }
