@@ -74,7 +74,16 @@ router.post('/sync', async (req, res, next) => {
     }
 
     // Verify Firebase ID token
-    const decodedToken = await getFirebaseAuth().verifyIdToken(token);
+    console.log('Attempting to verify Firebase token...');
+    let decodedToken;
+    try {
+      decodedToken = await getFirebaseAuth().verifyIdToken(token);
+      console.log('Firebase token verified successfully');
+    } catch (firebaseError) {
+      console.error('Firebase token verification failed:', firebaseError);
+      res.status(401).json({ error: 'Invalid Firebase ID token' });
+      return;
+    }
 
     const prisma = getPrismaClient();
 
