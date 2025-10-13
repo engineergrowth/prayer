@@ -104,7 +104,7 @@ export async function generateReflectionResponseWithGoogleAI(
     throw new Error(`Vertex AI API error: ${response.status} ${errorText}`);
   }
 
-  const data = await response.json();
+  const data = await response.json() as any;
   const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
 
   if (!text) {
@@ -218,7 +218,7 @@ export async function generateDeepDive(
     throw new Error(`Vertex AI API error: ${response.status} ${errorText}`);
   }
 
-  const data = await response.json();
+  const data = await response.json() as any;
   const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
 
   if (!text) {

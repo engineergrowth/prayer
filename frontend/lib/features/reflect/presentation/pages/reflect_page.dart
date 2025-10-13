@@ -255,7 +255,7 @@ class _ReflectPageState extends State<ReflectPage> {
 
                 // Welcome message
                 Text(
-                  'Welcome to Your Reflection Space',
+                  'Welcome to Your Daily Reflection',
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                     color: Theme.of(context).colorScheme.primary,
                     fontWeight: FontWeight.w600,

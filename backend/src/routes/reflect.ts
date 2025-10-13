@@ -362,9 +362,10 @@ router.post('/entries/:id/deep-dive', authenticateToken, async (req, res, next) 
 
     // Check if deep dive already exists
     if (reflection.response.deepDiveText) {
-      return res.json({
+      res.json({
         deepDiveText: reflection.response.deepDiveText,
       });
+      return;
     }
 
     // Generate deep dive using AI

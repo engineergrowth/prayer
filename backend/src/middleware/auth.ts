@@ -10,6 +10,7 @@ declare global {
         id: string;
         email: string;
         role: Role;
+        displayName: string;
       };
     }
   }
@@ -20,6 +21,7 @@ export interface AuthenticatedRequest extends Request {
     id: string;
     email: string;
     role: Role;
+    displayName: string;
   };
 }
 
@@ -44,7 +46,7 @@ export async function authenticateToken(
     const prisma = getPrismaClient();
     let user = await prisma.user.findUnique({
       where: { firebaseUid: decodedToken.uid },
-      select: { id: true, email: true, role: true },
+      select: { id: true, email: true, role: true, displayName: true },
     });
 
     if (!user) {

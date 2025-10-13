@@ -189,8 +189,10 @@ router.get('/tasks/next', authenticateToken, async (req, res, next) => {
         remaining, // Count only completed prayers
       },
     });
+    return;
   } catch (error) {
     next(error);
+    return;
   }
 });
 
@@ -293,6 +295,7 @@ router.post('/matches/:matchId/complete', authenticateToken, async (req, res, ne
       message: 'Prayer completed successfully',
       unlocked: true, // This completion unlocks the ability to post a request
     });
+    return;
   } catch (error) {
     if (error instanceof z.ZodError) {
       next(new ValidationError('Invalid input data', error.errors[0]?.path.join('.')));
@@ -406,7 +409,8 @@ router.post('/skip', authenticateToken, async (req, res, next) => {
     const { requestId } = req.body;
 
     if (!requestId || typeof requestId !== 'string') {
-      return res.status(400).json({ error: 'Request ID is required' });
+      res.status(400).json({ error: 'Request ID is required' });
+      return;
     }
 
     const prisma = getPrismaClient();
@@ -417,16 +421,18 @@ router.post('/skip', authenticateToken, async (req, res, next) => {
     });
 
     if (!request) {
-      return res.status(404).json({ error: 'Prayer request not found' });
+      res.status(404).json({ error: 'Prayer request not found' });
+      return;
     }
 
     // Check Redis rate limit: 5 skips per day per user
     const allowed = await checkRateLimit(req.user!.id, 'skips');
     if (!allowed) {
-      return res.status(429).json({
+      res.status(429).json({
         error: 'Daily skip limit exceeded. You can only skip 5 prayer requests per day.',
         skipsRemaining: 0
       });
+      return;
     }
 
     // Check if user has already skipped this request
@@ -438,7 +444,8 @@ router.post('/skip', authenticateToken, async (req, res, next) => {
     });
 
     if (existingSkip) {
-      return res.status(400).json({ error: 'You have already skipped this prayer request' });
+      res.status(400).json({ error: 'You have already skipped this prayer request' });
+      return;
     }
 
     // Create the skip record
@@ -461,6 +468,7 @@ router.post('/skip', authenticateToken, async (req, res, next) => {
       message: 'Prayer request skipped successfully',
       skipsRemaining: skipsRemaining,
     });
+    return;
   } catch (error) {
     next(error);
   }
@@ -492,9 +500,9 @@ router.post('/skip', authenticateToken, async (req, res, next) => {
 router.post('/matches/:matchId/cancel', authenticateToken, async (req, res, next) => {
   try {
     const { matchId } = req.params;
-    
+
     const prisma = getPrismaClient();
-    
+
     // Find and delete the pending match
     const deletedMatch = await prisma.prayerMatch.deleteMany({
       where: {
@@ -503,12 +511,14 @@ router.post('/matches/:matchId/cancel', authenticateToken, async (req, res, next
         status: 'PENDING',
       },
     });
-    
+
     if (deletedMatch.count === 0) {
-      return res.status(404).json({ error: 'Match not found or not pending' });
+      res.status(404).json({ error: 'Match not found or not pending' });
+      return;
     }
-    
+
     res.json({ message: 'Prayer match cancelled successfully' });
+    return;
   } catch (error) {
     next(error);
   }
@@ -585,6 +595,7 @@ router.get('/limits', authenticateToken, async (req, res, next) => {
       requestsRemaining: Math.max(0, 3 - todayRequestCount),
       skipsRemaining: Math.max(0, 5 - todaySkipCount),
     });
+    return;
   } catch (error) {
     next(error);
   }
@@ -625,6 +636,7 @@ router.post('/requests', authenticateToken, async (req, res, next) => {
         user: { displayName: formatDisplayName(req.user!.displayName) },
       },
     });
+    return;
   } catch (error) {
     if (error instanceof z.ZodError) {
       next(new ValidationError('Invalid input data', error.errors[0]?.path.join('.')));
@@ -757,6 +769,7 @@ router.get('/requests', authenticateToken, async (req, res, next) => {
         totalPages,
       },
     });
+    return;
   } catch (error) {
     if (error instanceof z.ZodError) {
       next(new ValidationError('Invalid query parameters', error.errors[0]?.path.join('.')));
@@ -844,6 +857,7 @@ router.get('/requests/messages', authenticateToken, async (req, res, next) => {
         createdAt: match.completedAt,
       })),
     });
+    return;
   } catch (error) {
     next(error);
   }
@@ -976,6 +990,7 @@ router.get('/matches/mine', authenticateToken, async (req, res, next) => {
         totalPages,
       },
     });
+    return;
   } catch (error) {
     if (error instanceof z.ZodError) {
       next(new ValidationError('Invalid query parameters', error.errors[0]?.path.join('.')));
@@ -1122,6 +1137,7 @@ router.post('/report', authenticateToken, async (req, res, next) => {
       message: 'Report submitted successfully. This prayer request has been removed from the queue for review.',
       reportId: report.id,
     });
+    return;
   } catch (error) {
     if (error instanceof z.ZodError) {
       next(new ValidationError('Invalid request data', error.errors[0]?.path.join('.')));
@@ -1185,6 +1201,7 @@ router.delete('/requests/:id', authenticateToken, async (req, res, next) => {
     });
 
     res.json({ message: 'Prayer request deleted successfully' });
+    return;
   } catch (error) {
     next(error);
   }

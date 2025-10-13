@@ -235,7 +235,22 @@ model PrayerSkip {
   intercessorUserId String
   intercessor       User     @relation("SkipperRef", fields: [intercessorUserId], references: [id], onDelete: Cascade)
   createdAt         DateTime @default(now())
-  
+
   @@index([intercessorUserId, createdAt])
   @@index([requestId])
+}
+
+model Book {
+  id            String   @id @default(uuid())
+  title         String
+  author        String
+  description   String   @db.Text
+  imageUrl      String
+  amazonLink    String
+  isFeatured    Boolean  @default(false)
+  featuredOrder Int?     // Controls order of featured books (1, 2, 3, etc.)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([isFeatured, featuredOrder])
 }

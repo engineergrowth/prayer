@@ -57,7 +57,7 @@ export function getAvailableVersions(): { abbreviation: string; name: string }[]
 
 export async function getBibleBooks(version: string = 'BSB'): Promise<BibleBook[]> {
   const bibleId = getBibleId(version);
-  const data = await fetchBibleAPI(`/bibles/${bibleId}/books`);
+  const data: any = await fetchBibleAPI(`/bibles/${bibleId}/books`);
 
   return data.data.map((book: any) => ({
     id: book.id,
@@ -68,7 +68,7 @@ export async function getBibleBooks(version: string = 'BSB'): Promise<BibleBook[
 
 export async function getBookChapters(bookId: string, version: string = 'BSB'): Promise<BibleChapter[]> {
   const bibleId = getBibleId(version);
-  const data = await fetchBibleAPI(`/bibles/${bibleId}/books/${bookId}/chapters`);
+  const data: any = await fetchBibleAPI(`/bibles/${bibleId}/books/${bookId}/chapters`);
 
   // Filter out intro chapters (those with "intro" in the ID or non-numeric chapter numbers)
   return data.data
@@ -82,14 +82,14 @@ export async function getBookChapters(bookId: string, version: string = 'BSB'): 
 
 export async function getChapterContent(chapterId: string, version: string = 'BSB'): Promise<BibleChapterContent> {
   const bibleId = getBibleId(version);
-  const data = await fetchBibleAPI(`/bibles/${bibleId}/chapters/${chapterId}?content-type=text&include-verse-numbers=true`);
+  const data: any = await fetchBibleAPI(`/bibles/${bibleId}/chapters/${chapterId}?content-type=text&include-verse-numbers=true`);
 
   const chapter = data.data;
 
   let cleanContent = chapter.content || '';
 
   // Convert verse numbers to superscript format
-  cleanContent = cleanContent.replace(/\[(\d+)\]/g, (match, num) => {
+  cleanContent = cleanContent.replace(/\[(\d+)\]/g, (_match: string, num: string) => {
     const superscriptMap: Record<string, string> = {
       '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴',
       '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹'
@@ -104,7 +104,7 @@ export async function getChapterContent(chapterId: string, version: string = 'BS
   const lines = cleanContent.split('\n');
   let foundMainTitle = false;
 
-  const processedLines = lines.map((line, index) => {
+  const processedLines = lines.map((line: string, index: number) => {
     const trimmed = line.trim();
     const hasLeadingWhitespace = line.startsWith('    '); // Section titles have 4+ spaces
 
@@ -120,7 +120,7 @@ export async function getChapterContent(chapterId: string, version: string = 'BS
 
     // Main chapter title (first real line, no indent, before any verse numbers)
     if (!foundMainTitle && !hasLeadingWhitespace && /^[A-Z]/.test(trimmed)) {
-      const isBeforeFirstVerse = lines.slice(0, index).every(l =>
+      const isBeforeFirstVerse = lines.slice(0, index).every((l: string) =>
         !l.trim() || !/^[⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(l.trim())
       );
       if (isBeforeFirstVerse) {

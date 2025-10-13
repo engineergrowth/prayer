@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/providers/auth_provider.dart';
+import '../widgets/app_drawer.dart';
 import '../widgets/bottom_navigation.dart';
 import '../widgets/tab_navigator.dart';
 
@@ -15,6 +16,7 @@ class MainPage extends ConsumerStatefulWidget {
 
 class _MainPageState extends ConsumerState<MainPage> {
   int _currentIndex = 0;
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   
   @override
   Widget build(BuildContext context) {
@@ -33,13 +35,36 @@ class _MainPageState extends ConsumerState<MainPage> {
         }
         
         return Scaffold(
-          body: TabNavigator(
-            currentIndex: _currentIndex,
-            onTabChanged: (index) {
-              setState(() {
-                _currentIndex = index;
-              });
-            },
+          key: _scaffoldKey,
+          endDrawer: const AppDrawer(),
+          body: Stack(
+            children: [
+              TabNavigator(
+                currentIndex: _currentIndex,
+                onTabChanged: (index) {
+                  setState(() {
+                    _currentIndex = index;
+                  });
+                },
+              ),
+              // Hamburger menu button in top-right
+              Positioned(
+                top: 0,
+                right: 8,
+                child: SafeArea(
+                  child: IconButton(
+                    icon: Icon(
+                      Icons.menu,
+                      color: Theme.of(context).colorScheme.primary,
+                      size: 28,
+                    ),
+                    onPressed: () {
+                      _scaffoldKey.currentState?.openEndDrawer();
+                    },
+                  ),
+                ),
+              ),
+            ],
           ),
           bottomNavigationBar: BottomNavigation(
             currentIndex: _currentIndex,
