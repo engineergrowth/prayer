@@ -127,7 +127,7 @@ async function startServer() {
     
     initializeFirebase(); // Initialize Firebase Admin SDK
 
-    const PORT = process.env.PORT || 5000;
+    const PORT = parseInt(process.env.PORT || '5000', 10);
     server.listen(PORT, '0.0.0.0', () => {
       logger.info(`Server running on port ${PORT}`);
       logger.info(`API documentation available at http://localhost:${PORT}/docs`);
