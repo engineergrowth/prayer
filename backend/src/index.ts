@@ -1,7 +1,6 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
 import { createServer } from 'http';
 import pino from 'pino';
 import pinoHttp from 'pino-http';
@@ -33,26 +32,11 @@ const server = createServer(app);
 app.use(helmet());
 app.use(cors({
   origin: [
-    // Always allow localhost for development
-    'http://localhost:3000', 
-    'http://localhost:3001', 
-    'http://localhost:3002', 
-    'http://127.0.0.1:3002', 
-    'http://localhost:5173', 
-    'http://localhost:8080',
-    // Allow additional domains from environment
+    'http://localhost:3002', // Flutter web development
     ...(process.env.CORS_ORIGIN ? [process.env.CORS_ORIGIN] : [])
   ],
   credentials: true,
 }));
-
-// Rate limiting
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // limit each IP to 100 requests per windowMs
-  message: 'Too many requests from this IP, please try again later.',
-});
-app.use(limiter);
 
 // Logging
 app.use(pinoHttp({ logger }));
@@ -71,18 +55,9 @@ const swaggerOptions = {
   definition: {
     openapi: '3.0.0',
     info: {
-      title: 'Faith Community API',
+      title: 'Prayer App API',
       version: '1.0.0',
-      description: 'API for the faith-based community app',
     },
-    servers: [
-      {
-        url: process.env.NODE_ENV === 'production' 
-          ? 'https://prayer-production-6388.up.railway.app' 
-          : `http://localhost:${process.env.PORT}`,
-        description: process.env.NODE_ENV === 'production' ? 'Production server' : 'Development server',
-      },
-    ],
     components: {
       securitySchemes: {
         bearerAuth: {
