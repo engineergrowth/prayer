@@ -78,7 +78,7 @@ const swaggerOptions = {
     servers: [
       {
         url: process.env.NODE_ENV === 'production' 
-          ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN || 'your-railway-domain.railway.app'}` 
+          ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` 
           : `http://localhost:${process.env.PORT}`,
         description: process.env.NODE_ENV === 'production' ? 'Production server' : 'Development server',
       },
@@ -130,7 +130,7 @@ async function startServer() {
     const PORT = parseInt(process.env.PORT!, 10);
     server.listen(PORT, '0.0.0.0', () => {
       logger.info(`Server running on port ${PORT}`);
-      logger.info(`API documentation available at http://localhost:${PORT}/docs`);
+      logger.info(`API documentation available at /docs`);
     });
   } catch (error) {
     logger.error('Failed to start server:', error);
