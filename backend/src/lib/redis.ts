@@ -10,6 +10,7 @@ export function getRedisClient(): Redis {
     redis = new Redis(redisUrl, {
       enableReadyCheck: false,
       maxRetriesPerRequest: null,
+      family: 0, // Enable dual-stack (IPv4+IPv6) for Railway internal networking
     });
   }
   return redis;
