@@ -31,7 +31,11 @@ const server = createServer(app);
 // Security middleware
 app.use(helmet());
 app.use(cors({
-  origin: 'http://localhost:3002', // Flutter web development
+  origin: [
+    'http://localhost:3002', // Flutter web development
+    'http://localhost:8080', // Admin panel (Vite default)
+    'http://localhost:8082', // Admin panel (current port)
+  ],
   credentials: true,
 }));
 
