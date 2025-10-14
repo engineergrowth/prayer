@@ -17,6 +17,7 @@ import { sermonRoutes } from './routes/sermons';
 import { churchRoutes } from './routes/churches';
 import { bibleRoutes } from './routes/bible';
 import { adminRoutes } from './routes/admin';
+import { booksRoutes } from './routes/books';
 import { initializeDatabase } from './lib/database';
 import { initializeRedis } from './lib/redis';
 import { initializeFirebase } from './lib/firebase';
@@ -95,6 +96,7 @@ app.use('/api/sermons', sermonRoutes);
 app.use('/api/churches', churchRoutes);
 app.use('/api/bible', bibleRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/books', booksRoutes);
 
 // Error handling
 app.use(notFoundHandler);

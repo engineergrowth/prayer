@@ -1,0 +1,324 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { authenticateToken } from '../middleware/auth';
+import { requireAdmin } from '../middleware/admin';
+import { ValidationError, NotFoundError } from '../middleware/errorHandler';
+import { getPrismaClient } from '../lib/database';
+import { uploadBookImage, deleteBookImage, listBookImages } from '../lib/r2';
+
+const router = Router();
+
+// Validation schemas
+const createBookSchema = z.object({
+  title: z.string().min(1, 'Title is required'),
+  author: z.string().min(1, 'Author is required'),
+  description: z.string().optional(),
+  imageUrl: z.string().url().optional(),
+  purchaseUrl: z.string().url().optional(),
+  isFeatured: z.boolean().default(false),
+});
+
+const updateBookSchema = createBookSchema.partial();
+
+/**
+ * @swagger
+ * /api/books:
+ *   get:
+ *     summary: Get all books
+ *     tags: [Books]
+ *     parameters:
+ *       - in: query
+ *         name: featured
+ *         schema:
+ *           type: boolean
+ *         description: Filter by featured books
+ *     responses:
+ *       200:
+ *         description: Books retrieved successfully
+ */
+router.get('/', async (req, res, next) => {
+  try {
+    const { featured } = req.query;
+    const prisma = getPrismaClient();
+
+    const where = featured === 'true' ? { isFeatured: true } : {};
+
+    const books = await prisma.book.findMany({
+      where,
+      orderBy: [
+        { isFeatured: 'desc' },
+        { createdAt: 'desc' }
+      ],
+    });
+
+    res.json({ books });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/books:
+ *   post:
+ *     summary: Create a new book (admin only)
+ *     tags: [Books]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               title:
+ *                 type: string
+ *               author:
+ *                 type: string
+ *               description:
+ *                 type: string
+ *               imageUrl:
+ *                 type: string
+ *               purchaseUrl:
+ *                 type: string
+ *               isFeatured:
+ *                 type: boolean
+ *     responses:
+ *       201:
+ *         description: Book created successfully
+ *       400:
+ *         description: Validation error
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Admin access required
+ */
+router.post('/', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const validatedData = createBookSchema.parse(req.body);
+    const prisma = getPrismaClient();
+
+    const book = await prisma.book.create({
+      data: validatedData,
+    });
+
+    res.status(201).json({ book });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      next(new ValidationError('Invalid book data', error.errors));
+      return;
+    }
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/books/{id}:
+ *   get:
+ *     summary: Get a book by ID
+ *     tags: [Books]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Book retrieved successfully
+ *       404:
+ *         description: Book not found
+ */
+router.get('/:id', async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const prisma = getPrismaClient();
+
+    const book = await prisma.book.findUnique({
+      where: { id },
+    });
+
+    if (!book) {
+      throw new NotFoundError('Book not found');
+    }
+
+    res.json({ book });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/books/{id}:
+ *   put:
+ *     summary: Update a book (admin only)
+ *     tags: [Books]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               title:
+ *                 type: string
+ *               author:
+ *                 type: string
+ *               description:
+ *                 type: string
+ *               imageUrl:
+ *                 type: string
+ *               purchaseUrl:
+ *                 type: string
+ *               isFeatured:
+ *                 type: boolean
+ *     responses:
+ *       200:
+ *         description: Book updated successfully
+ *       400:
+ *         description: Validation error
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Admin access required
+ *       404:
+ *         description: Book not found
+ */
+router.put('/:id', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const validatedData = updateBookSchema.parse(req.body);
+    const prisma = getPrismaClient();
+
+    const book = await prisma.book.update({
+      where: { id },
+      data: validatedData,
+    });
+
+    res.json({ book });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      next(new ValidationError('Invalid book data', error.errors));
+      return;
+    }
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/books/{id}:
+ *   delete:
+ *     summary: Delete a book (admin only)
+ *     tags: [Books]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Book deleted successfully
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Admin access required
+ *       404:
+ *         description: Book not found
+ */
+router.delete('/:id', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const prisma = getPrismaClient();
+
+    await prisma.book.delete({
+      where: { id },
+    });
+
+    res.json({ message: 'Book deleted successfully' });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/books/images:
+ *   get:
+ *     summary: List all book images (admin only)
+ *     tags: [Books]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Images retrieved successfully
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Admin access required
+ */
+router.get('/images', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const images = await listBookImages();
+    res.json({ images });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/books/images:
+ *   delete:
+ *     summary: Delete a book image (admin only)
+ *     tags: [Books]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               key:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Image deleted successfully
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Admin access required
+ */
+router.delete('/images', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const { key } = req.body;
+    
+    if (!key) {
+      res.status(400).json({ error: 'Image key is required' });
+      return;
+    }
+
+    await deleteBookImage(key);
+    res.json({ message: 'Image deleted successfully' });
+  } catch (error) {
+    next(error);
+  }
+});
+
+export { router as booksRoutes };
