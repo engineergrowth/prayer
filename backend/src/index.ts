@@ -31,11 +31,22 @@ const server = createServer(app);
 // Security middleware
 app.use(helmet());
 app.use(cors({
-  origin: [
-    'http://localhost:3002', // Flutter web development
-    'http://localhost:8080', // Admin panel (Vite default)
-    'http://localhost:8082', // Admin panel (current port)
-  ],
+  origin: (origin, callback) => {
+    // Allow requests with no origin (like mobile apps or curl requests)
+    if (!origin) return callback(null, true);
+    
+    // Allow localhost on any port for development
+    if (origin.startsWith('http://localhost:') || origin.startsWith('https://localhost:')) {
+      return callback(null, true);
+    }
+    
+    // Allow specific production domains if needed
+    // if (origin === 'https://yourdomain.com') {
+    //   return callback(null, true);
+    // }
+    
+    callback(new Error('Not allowed by CORS'));
+  },
   credentials: true,
 }));
 
