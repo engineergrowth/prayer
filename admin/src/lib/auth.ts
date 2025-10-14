@@ -33,3 +33,15 @@ export const isAuthenticated = (): boolean => {
 export const getCurrentUser = () => {
   return auth.currentUser;
 };
+
+export const getAuthToken = async (): Promise<string | null> => {
+  const user = auth.currentUser;
+  if (!user) return null;
+  
+  try {
+    return await user.getIdToken();
+  } catch (error) {
+    console.error('Failed to get auth token:', error);
+    return null;
+  }
+};

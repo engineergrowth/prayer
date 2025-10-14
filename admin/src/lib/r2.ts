@@ -1,6 +1,13 @@
 import { S3Client, PutObjectCommand, DeleteObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 
 // R2 client configuration
+console.log('R2 Config:', {
+  endpoint: import.meta.env.VITE_CLOUDFLARE_R2_ENDPOINT,
+  accessKeyId: import.meta.env.VITE_CLOUDFLARE_R2_ACCESS_KEY_ID ? 'Set' : 'Missing',
+  secretAccessKey: import.meta.env.VITE_CLOUDFLARE_R2_SECRET_ACCESS_KEY ? 'Set' : 'Missing',
+  bucketName: import.meta.env.VITE_CLOUDFLARE_R2_BOOKS_BUCKET_NAME,
+});
+
 const r2Client = new S3Client({
   region: 'auto',
   endpoint: import.meta.env.VITE_CLOUDFLARE_R2_ENDPOINT,
@@ -32,23 +39,47 @@ export async function uploadBookImage(
   file: File,
   fileName: string
 ): Promise<UploadResult> {
-  const key = `books/${Date.now()}-${fileName}`;
-  
-  const command = new PutObjectCommand({
-    Bucket: BUCKET_NAME,
-    Key: key,
-    Body: file,
-    ContentType: file.type,
-    ACL: 'public-read',
-  });
+  try {
+    const key = `books/${Date.now()}-${fileName}`;
+    
+    console.log('Starting upload:', {
+      fileName,
+      fileSize: file.size,
+      fileType: file.type,
+      key,
+      bucket: BUCKET_NAME
+    });
+    
+    // Convert File to ArrayBuffer for browser compatibility
+    const arrayBuffer = await file.arrayBuffer();
+    const buffer = new Uint8Array(arrayBuffer);
+    
+    console.log('File converted to buffer:', buffer.length, 'bytes');
+    
+    const command = new PutObjectCommand({
+      Bucket: BUCKET_NAME,
+      Key: key,
+      Body: buffer,
+      ContentType: file.type,
+      ACL: 'public-read',
+    });
 
-  await r2Client.send(command);
+    console.log('Sending command to R2...');
+    const result = await r2Client.send(command);
+    console.log('Upload successful:', result);
 
-  return {
-    key,
-    url: `${import.meta.env.VITE_CLOUDFLARE_R2_ENDPOINT}/${BUCKET_NAME}/${key}`,
-    size: file.size,
-  };
+    const uploadResult = {
+      key,
+      url: `${import.meta.env.VITE_CLOUDFLARE_R2_ENDPOINT}/${key}`,
+      size: file.size,
+    };
+    
+    console.log('Returning result:', uploadResult);
+    return uploadResult;
+  } catch (error) {
+    console.error('Upload error details:', error);
+    throw error;
+  }
 }
 
 /**
@@ -76,7 +107,7 @@ export async function listBookImages(): Promise<BookImage[]> {
   
   return (response.Contents || []).map(obj => ({
     key: obj.Key!,
-    url: `${import.meta.env.VITE_CLOUDFLARE_R2_ENDPOINT}/${BUCKET_NAME}/${obj.Key}`,
+    url: `${import.meta.env.VITE_CLOUDFLARE_R2_ENDPOINT}/${obj.Key}`,
     size: obj.Size || 0,
     lastModified: obj.LastModified || new Date(),
   }));

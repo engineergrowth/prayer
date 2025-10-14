@@ -15,7 +15,7 @@ const createBookSchema = z.object({
   description: z.string().min(1, 'Description is required'),
   imageUrl: z.string().url(),
   amazonLink: z.string().url(),
-  isFeatured: z.boolean().default(false),
+  isFeatured: z.boolean().optional().default(false),
   featuredOrder: z.number().int().positive().optional(),
 });
 
@@ -99,7 +99,10 @@ router.get('/', async (req, res, next) => {
  */
 router.post('/', authenticateToken, requireAdmin, async (req, res, next) => {
   try {
+    console.log('Received book data:', req.body);
     const validatedData = createBookSchema.parse(req.body);
+    console.log('Validated book data:', validatedData);
+    
     const prisma = getPrismaClient();
 
     const book = await prisma.book.create({
@@ -109,6 +112,7 @@ router.post('/', authenticateToken, requireAdmin, async (req, res, next) => {
     res.status(201).json({ book });
   } catch (error) {
     if (error instanceof z.ZodError) {
+      console.log('Validation errors:', error.errors);
       next(new ValidationError('Invalid book data'));
       return;
     }

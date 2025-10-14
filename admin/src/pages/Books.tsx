@@ -25,6 +25,7 @@ import { Badge } from '@/components/ui/badge';
 import { uploadBookImage } from '@/lib/r2';
 import axios from 'axios';
 import { useToast } from '@/hooks/use-toast';
+import { getAuthToken } from '@/lib/auth';
 
 interface Book {
   id: string;
@@ -61,6 +62,7 @@ const Books = () => {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
   const { toast } = useToast();
 
   // API Functions
@@ -83,7 +85,16 @@ const Books = () => {
 
   const createBook = async (bookData: any) => {
     try {
-      const response = await axios.post(`${API_URL}/books`, bookData);
+      const token = await getAuthToken();
+      if (!token) {
+        throw new Error('Not authenticated');
+      }
+      
+      const response = await axios.post(`${API_URL}/books`, bookData, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
       return response.data.book;
     } catch (error: any) {
       throw new Error(error.response?.data?.error || 'Failed to create book');
@@ -92,7 +103,16 @@ const Books = () => {
 
   const updateBook = async (id: string, bookData: any) => {
     try {
-      const response = await axios.put(`${API_URL}/books/${id}`, bookData);
+      const token = await getAuthToken();
+      if (!token) {
+        throw new Error('Not authenticated');
+      }
+      
+      const response = await axios.put(`${API_URL}/books/${id}`, bookData, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
       return response.data.book;
     } catch (error: any) {
       throw new Error(error.response?.data?.error || 'Failed to update book');
@@ -101,7 +121,16 @@ const Books = () => {
 
   const deleteBook = async (id: string) => {
     try {
-      await axios.delete(`${API_URL}/books/${id}`);
+      const token = await getAuthToken();
+      if (!token) {
+        throw new Error('Not authenticated');
+      }
+      
+      await axios.delete(`${API_URL}/books/${id}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
     } catch (error: any) {
       throw new Error(error.response?.data?.error || 'Failed to delete book');
     }
@@ -180,9 +209,18 @@ const Books = () => {
       setFormData(prev => ({ ...prev, imageUrl: result.url }));
       setImagePreview(result.url);
       setImageFile(file);
-    } catch (error) {
+      toast({
+        title: 'Success',
+        description: 'Image uploaded successfully',
+      });
+    } catch (error: any) {
       console.error('Image upload failed:', error);
-      // TODO: Show error toast
+      toast({
+        title: 'Upload Failed',
+        description: error.message || 'Failed to upload image',
+        variant: 'destructive',
+      });
+      setSelectedFileName(null);
     } finally {
       setIsUploading(false);
     }
@@ -191,6 +229,7 @@ const Books = () => {
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      setSelectedFileName(file.name);
       handleImageUpload(file);
     }
   };
@@ -199,6 +238,7 @@ const Books = () => {
     setFormData(prev => ({ ...prev, imageUrl: '' }));
     setImagePreview(null);
     setImageFile(null);
+    setSelectedFileName(null);
   };
 
   const handleSave = async () => {
@@ -213,10 +253,14 @@ const Books = () => {
 
     setSaving(true);
     try {
+      console.log('Form data before sending:', JSON.stringify(formData, null, 2));
+      
       const bookData = {
         ...formData,
         featuredOrder: formData.isFeatured ? formData.featuredOrder : null,
       };
+      
+      console.log('Book data being sent:', JSON.stringify(bookData, null, 2));
 
       if (selectedItem) {
         // Update existing book
@@ -313,11 +357,21 @@ const Books = () => {
                   <TableRow key={item.id}>
                     <TableCell>
                       {item.imageUrl ? (
-                        <img
-                          src={item.imageUrl}
-                          alt={item.title}
-                          className="w-12 h-16 object-cover rounded"
-                        />
+                        <div>
+                          <img
+                            src={item.imageUrl}
+                            alt={item.title}
+                            className="w-12 h-16 object-cover rounded"
+                            onError={(e) => {
+                              console.error('Image failed to load:', item.imageUrl);
+                              console.error('Error:', e);
+                            }}
+                            onLoad={() => console.log('Image loaded successfully:', item.imageUrl)}
+                          />
+                          <div className="text-xs text-gray-500 mt-1 truncate max-w-20">
+                            {item.imageUrl.substring(0, 30)}...
+                          </div>
+                        </div>
                       ) : (
                         <div className="w-12 h-16 bg-gray-200 rounded flex items-center justify-center">
                           <BookOpen className="h-6 w-6 text-gray-400" />
@@ -425,6 +479,9 @@ const Books = () => {
                   <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
                     <Upload className="mx-auto h-12 w-12 text-gray-400" />
                     <p className="mt-2 text-sm text-gray-600">Upload book cover image</p>
+                    {selectedFileName && (
+                      <p className="mt-1 text-xs text-gray-500">Selected: {selectedFileName}</p>
+                    )}
                     <input
                       type="file"
                       id="image"
@@ -439,7 +496,14 @@ const Books = () => {
                       onClick={() => document.getElementById('image')?.click()}
                       disabled={isUploading}
                     >
-                      {isUploading ? 'Uploading...' : 'Choose Image'}
+                      {isUploading ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Uploading...
+                        </>
+                      ) : (
+                        'Choose Image'
+                      )}
                     </Button>
                   </div>
                 )}

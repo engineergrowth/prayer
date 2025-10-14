@@ -41,6 +41,11 @@ app.use(cors({
       return callback(null, true);
     }
     
+    // Allow Netlify admin panel
+    if (origin === 'https://cgdash.netlify.app') {
+      return callback(null, true);
+    }
+    
     // Allow specific production domains if needed
     // if (origin === 'https://yourdomain.com') {
     //   return callback(null, true);
