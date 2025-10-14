@@ -12,10 +12,11 @@ const router = Router();
 const createBookSchema = z.object({
   title: z.string().min(1, 'Title is required'),
   author: z.string().min(1, 'Author is required'),
-  description: z.string().optional(),
-  imageUrl: z.string().url().optional(),
-  purchaseUrl: z.string().url().optional(),
+  description: z.string().min(1, 'Description is required'),
+  imageUrl: z.string().url(),
+  amazonLink: z.string().url(),
   isFeatured: z.boolean().default(false),
+  featuredOrder: z.number().int().positive().optional(),
 });
 
 const updateBookSchema = createBookSchema.partial();
@@ -80,10 +81,12 @@ router.get('/', async (req, res, next) => {
  *                 type: string
  *               imageUrl:
  *                 type: string
- *               purchaseUrl:
+ *               amazonLink:
  *                 type: string
  *               isFeatured:
  *                 type: boolean
+ *               featuredOrder:
+ *                 type: number
  *     responses:
  *       201:
  *         description: Book created successfully
@@ -106,7 +109,7 @@ router.post('/', authenticateToken, requireAdmin, async (req, res, next) => {
     res.status(201).json({ book });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      next(new ValidationError('Invalid book data', error.errors));
+      next(new ValidationError('Invalid book data'));
       return;
     }
     next(error);
@@ -179,10 +182,12 @@ router.get('/:id', async (req, res, next) => {
  *                 type: string
  *               imageUrl:
  *                 type: string
- *               purchaseUrl:
+ *               amazonLink:
  *                 type: string
  *               isFeatured:
  *                 type: boolean
+ *               featuredOrder:
+ *                 type: number
  *     responses:
  *       200:
  *         description: Book updated successfully
@@ -209,7 +214,7 @@ router.put('/:id', authenticateToken, requireAdmin, async (req, res, next) => {
     res.json({ book });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      next(new ValidationError('Invalid book data', error.errors));
+      next(new ValidationError('Invalid book data'));
       return;
     }
     next(error);

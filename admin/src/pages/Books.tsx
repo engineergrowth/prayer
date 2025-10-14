@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,66 +20,137 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Plus, Search, Edit, Trash2, BookOpen } from 'lucide-react';
+import { Plus, Search, Edit, Trash2, BookOpen, Upload, X, Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { uploadBookImage } from '@/lib/r2';
+import axios from 'axios';
+import { useToast } from '@/hooks/use-toast';
 
-// TODO: Replace with actual data from backend
-const mockBooks = [
-  {
-    id: 1,
-    title: 'Journey of Faith',
-    author: 'John Wesley',
-    description: 'A comprehensive guide to Christian living',
-    coverUrl: 'https://example.com/cover1.jpg',
-    fileUrl: 'https://example.com/book1.pdf',
-    tags: ['Spiritual Growth', 'Christian Living'],
-  },
-  {
-    id: 2,
-    title: 'The Prayer Life',
-    author: 'Andrew Murray',
-    description: 'Understanding the power of prayer',
-    coverUrl: 'https://example.com/cover2.jpg',
-    fileUrl: 'https://example.com/book2.pdf',
-    tags: ['Prayer', 'Devotional'],
-  },
-];
+interface Book {
+  id: string;
+  title: string;
+  author: string;
+  description: string;
+  imageUrl: string;
+  amazonLink: string;
+  isFeatured: boolean;
+  featuredOrder: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+const API_URL = import.meta.env.VITE_API_URL;
 
 const Books = () => {
+  const [books, setBooks] = useState<Book[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
-  const [selectedItem, setSelectedItem] = useState<number | null>(null);
+  const [selectedItem, setSelectedItem] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     title: '',
     author: '',
     description: '',
-    coverUrl: '',
-    fileUrl: '',
-    tags: '',
+    imageUrl: '',
+    amazonLink: '',
+    isFeatured: false,
+    featuredOrder: null as number | null,
   });
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const { toast } = useToast();
 
-  const handleDelete = (id: number) => {
+  // API Functions
+  const fetchBooks = async () => {
+    try {
+      setLoading(true);
+      const response = await axios.get(`${API_URL}/books`);
+      setBooks(response.data.books);
+    } catch (error) {
+      console.error('Failed to fetch books:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to load books',
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const createBook = async (bookData: any) => {
+    try {
+      const response = await axios.post(`${API_URL}/books`, bookData);
+      return response.data.book;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to create book');
+    }
+  };
+
+  const updateBook = async (id: string, bookData: any) => {
+    try {
+      const response = await axios.put(`${API_URL}/books/${id}`, bookData);
+      return response.data.book;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to update book');
+    }
+  };
+
+  const deleteBook = async (id: string) => {
+    try {
+      await axios.delete(`${API_URL}/books/${id}`);
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to delete book');
+    }
+  };
+
+  // Load books on component mount
+  useEffect(() => {
+    fetchBooks();
+  }, []);
+
+  const handleDelete = (id: string) => {
     setSelectedItem(id);
     setDeleteDialogOpen(true);
   };
 
-  const confirmDelete = () => {
-    // TODO: Call backend API to delete book
-    console.log('Deleting book:', selectedItem);
-    setDeleteDialogOpen(false);
-    setSelectedItem(null);
+  const confirmDelete = async () => {
+    if (!selectedItem) return;
+    
+    try {
+      await deleteBook(selectedItem);
+      setBooks(books.filter(book => book.id !== selectedItem));
+      toast({
+        title: 'Success',
+        description: 'Book deleted successfully',
+      });
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setDeleteDialogOpen(false);
+      setSelectedItem(null);
+    }
   };
 
-  const handleEdit = (book: typeof mockBooks[0]) => {
+  const handleEdit = (book: Book) => {
     setFormData({
       title: book.title,
       author: book.author,
       description: book.description,
-      coverUrl: book.coverUrl,
-      fileUrl: book.fileUrl,
-      tags: book.tags.join(', '),
+      imageUrl: book.imageUrl,
+      amazonLink: book.amazonLink,
+      isFeatured: book.isFeatured,
+      featuredOrder: book.featuredOrder,
     });
+    setImagePreview(book.imageUrl);
+    setImageFile(null);
     setSelectedItem(book.id);
     setEditDialogOpen(true);
   };
@@ -89,21 +160,95 @@ const Books = () => {
       title: '',
       author: '',
       description: '',
-      coverUrl: '',
-      fileUrl: '',
-      tags: '',
+      imageUrl: '',
+      amazonLink: '',
+      isFeatured: false,
+      featuredOrder: null,
     });
+    setImagePreview(null);
+    setImageFile(null);
     setSelectedItem(null);
     setEditDialogOpen(true);
   };
 
-  const handleSave = () => {
-    // TODO: Call backend API to save book (create or update)
-    console.log(selectedItem ? 'Updating book:' : 'Creating book:', formData);
-    setEditDialogOpen(false);
+  const handleImageUpload = async (file: File) => {
+    if (!file) return;
+    
+    setIsUploading(true);
+    try {
+      const result = await uploadBookImage(file, file.name);
+      setFormData(prev => ({ ...prev, imageUrl: result.url }));
+      setImagePreview(result.url);
+      setImageFile(file);
+    } catch (error) {
+      console.error('Image upload failed:', error);
+      // TODO: Show error toast
+    } finally {
+      setIsUploading(false);
+    }
   };
 
-  const filteredBooks = mockBooks.filter((item) =>
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      handleImageUpload(file);
+    }
+  };
+
+  const removeImage = () => {
+    setFormData(prev => ({ ...prev, imageUrl: '' }));
+    setImagePreview(null);
+    setImageFile(null);
+  };
+
+  const handleSave = async () => {
+    if (!formData.title || !formData.author || !formData.description || !formData.imageUrl || !formData.amazonLink) {
+      toast({
+        title: 'Error',
+        description: 'Please fill in all required fields',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const bookData = {
+        ...formData,
+        featuredOrder: formData.isFeatured ? formData.featuredOrder : null,
+      };
+
+      if (selectedItem) {
+        // Update existing book
+        const updatedBook = await updateBook(selectedItem, bookData);
+        setBooks(books.map(book => book.id === selectedItem ? updatedBook : book));
+        toast({
+          title: 'Success',
+          description: 'Book updated successfully',
+        });
+      } else {
+        // Create new book
+        const newBook = await createBook(bookData);
+        setBooks([newBook, ...books]);
+        toast({
+          title: 'Success',
+          description: 'Book created successfully',
+        });
+      }
+      
+      setEditDialogOpen(false);
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const filteredBooks = books.filter((item) =>
     item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
     item.author.toLowerCase().includes(searchQuery.toLowerCase())
   );
@@ -138,7 +283,12 @@ const Books = () => {
           </div>
         </CardHeader>
         <CardContent>
-          {filteredBooks.length === 0 ? (
+          {loading ? (
+            <div className="text-center py-12">
+              <Loader2 className="h-12 w-12 text-muted-foreground mx-auto mb-4 animate-spin" />
+              <h3 className="text-lg font-semibold mb-2">Loading books...</h3>
+            </div>
+          ) : filteredBooks.length === 0 ? (
             <div className="text-center py-12">
               <BookOpen className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
               <h3 className="text-lg font-semibold mb-2">No books found</h3>
@@ -150,27 +300,39 @@ const Books = () => {
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead>Cover</TableHead>
                   <TableHead>Title</TableHead>
                   <TableHead>Author</TableHead>
                   <TableHead>Description</TableHead>
-                  <TableHead>Tags</TableHead>
+                  <TableHead>Featured</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredBooks.map((item) => (
                   <TableRow key={item.id}>
+                    <TableCell>
+                      {item.imageUrl ? (
+                        <img
+                          src={item.imageUrl}
+                          alt={item.title}
+                          className="w-12 h-16 object-cover rounded"
+                        />
+                      ) : (
+                        <div className="w-12 h-16 bg-gray-200 rounded flex items-center justify-center">
+                          <BookOpen className="h-6 w-6 text-gray-400" />
+                        </div>
+                      )}
+                    </TableCell>
                     <TableCell className="font-medium">{item.title}</TableCell>
                     <TableCell>{item.author}</TableCell>
                     <TableCell className="max-w-xs truncate">{item.description}</TableCell>
                     <TableCell>
-                      <div className="flex gap-1 flex-wrap">
-                        {item.tags.map((tag) => (
-                          <Badge key={tag} variant="secondary">
-                            {tag}
-                          </Badge>
-                        ))}
-                      </div>
+                      {item.isFeatured ? (
+                        <Badge variant="default">Featured</Badge>
+                      ) : (
+                        <Badge variant="secondary">Regular</Badge>
+                      )}
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
@@ -230,7 +392,7 @@ const Books = () => {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="description">Description</Label>
+              <Label htmlFor="description">Description *</Label>
               <Textarea
                 id="description"
                 value={formData.description}
@@ -240,39 +402,99 @@ const Books = () => {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="coverUrl">Cover Image URL</Label>
+              <Label htmlFor="image">Cover Image *</Label>
+              <div className="space-y-2">
+                {imagePreview ? (
+                  <div className="relative">
+                    <img
+                      src={imagePreview}
+                      alt="Book cover preview"
+                      className="w-32 h-48 object-cover rounded-lg border"
+                    />
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="sm"
+                      className="absolute -top-2 -right-2"
+                      onClick={removeImage}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+                    <Upload className="mx-auto h-12 w-12 text-gray-400" />
+                    <p className="mt-2 text-sm text-gray-600">Upload book cover image</p>
+                    <input
+                      type="file"
+                      id="image"
+                      accept="image/*"
+                      onChange={handleImageChange}
+                      className="hidden"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="mt-2"
+                      onClick={() => document.getElementById('image')?.click()}
+                      disabled={isUploading}
+                    >
+                      {isUploading ? 'Uploading...' : 'Choose Image'}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="amazonLink">Amazon Link *</Label>
               <Input
-                id="coverUrl"
-                value={formData.coverUrl}
-                onChange={(e) => setFormData({ ...formData, coverUrl: e.target.value })}
-                placeholder="https://example.com/cover.jpg"
+                id="amazonLink"
+                value={formData.amazonLink}
+                onChange={(e) => setFormData({ ...formData, amazonLink: e.target.value })}
+                placeholder="https://amazon.com/book-link"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="fileUrl">Book File URL *</Label>
-              <Input
-                id="fileUrl"
-                value={formData.fileUrl}
-                onChange={(e) => setFormData({ ...formData, fileUrl: e.target.value })}
-                placeholder="https://example.com/book.pdf"
-              />
+              <div className="flex items-center space-x-2">
+                <input
+                  type="checkbox"
+                  id="isFeatured"
+                  checked={formData.isFeatured}
+                  onChange={(e) => setFormData({ ...formData, isFeatured: e.target.checked })}
+                  className="rounded"
+                />
+                <Label htmlFor="isFeatured">Featured Book</Label>
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="tags">Tags (comma-separated)</Label>
-              <Input
-                id="tags"
-                value={formData.tags}
-                onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
-                placeholder="Devotional, Prayer, Christian Living"
-              />
-            </div>
+            {formData.isFeatured && (
+              <div className="space-y-2">
+                <Label htmlFor="featuredOrder">Featured Order</Label>
+                <Input
+                  id="featuredOrder"
+                  type="number"
+                  value={formData.featuredOrder || ''}
+                  onChange={(e) => setFormData({ 
+                    ...formData, 
+                    featuredOrder: e.target.value ? parseInt(e.target.value) : null 
+                  })}
+                  placeholder="1, 2, 3, etc."
+                />
+              </div>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditDialogOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={handleSave}>
-              {selectedItem ? 'Save Changes' : 'Add Book'}
+            <Button onClick={handleSave} disabled={saving}>
+              {saving ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  {selectedItem ? 'Saving...' : 'Creating...'}
+                </>
+              ) : (
+                selectedItem ? 'Save Changes' : 'Add Book'
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>
