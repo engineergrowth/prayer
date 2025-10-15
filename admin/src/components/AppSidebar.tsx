@@ -7,7 +7,8 @@ import {
   Music,
   BookOpen,
   Mic,
-  Users,
+  Users as UsersIcon,
+  User,
   Flag,
   ChevronDown,
   Plus,
@@ -66,8 +67,15 @@ const navigationItems = [
     ],
   },
   {
+    title: 'People',
+    icon: User,
+    items: [
+      { title: 'Add/Edit People', url: '/dashboard/people', icon: Edit },
+    ],
+  },
+  {
     title: 'Users',
-    icon: Users,
+    icon: UsersIcon,
     items: [
       { title: 'Add/Edit Users', url: '/dashboard/users', icon: Edit },
     ],

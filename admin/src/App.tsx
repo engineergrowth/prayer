@@ -17,6 +17,7 @@ import Books from "./pages/Books";
 import BooksFeatured from "./pages/BooksFeatured";
 import Podcasts from "./pages/Podcasts";
 import PodcastsFeatured from "./pages/PodcastsFeatured";
+import People from "./pages/People";
 import Users from "./pages/Users";
 import Review from "./pages/Review";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -53,6 +54,7 @@ const App = () => (
               <Route path="books/featured" element={<BooksFeatured />} />
               <Route path="podcasts" element={<Podcasts />} />
               <Route path="podcasts/featured" element={<PodcastsFeatured />} />
+              <Route path="people" element={<People />} />
               <Route path="users" element={<Users />} />
               <Route path="review" element={<Review />} />
             </Route>

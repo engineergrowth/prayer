@@ -269,3 +269,21 @@ model Podcast {
 
   @@index([isFeatured, featuredOrder])
 }
+
+model Person {
+  id            String   @id @default(uuid())
+  name          String
+  description   String   @db.Text
+  imageUrl      String
+  websiteUrl    String?
+  facebookUrl   String?
+  instagramUrl  String?
+  youtubeUrl    String?
+  twitterUrl    String?
+  isFeatured    Boolean  @default(false)
+  featuredOrder Int?     // Controls order of featured people (1, 2, 3, etc.)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([isFeatured, featuredOrder])
+}
