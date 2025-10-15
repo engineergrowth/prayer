@@ -22,7 +22,6 @@ import {
 } from '@/components/ui/dialog';
 import { Plus, Search, Edit, Trash2, BookOpen, Upload, X, Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { uploadBookImage } from '@/lib/r2';
 import axios from 'axios';
 import { useToast } from '@/hooks/use-toast';
 import { getAuthToken } from '@/lib/auth';
@@ -441,9 +440,6 @@ const Books = () => {
               </TableBody>
             </Table>
           )}
-          <p className="text-sm text-muted-foreground mt-4 text-center">
-            // TODO: Connect to backend API for CRUD operations
-          </p>
         </CardContent>
       </Card>
 
