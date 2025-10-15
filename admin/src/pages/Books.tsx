@@ -205,9 +205,33 @@ const Books = () => {
     
     setIsUploading(true);
     try {
-      const result = await uploadBookImage(file, file.name);
-      setFormData(prev => ({ ...prev, imageUrl: result.url }));
-      setImagePreview(result.url);
+      // Get presigned upload URL from backend
+      const token = await getAuthToken();
+      if (!token) {
+        throw new Error('Not authenticated');
+      }
+
+      const uploadResponse = await axios.get(`${API_URL}/books/upload-url`, {
+        params: {
+          fileName: file.name,
+          contentType: file.type,
+        },
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const { uploadUrl, key, publicUrl } = uploadResponse.data;
+
+      // Upload file directly to R2 using presigned URL
+      await axios.put(uploadUrl, file, {
+        headers: {
+          'Content-Type': file.type,
+        },
+      });
+
+      setFormData(prev => ({ ...prev, imageUrl: publicUrl }));
+      setImagePreview(publicUrl);
       setImageFile(file);
       toast({
         title: 'Success',
@@ -364,7 +388,13 @@ const Books = () => {
                             className="w-12 h-16 object-cover rounded"
                             onError={(e) => {
                               console.error('Image failed to load:', item.imageUrl);
-                              console.error('Error:', e);
+                              // Show placeholder for missing images
+                              const img = e.target as HTMLImageElement;
+                              img.style.display = 'none';
+                              const parent = img.parentElement;
+                              if (parent) {
+                                parent.innerHTML = '<div class="w-12 h-16 bg-gray-200 rounded flex items-center justify-center"><span class="text-xs text-gray-500">No Image</span></div>';
+                              }
                             }}
                             onLoad={() => console.log('Image loaded successfully:', item.imageUrl)}
                           />

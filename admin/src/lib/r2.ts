@@ -17,7 +17,7 @@ const r2Client = new S3Client({
   },
 });
 
-const BUCKET_NAME = import.meta.env.VITE_CLOUDFLARE_R2_BOOKS_BUCKET_NAME;
+const BUCKET_NAME = import.meta.env.VITE_CLOUDFLARE_R2_IMAGES_BUCKET_NAME;
 
 export interface UploadResult {
   key: string;
@@ -70,7 +70,7 @@ export async function uploadBookImage(
 
     const uploadResult = {
       key,
-      url: `${import.meta.env.VITE_CLOUDFLARE_R2_ENDPOINT}/${key}`,
+      url: `https://${import.meta.env.VITE_CLOUDFLARE_R2_IMAGES_BUCKET_NAME}.r2.dev/${key}`,
       size: file.size,
     };
     
@@ -107,7 +107,7 @@ export async function listBookImages(): Promise<BookImage[]> {
   
   return (response.Contents || []).map(obj => ({
     key: obj.Key!,
-    url: `${import.meta.env.VITE_CLOUDFLARE_R2_ENDPOINT}/${obj.Key}`,
+    url: `https://${import.meta.env.VITE_CLOUDFLARE_R2_IMAGES_BUCKET_NAME}.r2.dev/${obj.Key}`,
     size: obj.Size || 0,
     lastModified: obj.LastModified || new Date(),
   }));

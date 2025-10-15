@@ -4,7 +4,7 @@ import { authenticateToken } from '../middleware/auth';
 import { requireAdmin } from '../middleware/admin';
 import { ValidationError, NotFoundError } from '../middleware/errorHandler';
 import { getPrismaClient } from '../lib/database';
-import { uploadBookImage, deleteBookImage, listBookImages } from '../lib/r2';
+import { uploadBookImage, deleteBookImage, listBookImages, getPresignedUploadUrl, getPresignedDownloadUrl } from '../lib/r2';
 
 const router = Router();
 
@@ -325,6 +325,93 @@ router.delete('/images', authenticateToken, requireAdmin, async (req, res, next)
 
     await deleteBookImage(key);
     res.json({ message: 'Image deleted successfully' });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/books/upload-url:
+ *   get:
+ *     summary: Get presigned URL for image upload (admin only)
+ *     tags: [Books]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: fileName
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: File name for upload
+ *       - in: query
+ *         name: contentType
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: MIME type of the file
+ *     responses:
+ *       200:
+ *         description: Presigned URL generated successfully
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Admin access required
+ */
+router.get('/upload-url', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const { fileName, contentType } = req.query;
+    
+    if (!fileName || !contentType) {
+      res.status(400).json({ error: 'fileName and contentType are required' });
+      return;
+    }
+
+    const key = `books/${Date.now()}-${fileName}`;
+    const uploadUrl = await getPresignedUploadUrl(key, contentType as string);
+    
+    res.json({ 
+      uploadUrl, 
+      key,
+      publicUrl: `https://${process.env.CLOUDFLARE_R2_IMAGES_BUCKET_NAME}.r2.dev/${key}`
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/books/download-url:
+ *   get:
+ *     summary: Get presigned URL for image download
+ *     tags: [Books]
+ *     parameters:
+ *       - in: query
+ *         name: key
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Image key/path
+ *     responses:
+ *       200:
+ *         description: Presigned URL generated successfully
+ *       400:
+ *         description: Key is required
+ */
+router.get('/download-url', async (req, res, next) => {
+  try {
+    const { key } = req.query;
+    
+    if (!key) {
+      res.status(400).json({ error: 'key is required' });
+      return;
+    }
+
+    const downloadUrl = await getPresignedDownloadUrl(key as string);
+    
+    res.json({ downloadUrl });
   } catch (error) {
     next(error);
   }

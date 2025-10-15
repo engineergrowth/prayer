@@ -11,7 +11,7 @@ const r2Client = new S3Client({
   },
 });
 
-const BUCKET_NAME = process.env.CLOUDFLARE_R2_BOOKS_BUCKET_NAME!;
+const BUCKET_NAME = process.env.CLOUDFLARE_R2_IMAGES_BUCKET_NAME!;
 
 export interface UploadResult {
   key: string;
@@ -101,4 +101,29 @@ export async function listBookImages(): Promise<BookImage[]> {
  */
 export function getPublicImageUrl(key: string): string {
   return `${process.env.CLOUDFLARE_R2_ENDPOINT}/${BUCKET_NAME}/${key}`;
+}
+
+/**
+ * Generate presigned URL for uploading an image
+ */
+export async function getPresignedUploadUrl(key: string, contentType: string): Promise<string> {
+  const command = new PutObjectCommand({
+    Bucket: BUCKET_NAME,
+    Key: key,
+    ContentType: contentType,
+  });
+
+  return await getSignedUrl(r2Client, command, { expiresIn: 300 }); // 5 minutes
+}
+
+/**
+ * Generate presigned URL for downloading an image
+ */
+export async function getPresignedDownloadUrl(key: string): Promise<string> {
+  const command = new GetObjectCommand({
+    Bucket: BUCKET_NAME,
+    Key: key,
+  });
+
+  return await getSignedUrl(r2Client, command, { expiresIn: 3600 }); // 1 hour
 }
