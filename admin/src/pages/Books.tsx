@@ -201,40 +201,24 @@ const Books = () => {
 
   const handleImageUpload = async (file: File) => {
     if (!file) return;
-    
+
     setIsUploading(true);
     try {
-      // Get presigned upload URL from backend
       const token = await getAuthToken();
       if (!token) {
         throw new Error('Not authenticated');
       }
 
-      const uploadResponse = await axios.get(`${API_URL}/books/upload-url`, {
-        params: {
-          fileName: file.name,
-          contentType: file.type,
-        },
+      // Upload file to backend API (which then uploads to R2)
+      const uploadResponse = await axios.post(`${API_URL}/books/upload`, file, {
         headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      const { uploadUrl, key, publicUrl } = uploadResponse.data;
-
-      // Upload file directly to R2 using presigned URL
-      // Use fetch instead of axios to avoid CORS issues with R2
-      const uploadResult = await fetch(uploadUrl, {
-        method: 'PUT',
-        body: file,
-        headers: {
+          'Authorization': `Bearer ${token}`,
           'Content-Type': file.type,
+          'X-File-Name': file.name,
         },
       });
 
-      if (!uploadResult.ok) {
-        throw new Error(`Upload failed: ${uploadResult.statusText}`);
-      }
+      const { publicUrl } = uploadResponse.data;
 
       setFormData(prev => ({ ...prev, imageUrl: publicUrl }));
       setImagePreview(publicUrl);

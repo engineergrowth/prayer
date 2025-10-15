@@ -60,49 +60,55 @@ router.get('/', async (req, res, next) => {
 
 /**
  * @swagger
- * /api/books/upload-url:
- *   get:
- *     summary: Get presigned URL for image upload (admin only)
+ * /api/books/upload:
+ *   post:
+ *     summary: Upload book image (admin only)
  *     tags: [Books]
  *     security:
  *       - bearerAuth: []
- *     parameters:
- *       - in: query
- *         name: fileName
- *         schema:
- *           type: string
- *         required: true
- *         description: File name for upload
- *       - in: query
- *         name: contentType
- *         schema:
- *           type: string
- *         required: true
- *         description: MIME type of the file
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               image:
+ *                 type: string
+ *                 format: binary
  *     responses:
  *       200:
- *         description: Presigned URL generated successfully
+ *         description: Image uploaded successfully
  *       401:
  *         description: Unauthorized
  *       403:
  *         description: Admin access required
  */
-router.get('/upload-url', authenticateToken, requireAdmin, async (req, res, next) => {
+router.post('/upload', authenticateToken, requireAdmin, async (req, res, next) => {
   try {
-    const { fileName, contentType } = req.query;
+    // Using multer or similar would be better, but for now use raw body
+    const contentType = req.headers['content-type'] || 'image/jpeg';
+    const fileName = req.headers['x-file-name'] as string || `image-${Date.now()}.jpg`;
 
-    if (!fileName || !contentType) {
-      res.status(400).json({ error: 'fileName and contentType are required' });
-      return;
-    }
+    // Get the raw buffer from request
+    const chunks: Buffer[] = [];
+    req.on('data', (chunk) => chunks.push(chunk));
+    req.on('end', async () => {
+      try {
+        const buffer = Buffer.concat(chunks);
+        const key = `books/${Date.now()}-${fileName}`;
 
-    const key = `books/${Date.now()}-${fileName}`;
-    const uploadUrl = await getPresignedUploadUrl(key, contentType as string);
+        // Upload directly to R2 from backend
+        const result = await uploadBookImage(buffer, fileName, contentType);
 
-    res.json({
-      uploadUrl,
-      key,
-      publicUrl: `https://images.christgrowth.com/${key}`
+        res.json({
+          success: true,
+          key,
+          publicUrl: `https://images.christgrowth.com/${key}`
+        });
+      } catch (uploadError) {
+        next(uploadError);
+      }
     });
   } catch (error) {
     next(error);

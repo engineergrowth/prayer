@@ -48,7 +48,7 @@ export async function uploadBookImage(
 
   return {
     key,
-    url: `${process.env.CLOUDFLARE_R2_ENDPOINT}/${BUCKET_NAME}/${key}`,
+    url: `https://images.christgrowth.com/${key}`,
     size: file.length,
   };
 }
