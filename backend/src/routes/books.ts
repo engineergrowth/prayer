@@ -69,13 +69,10 @@ router.get('/', async (req, res, next) => {
  *     requestBody:
  *       required: true
  *       content:
- *         multipart/form-data:
+ *         application/octet-stream:
  *           schema:
- *             type: object
- *             properties:
- *               image:
- *                 type: string
- *                 format: binary
+ *             type: string
+ *             format: binary
  *     responses:
  *       200:
  *         description: Image uploaded successfully
@@ -86,29 +83,27 @@ router.get('/', async (req, res, next) => {
  */
 router.post('/upload', authenticateToken, requireAdmin, async (req, res, next) => {
   try {
-    // Using multer or similar would be better, but for now use raw body
     const contentType = req.headers['content-type'] || 'image/jpeg';
-    const fileName = req.headers['x-file-name'] as string || `image-${Date.now()}.jpg`;
+    const fileName = (req.headers['x-file-name'] as string) || `image-${Date.now()}.jpg`;
 
-    // Get the raw buffer from request
-    const chunks: Buffer[] = [];
-    req.on('data', (chunk) => chunks.push(chunk));
-    req.on('end', async () => {
-      try {
-        const buffer = Buffer.concat(chunks);
-        const key = `books/${Date.now()}-${fileName}`;
+    // req.body should be a Buffer thanks to express.json() and express.raw()
+    // But we need to handle it as raw data
+    const buffer = req.body as Buffer;
 
-        // Upload directly to R2 from backend
-        const result = await uploadBookImage(buffer, fileName, contentType);
+    if (!buffer || buffer.length === 0) {
+      res.status(400).json({ error: 'No file data received' });
+      return;
+    }
 
-        res.json({
-          success: true,
-          key,
-          publicUrl: `https://images.christgrowth.com/${key}`
-        });
-      } catch (uploadError) {
-        next(uploadError);
-      }
+    const key = `books/${Date.now()}-${fileName}`;
+
+    // Upload directly to R2 from backend
+    const result = await uploadBookImage(buffer, fileName, contentType);
+
+    res.json({
+      success: true,
+      key,
+      publicUrl: `https://images.christgrowth.com/${key}`
     });
   } catch (error) {
     next(error);
