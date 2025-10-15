@@ -126,3 +126,60 @@ export async function getPresignedDownloadUrl(key: string): Promise<string> {
 
   return await getSignedUrl(r2Client, command, { expiresIn: 3600 }); // 1 hour
 }
+
+/**
+ * Upload a podcast image to R2
+ */
+export async function uploadPodcastImage(
+  file: Buffer,
+  fileName: string,
+  contentType: string
+): Promise<UploadResult> {
+  const key = `podcasts/${Date.now()}-${fileName}`;
+
+  const command = new PutObjectCommand({
+    Bucket: BUCKET_NAME,
+    Key: key,
+    Body: file,
+    ContentType: contentType,
+  });
+
+  await r2Client.send(command);
+
+  return {
+    key,
+    url: `https://images.christgrowth.com/${key}`,
+    size: file.length,
+  };
+}
+
+/**
+ * Delete a podcast image from R2
+ */
+export async function deletePodcastImage(key: string): Promise<void> {
+  const command = new DeleteObjectCommand({
+    Bucket: BUCKET_NAME,
+    Key: key,
+  });
+
+  await r2Client.send(command);
+}
+
+/**
+ * List all podcast images
+ */
+export async function listPodcastImages(): Promise<BookImage[]> {
+  const command = new ListObjectsV2Command({
+    Bucket: BUCKET_NAME,
+    Prefix: 'podcasts/',
+  });
+
+  const response = await r2Client.send(command);
+
+  return (response.Contents || []).map(obj => ({
+    key: obj.Key!,
+    url: `https://images.christgrowth.com/${obj.Key}`,
+    size: obj.Size || 0,
+    lastModified: obj.LastModified || new Date(),
+  }));
+}
