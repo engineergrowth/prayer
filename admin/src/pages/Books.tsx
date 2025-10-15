@@ -55,7 +55,6 @@ const Books = () => {
     imageUrl: '',
     amazonLink: '',
     isFeatured: false,
-    featuredOrder: null as number | null,
   });
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -175,7 +174,6 @@ const Books = () => {
       imageUrl: book.imageUrl,
       amazonLink: book.amazonLink,
       isFeatured: book.isFeatured,
-      featuredOrder: book.featuredOrder,
     });
     setImagePreview(book.imageUrl);
     setImageFile(null);
@@ -191,7 +189,6 @@ const Books = () => {
       imageUrl: '',
       amazonLink: '',
       isFeatured: false,
-      featuredOrder: null,
     });
     setImagePreview(null);
     setImageFile(null);
@@ -267,14 +264,11 @@ const Books = () => {
 
     setSaving(true);
     try {
-      console.log('Form data before sending:', JSON.stringify(formData, null, 2));
-      
       const bookData = {
         ...formData,
-        featuredOrder: formData.isFeatured ? formData.featuredOrder : null,
+        // featuredOrder will be managed in the Featured Books section
+        featuredOrder: null,
       };
-      
-      console.log('Book data being sent:', JSON.stringify(bookData, null, 2));
 
       if (selectedItem) {
         // Update existing book
@@ -546,22 +540,10 @@ const Books = () => {
                 />
                 <Label htmlFor="isFeatured">Featured Book</Label>
               </div>
+              <p className="text-xs text-muted-foreground">
+                Mark this book as featured. Order can be managed in the Featured Books section.
+              </p>
             </div>
-            {formData.isFeatured && (
-              <div className="space-y-2">
-                <Label htmlFor="featuredOrder">Featured Order</Label>
-                <Input
-                  id="featuredOrder"
-                  type="number"
-                  value={formData.featuredOrder || ''}
-                  onChange={(e) => setFormData({ 
-                    ...formData, 
-                    featuredOrder: e.target.value ? parseInt(e.target.value) : null 
-                  })}
-                  placeholder="1, 2, 3, etc."
-                />
-              </div>
-            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditDialogOpen(false)}>
