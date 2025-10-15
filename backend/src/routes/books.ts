@@ -60,6 +60,159 @@ router.get('/', async (req, res, next) => {
 
 /**
  * @swagger
+ * /api/books/upload-url:
+ *   get:
+ *     summary: Get presigned URL for image upload (admin only)
+ *     tags: [Books]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: fileName
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: File name for upload
+ *       - in: query
+ *         name: contentType
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: MIME type of the file
+ *     responses:
+ *       200:
+ *         description: Presigned URL generated successfully
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Admin access required
+ */
+router.get('/upload-url', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const { fileName, contentType } = req.query;
+
+    if (!fileName || !contentType) {
+      res.status(400).json({ error: 'fileName and contentType are required' });
+      return;
+    }
+
+    const key = `books/${Date.now()}-${fileName}`;
+    const uploadUrl = await getPresignedUploadUrl(key, contentType as string);
+
+    res.json({
+      uploadUrl,
+      key,
+      publicUrl: `https://${process.env.CLOUDFLARE_R2_IMAGES_BUCKET_NAME}.r2.dev/${key}`
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/books/download-url:
+ *   get:
+ *     summary: Get presigned URL for image download
+ *     tags: [Books]
+ *     parameters:
+ *       - in: query
+ *         name: key
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Image key/path
+ *     responses:
+ *       200:
+ *         description: Presigned URL generated successfully
+ *       400:
+ *         description: Key is required
+ */
+router.get('/download-url', async (req, res, next) => {
+  try {
+    const { key } = req.query;
+
+    if (!key) {
+      res.status(400).json({ error: 'key is required' });
+      return;
+    }
+
+    const downloadUrl = await getPresignedDownloadUrl(key as string);
+
+    res.json({ downloadUrl });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/books/images:
+ *   get:
+ *     summary: List all book images (admin only)
+ *     tags: [Books]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Images retrieved successfully
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Admin access required
+ */
+router.get('/images', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const images = await listBookImages();
+    res.json({ images });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/books/images:
+ *   delete:
+ *     summary: Delete a book image (admin only)
+ *     tags: [Books]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               key:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Image deleted successfully
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Admin access required
+ */
+router.delete('/images', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const { key } = req.body;
+
+    if (!key) {
+      res.status(400).json({ error: 'Image key is required' });
+      return;
+    }
+
+    await deleteBookImage(key);
+    res.json({ message: 'Image deleted successfully' });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @swagger
  * /api/books:
  *   post:
  *     summary: Create a new book (admin only)
@@ -102,7 +255,7 @@ router.post('/', authenticateToken, requireAdmin, async (req, res, next) => {
     console.log('Received book data:', req.body);
     const validatedData = createBookSchema.parse(req.body);
     console.log('Validated book data:', validatedData);
-    
+
     const prisma = getPrismaClient();
 
     const book = await prisma.book.create({
@@ -259,159 +412,6 @@ router.delete('/:id', authenticateToken, requireAdmin, async (req, res, next) =>
     });
 
     res.json({ message: 'Book deleted successfully' });
-  } catch (error) {
-    next(error);
-  }
-});
-
-/**
- * @swagger
- * /api/books/images:
- *   get:
- *     summary: List all book images (admin only)
- *     tags: [Books]
- *     security:
- *       - bearerAuth: []
- *     responses:
- *       200:
- *         description: Images retrieved successfully
- *       401:
- *         description: Unauthorized
- *       403:
- *         description: Admin access required
- */
-router.get('/images', authenticateToken, requireAdmin, async (req, res, next) => {
-  try {
-    const images = await listBookImages();
-    res.json({ images });
-  } catch (error) {
-    next(error);
-  }
-});
-
-/**
- * @swagger
- * /api/books/images:
- *   delete:
- *     summary: Delete a book image (admin only)
- *     tags: [Books]
- *     security:
- *       - bearerAuth: []
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             properties:
- *               key:
- *                 type: string
- *     responses:
- *       200:
- *         description: Image deleted successfully
- *       401:
- *         description: Unauthorized
- *       403:
- *         description: Admin access required
- */
-router.delete('/images', authenticateToken, requireAdmin, async (req, res, next) => {
-  try {
-    const { key } = req.body;
-    
-    if (!key) {
-      res.status(400).json({ error: 'Image key is required' });
-      return;
-    }
-
-    await deleteBookImage(key);
-    res.json({ message: 'Image deleted successfully' });
-  } catch (error) {
-    next(error);
-  }
-});
-
-/**
- * @swagger
- * /api/books/upload-url:
- *   get:
- *     summary: Get presigned URL for image upload (admin only)
- *     tags: [Books]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: query
- *         name: fileName
- *         schema:
- *           type: string
- *         required: true
- *         description: File name for upload
- *       - in: query
- *         name: contentType
- *         schema:
- *           type: string
- *         required: true
- *         description: MIME type of the file
- *     responses:
- *       200:
- *         description: Presigned URL generated successfully
- *       401:
- *         description: Unauthorized
- *       403:
- *         description: Admin access required
- */
-router.get('/upload-url', authenticateToken, requireAdmin, async (req, res, next) => {
-  try {
-    const { fileName, contentType } = req.query;
-    
-    if (!fileName || !contentType) {
-      res.status(400).json({ error: 'fileName and contentType are required' });
-      return;
-    }
-
-    const key = `books/${Date.now()}-${fileName}`;
-    const uploadUrl = await getPresignedUploadUrl(key, contentType as string);
-    
-    res.json({ 
-      uploadUrl, 
-      key,
-      publicUrl: `https://${process.env.CLOUDFLARE_R2_IMAGES_BUCKET_NAME}.r2.dev/${key}`
-    });
-  } catch (error) {
-    next(error);
-  }
-});
-
-/**
- * @swagger
- * /api/books/download-url:
- *   get:
- *     summary: Get presigned URL for image download
- *     tags: [Books]
- *     parameters:
- *       - in: query
- *         name: key
- *         schema:
- *           type: string
- *         required: true
- *         description: Image key/path
- *     responses:
- *       200:
- *         description: Presigned URL generated successfully
- *       400:
- *         description: Key is required
- */
-router.get('/download-url', async (req, res, next) => {
-  try {
-    const { key } = req.query;
-    
-    if (!key) {
-      res.status(400).json({ error: 'key is required' });
-      return;
-    }
-
-    const downloadUrl = await getPresignedDownloadUrl(key as string);
-    
-    res.json({ downloadUrl });
   } catch (error) {
     next(error);
   }
