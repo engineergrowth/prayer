@@ -41,7 +41,6 @@ export async function uploadBookImage(
     Key: key,
     Body: file,
     ContentType: contentType,
-    ACL: 'public-read',
   });
 
   await r2Client.send(command);
