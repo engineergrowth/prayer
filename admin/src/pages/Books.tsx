@@ -223,11 +223,18 @@ const Books = () => {
       const { uploadUrl, key, publicUrl } = uploadResponse.data;
 
       // Upload file directly to R2 using presigned URL
-      await axios.put(uploadUrl, file, {
+      // Use fetch instead of axios to avoid CORS issues with R2
+      const uploadResult = await fetch(uploadUrl, {
+        method: 'PUT',
+        body: file,
         headers: {
           'Content-Type': file.type,
         },
       });
+
+      if (!uploadResult.ok) {
+        throw new Error(`Upload failed: ${uploadResult.statusText}`);
+      }
 
       setFormData(prev => ({ ...prev, imageUrl: publicUrl }));
       setImagePreview(publicUrl);

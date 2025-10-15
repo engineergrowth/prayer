@@ -1,0 +1,28 @@
+[
+  {
+    "AllowedOrigins": [
+      "https://cgdash.netlify.app",
+      "https://christgrowth.com",
+      "https://www.christgrowth.com",
+      "http://localhost:3000",
+      "http://localhost:3001",
+      "http://localhost:3002"
+    ],
+    "AllowedMethods": [
+      "GET",
+      "PUT",
+      "POST",
+      "DELETE",
+      "HEAD"
+    ],
+    "AllowedHeaders": [
+      "*"
+    ],
+    "ExposeHeaders": [
+      "ETag",
+      "Content-Type",
+      "Content-Length"
+    ],
+    "MaxAgeSeconds": 3600
+  }
+]

@@ -102,7 +102,7 @@ router.get('/upload-url', authenticateToken, requireAdmin, async (req, res, next
     res.json({
       uploadUrl,
       key,
-      publicUrl: `https://${process.env.CLOUDFLARE_R2_IMAGES_BUCKET_NAME}.r2.dev/${key}`
+      publicUrl: `https://images.christgrowth.com/${key}`
     });
   } catch (error) {
     next(error);
