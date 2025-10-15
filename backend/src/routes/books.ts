@@ -95,15 +95,13 @@ router.post('/upload', authenticateToken, requireAdmin, async (req, res, next) =
       return;
     }
 
-    const key = `books/${Date.now()}-${fileName}`;
-
-    // Upload directly to R2 from backend
+    // Upload directly to R2 from backend (this generates the key internally)
     const result = await uploadBookImage(buffer, fileName, contentType);
 
     res.json({
       success: true,
-      key,
-      publicUrl: `https://images.christgrowth.com/${key}`
+      key: result.key,
+      publicUrl: result.url
     });
   } catch (error) {
     next(error);
