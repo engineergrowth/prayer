@@ -16,7 +16,7 @@ const createBookSchema = z.object({
   imageUrl: z.string().url(),
   amazonLink: z.string().url(),
   isFeatured: z.boolean().optional().default(false),
-  featuredOrder: z.number().int().positive().optional(),
+  featuredOrder: z.number().int().positive().nullable().optional(),
 });
 
 const updateBookSchema = createBookSchema.partial();
