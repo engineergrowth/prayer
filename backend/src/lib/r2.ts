@@ -240,3 +240,60 @@ export async function listPersonImages(): Promise<BookImage[]> {
     lastModified: obj.LastModified || new Date(),
   }));
 }
+
+/**
+ * Upload a concert image to R2
+ */
+export async function uploadConcertImage(
+  file: Buffer,
+  fileName: string,
+  contentType: string
+): Promise<UploadResult> {
+  const key = `concerts/${Date.now()}-${fileName}`;
+
+  const command = new PutObjectCommand({
+    Bucket: BUCKET_NAME,
+    Key: key,
+    Body: file,
+    ContentType: contentType,
+  });
+
+  await r2Client.send(command);
+
+  return {
+    key,
+    url: `https://images.christgrowth.com/${key}`,
+    size: file.length,
+  };
+}
+
+/**
+ * Delete a concert image from R2
+ */
+export async function deleteConcertImage(key: string): Promise<void> {
+  const command = new DeleteObjectCommand({
+    Bucket: BUCKET_NAME,
+    Key: key,
+  });
+
+  await r2Client.send(command);
+}
+
+/**
+ * List all concert images
+ */
+export async function listConcertImages(): Promise<BookImage[]> {
+  const command = new ListObjectsV2Command({
+    Bucket: BUCKET_NAME,
+    Prefix: 'concerts/',
+  });
+
+  const response = await r2Client.send(command);
+
+  return (response.Contents || []).map(obj => ({
+    key: obj.Key!,
+    url: `https://images.christgrowth.com/${obj.Key}`,
+    size: obj.Size || 0,
+    lastModified: obj.LastModified || new Date(),
+  }));
+}

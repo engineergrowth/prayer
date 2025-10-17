@@ -4,6 +4,7 @@ import { authenticateToken } from '../middleware/auth';
 import { requireAdmin } from '../middleware/admin';
 import { ValidationError, NotFoundError } from '../middleware/errorHandler';
 import { getPrismaClient } from '../lib/database';
+import { uploadConcertImage, deleteConcertImage, listConcertImages, getPresignedUploadUrl, getPresignedDownloadUrl } from '../lib/r2';
 
 const router = Router();
 
@@ -15,6 +16,7 @@ const createConcertSchema = z.object({
   state: z.string().min(1, 'State is required'),
   country: z.string().min(1, 'Country is required'),
   ticketUrl: z.string().url('Valid ticket URL is required'),
+  imageUrl: z.string().url('Valid image URL is required'),
   date: z.string().datetime('Valid date is required'),
   isFeatured: z.boolean().optional().default(false),
   featuredOrder: z.number().int().positive().nullable().optional(),
@@ -55,6 +57,106 @@ router.get('/', async (req, res, next) => {
     });
 
     res.json({ concerts });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/concerts/upload:
+ *   post:
+ *     summary: Upload concert image (admin only)
+ *     tags: [Concerts]
+ *     security:
+ *       - bearerAuth: []
+ */
+router.post('/upload', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const contentType = req.headers['content-type'] || 'image/jpeg';
+    const fileName = (req.headers['x-file-name'] as string) || `image-${Date.now()}.jpg`;
+
+    const buffer = req.body as Buffer;
+
+    if (!buffer || buffer.length === 0) {
+      res.status(400).json({ error: 'No file data received' });
+      return;
+    }
+
+    const result = await uploadConcertImage(buffer, fileName, contentType);
+
+    res.json({
+      success: true,
+      key: result.key,
+      publicUrl: result.url
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/concerts/download-url:
+ *   get:
+ *     summary: Get presigned URL for image download
+ *     tags: [Concerts]
+ */
+router.get('/download-url', async (req, res, next) => {
+  try {
+    const { key } = req.query;
+
+    if (!key) {
+      res.status(400).json({ error: 'key is required' });
+      return;
+    }
+
+    const downloadUrl = await getPresignedDownloadUrl(key as string);
+
+    res.json({ downloadUrl });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/concerts/images:
+ *   get:
+ *     summary: List all concert images (admin only)
+ *     tags: [Concerts]
+ *     security:
+ *       - bearerAuth: []
+ */
+router.get('/images', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const images = await listConcertImages();
+    res.json({ images });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/concerts/images:
+ *   delete:
+ *     summary: Delete a concert image (admin only)
+ *     tags: [Concerts]
+ *     security:
+ *       - bearerAuth: []
+ */
+router.delete('/images', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const { key } = req.body;
+
+    if (!key) {
+      res.status(400).json({ error: 'Image key is required' });
+      return;
+    }
+
+    await deleteConcertImage(key);
+    res.json({ message: 'Image deleted successfully' });
   } catch (error) {
     next(error);
   }

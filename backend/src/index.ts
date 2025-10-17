@@ -51,6 +51,7 @@ app.use(pinoHttp({ logger }));
 // Body parsing
 // Raw body for file uploads
 app.use('/api/books/upload', express.raw({ type: '*/*', limit: '10mb' }));
+app.use('/api/concerts/upload', express.raw({ type: '*/*', limit: '10mb' }));
 // JSON for everything else
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));

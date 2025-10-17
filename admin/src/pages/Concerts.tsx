@@ -19,7 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Plus, Search, Edit, Trash2, Calendar, Loader2 } from 'lucide-react';
+import { Plus, Search, Edit, Trash2, Calendar, Loader2, Upload, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import axios from 'axios';
 import { useToast } from '@/hooks/use-toast';
@@ -33,6 +33,7 @@ interface Concert {
   state: string;
   country: string;
   ticketUrl: string;
+  imageUrl: string;
   date: string;
   isFeatured: boolean;
   featuredOrder: number | null;
@@ -56,10 +57,15 @@ const Concerts = () => {
     state: '',
     country: '',
     ticketUrl: '',
+    imageUrl: '',
     date: '',
     isFeatured: false,
   });
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
   const { toast } = useToast();
 
   // API Functions
@@ -173,9 +179,12 @@ const Concerts = () => {
       state: concert.state,
       country: concert.country,
       ticketUrl: concert.ticketUrl,
+      imageUrl: concert.imageUrl,
       date: new Date(concert.date).toISOString().slice(0, 10),
       isFeatured: concert.isFeatured,
     });
+    setImagePreview(concert.imageUrl);
+    setImageFile(null);
     setSelectedItem(concert.id);
     setEditDialogOpen(true);
   };
@@ -188,18 +197,76 @@ const Concerts = () => {
       state: '',
       country: '',
       ticketUrl: '',
+      imageUrl: '',
       date: '',
       isFeatured: false,
     });
+    setImagePreview(null);
+    setImageFile(null);
     setSelectedItem(null);
     setEditDialogOpen(true);
   };
 
+  const handleImageUpload = async (file: File) => {
+    if (!file) return;
+
+    setIsUploading(true);
+    try {
+      const token = await getAuthToken();
+      if (!token) {
+        throw new Error('Not authenticated');
+      }
+
+      const uploadResponse = await axios.post(`${API_URL}/concerts/upload`, file, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': file.type,
+          'X-File-Name': file.name,
+        },
+      });
+
+      const { publicUrl } = uploadResponse.data;
+
+      setFormData(prev => ({ ...prev, imageUrl: publicUrl }));
+      setImagePreview(publicUrl);
+      setImageFile(file);
+      toast({
+        title: 'Success',
+        description: 'Image uploaded successfully',
+      });
+    } catch (error: any) {
+      console.error('Image upload failed:', error);
+      toast({
+        title: 'Upload Failed',
+        description: error.message || 'Failed to upload image',
+        variant: 'destructive',
+      });
+      setSelectedFileName(null);
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setSelectedFileName(file.name);
+      handleImageUpload(file);
+    }
+  };
+
+  const removeImage = () => {
+    setFormData(prev => ({ ...prev, imageUrl: '' }));
+    setImagePreview(null);
+    setImageFile(null);
+    setSelectedFileName(null);
+  };
+
   const handleSave = async () => {
-    if (!formData.artist || !formData.city || !formData.state || !formData.country || !formData.ticketUrl || !formData.date) {
+    if (!formData.artist || !formData.city || !formData.state || !formData.country || !formData.ticketUrl || !formData.imageUrl || !formData.date) {
       toast({
         title: 'Error',
-        description: 'Please fill in all required fields',
+        description: 'Please fill in all required fields including concert poster image',
         variant: 'destructive',
       });
       return;
@@ -214,6 +281,7 @@ const Concerts = () => {
         state: formData.state,
         country: formData.country,
         ticketUrl: formData.ticketUrl,
+        imageUrl: formData.imageUrl,
         date: new Date(formData.date).toISOString(),
         isFeatured: formData.isFeatured,
         featuredOrder: null,
@@ -417,6 +485,60 @@ const Concerts = () => {
                 onChange={(e) => setFormData({ ...formData, country: e.target.value })}
                 placeholder="Country"
               />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="image">Concert Poster Image *</Label>
+              <div className="space-y-2">
+                {imagePreview ? (
+                  <div className="relative">
+                    <img
+                      src={imagePreview}
+                      alt="Concert poster preview"
+                      className="w-48 h-64 object-cover rounded-lg border"
+                    />
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="sm"
+                      className="absolute -top-2 -right-2"
+                      onClick={removeImage}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+                    <Upload className="mx-auto h-12 w-12 text-gray-400" />
+                    <p className="mt-2 text-sm text-gray-600">Upload concert poster/promotional image</p>
+                    {selectedFileName && (
+                      <p className="mt-1 text-xs text-gray-500">Selected: {selectedFileName}</p>
+                    )}
+                    <input
+                      type="file"
+                      id="image"
+                      accept="image/*"
+                      onChange={handleImageChange}
+                      className="hidden"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="mt-2"
+                      onClick={() => document.getElementById('image')?.click()}
+                      disabled={isUploading}
+                    >
+                      {isUploading ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Uploading...
+                        </>
+                      ) : (
+                        'Choose Image'
+                      )}
+                    </Button>
+                  </div>
+                )}
+              </div>
             </div>
             <div className="space-y-2">
               <Label htmlFor="date">Date *</Label>
