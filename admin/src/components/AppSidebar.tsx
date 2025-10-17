@@ -58,21 +58,22 @@ const navigationItems = [
       { title: 'Featured Books', url: '/dashboard/books/featured', icon: Star },
     ],
   },
-  {
-    title: 'Podcasts',
-    icon: Mic,
-    items: [
-      { title: 'Add/Edit Podcasts', url: '/dashboard/podcasts', icon: Edit },
-      { title: 'Featured Podcasts', url: '/dashboard/podcasts/featured', icon: Star },
-    ],
-  },
-  {
-    title: 'People',
-    icon: User,
-    items: [
-      { title: 'Add/Edit People', url: '/dashboard/people', icon: Edit },
-    ],
-  },
+  // COMMENTED OUT FOR MVP - Will be added post-launch
+  // {
+  //   title: 'Podcasts',
+  //   icon: Mic,
+  //   items: [
+  //     { title: 'Add/Edit Podcasts', url: '/dashboard/podcasts', icon: Edit },
+  //     { title: 'Featured Podcasts', url: '/dashboard/podcasts/featured', icon: Star },
+  //   ],
+  // },
+  // {
+  //   title: 'People',
+  //   icon: User,
+  //   items: [
+  //     { title: 'Add/Edit People', url: '/dashboard/people', icon: Edit },
+  //   ],
+  // },
   {
     title: 'Users',
     icon: UsersIcon,
