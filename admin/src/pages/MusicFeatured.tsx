@@ -1,48 +1,92 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, Star, StarOff, Music as MusicIcon } from 'lucide-react';
+import { Search, Star, StarOff, Music as MusicIcon, Loader2 } from 'lucide-react';
+import axios from 'axios';
+import { useToast } from '@/hooks/use-toast';
+import { getAuthToken } from '@/lib/auth';
 
-// TODO: Replace with actual data from backend
-const mockMusic = [
-  {
-    id: 1,
-    song: 'Amazing Grace',
-    artist: 'Worship Team',
-    youtubeUrl: 'https://youtube.com/watch?v=example1',
-    featured: true,
-  },
-  {
-    id: 2,
-    song: 'How Great Thou Art',
-    artist: 'Choir',
-    youtubeUrl: 'https://youtube.com/watch?v=example2',
-    featured: false,
-  },
-  {
-    id: 3,
-    song: 'Blessed Assurance',
-    artist: 'Worship Team',
-    youtubeUrl: 'https://youtube.com/watch?v=example3',
-    featured: true,
-  },
-];
+interface Music {
+  id: string;
+  song: string;
+  artist: string;
+  youtubeUrl: string;
+  isFeatured: boolean;
+  featuredOrder: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+const API_URL = import.meta.env.VITE_API_URL;
 
 const MusicFeatured = () => {
+  const [music, setMusic] = useState<Music[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const { toast } = useToast();
 
-  const toggleFeatured = (id: number) => {
-    // TODO: Call backend API to toggle featured status
-    console.log('Toggling featured status for music:', id);
+  const fetchMusic = async () => {
+    try {
+      setLoading(true);
+      const response = await axios.get(`${API_URL}/music`);
+      setMusic(response.data.music);
+    } catch (error) {
+      console.error('Failed to fetch music:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to load music',
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const filteredMusic = mockMusic.filter((item) =>
+  useEffect(() => {
+    fetchMusic();
+  }, []);
+
+  const toggleFeatured = async (id: string, currentStatus: boolean) => {
+    try {
+      const token = await getAuthToken();
+      if (!token) {
+        throw new Error('Not authenticated');
+      }
+
+      await axios.put(`${API_URL}/music/${id}`, {
+        isFeatured: !currentStatus,
+        featuredOrder: null,
+      }, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      // Update local state
+      setMusic(music.map(item =>
+        item.id === id ? { ...item, isFeatured: !currentStatus } : item
+      ));
+
+      toast({
+        title: 'Success',
+        description: `Music ${!currentStatus ? 'marked as featured' : 'removed from featured'}`,
+      });
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to update featured status',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const filteredMusic = music.filter((item) =>
     item.song.toLowerCase().includes(searchQuery.toLowerCase()) ||
     item.artist.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const featuredMusic = filteredMusic.filter((m) => m.featured);
+  const featuredMusic = filteredMusic.filter((m) => m.isFeatured);
   const allMusic = filteredMusic;
 
   return (
@@ -67,80 +111,86 @@ const MusicFeatured = () => {
           </div>
         </CardHeader>
         <CardContent className="space-y-6">
-          <div>
-            <h3 className="text-lg font-semibold mb-4">Currently Featured ({featuredMusic.length})</h3>
-            <div className="space-y-3">
-              {featuredMusic.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  No featured music yet
-                </div>
-              ) : (
-                featuredMusic.map((item) => (
-                  <Card key={item.id}>
-                    <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
-                      <div className="flex-1">
-                        <CardTitle className="text-base">{item.song}</CardTitle>
-                        <CardDescription>{item.artist}</CardDescription>
-                      </div>
-                      <Button
-                        variant="default"
-                        size="sm"
-                        onClick={() => toggleFeatured(item.id)}
-                        className="gap-2 ml-4"
-                      >
-                        <Star className="h-4 w-4 fill-current" />
-                        Featured
-                      </Button>
-                    </CardHeader>
-                  </Card>
-                ))
-              )}
+          {loading ? (
+            <div className="text-center py-12">
+              <Loader2 className="h-12 w-12 text-muted-foreground mx-auto mb-4 animate-spin" />
+              <h3 className="text-lg font-semibold mb-2">Loading music...</h3>
             </div>
-          </div>
-
-          <div>
-            <h3 className="text-lg font-semibold mb-4">All Music</h3>
-            <div className="space-y-3">
-              {allMusic.length === 0 ? (
-                <div className="text-center py-8">
-                  <MusicIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <p className="text-muted-foreground">No music found</p>
-                </div>
-              ) : (
-                allMusic.map((item) => (
-                  <Card key={item.id}>
-                    <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
-                      <div className="flex-1">
-                        <CardTitle className="text-base">{item.song}</CardTitle>
-                        <CardDescription>{item.artist}</CardDescription>
-                      </div>
-                      <Button
-                        variant={item.featured ? 'default' : 'outline'}
-                        size="sm"
-                        onClick={() => toggleFeatured(item.id)}
-                        className="gap-2 ml-4"
-                      >
-                        {item.featured ? (
-                          <>
+          ) : (
+            <>
+              <div>
+                <h3 className="text-lg font-semibold mb-4">Currently Featured ({featuredMusic.length})</h3>
+                <div className="space-y-3">
+                  {featuredMusic.length === 0 ? (
+                    <div className="text-center py-8 text-muted-foreground">
+                      No featured music yet
+                    </div>
+                  ) : (
+                    featuredMusic.map((item) => (
+                      <Card key={item.id}>
+                        <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
+                          <div className="flex-1">
+                            <CardTitle className="text-base">{item.song}</CardTitle>
+                            <CardDescription>{item.artist}</CardDescription>
+                          </div>
+                          <Button
+                            variant="default"
+                            size="sm"
+                            onClick={() => toggleFeatured(item.id, item.isFeatured)}
+                            className="gap-2 ml-4"
+                          >
                             <Star className="h-4 w-4 fill-current" />
                             Featured
-                          </>
-                        ) : (
-                          <>
-                            <StarOff className="h-4 w-4" />
-                            Make Featured
-                          </>
-                        )}
-                      </Button>
-                    </CardHeader>
-                  </Card>
-                ))
-              )}
-            </div>
-          </div>
-          <p className="text-sm text-muted-foreground text-center">
-            // TODO: Connect to backend API to manage featured music
-          </p>
+                          </Button>
+                        </CardHeader>
+                      </Card>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <h3 className="text-lg font-semibold mb-4">All Music</h3>
+                <div className="space-y-3">
+                  {allMusic.length === 0 ? (
+                    <div className="text-center py-8">
+                      <MusicIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                      <p className="text-muted-foreground">No music found</p>
+                    </div>
+                  ) : (
+                    allMusic.map((item) => (
+                      <Card key={item.id}>
+                        <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
+                          <div className="flex-1">
+                            <CardTitle className="text-base">{item.song}</CardTitle>
+                            <CardDescription>{item.artist}</CardDescription>
+                          </div>
+                          <Button
+                            variant={item.isFeatured ? 'default' : 'outline'}
+                            size="sm"
+                            onClick={() => toggleFeatured(item.id, item.isFeatured)}
+                            className="gap-2 ml-4"
+                          >
+                            {item.isFeatured ? (
+                              <>
+                                <Star className="h-4 w-4 fill-current" />
+                                Featured
+                              </>
+                            ) : (
+                              <>
+                                <StarOff className="h-4 w-4" />
+                                Make Featured
+                              </>
+                            )}
+                          </Button>
+                        </CardHeader>
+                      </Card>
+                    ))
+                  )}
+                </div>
+              </div>
+            </>
+          )}
         </CardContent>
       </Card>
     </div>
