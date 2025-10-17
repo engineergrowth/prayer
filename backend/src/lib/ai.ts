@@ -158,7 +158,7 @@ export async function generateDeepDive(
     Break down what this passage really means. What's happening in the original language (Hebrew/Greek)? What words or phrases carry special meaning? What's the historical or cultural context that helps us understand this better? Teach them something about the Bible they didn't know.
 
     THE BIGGER PICTURE
-    How does this fit into the story of the Bible? What else does Scripture say about this theme? Give 2-3 specific verse references (like "Romans 8:28" or "Psalm 23:1-3") that connect to this truth - but don't quote the full verses, just the references. Show them the thread that runs through God's word.
+    How does this fit into the story of the Bible? What else does Scripture say about this theme? Share 2-3 other verses that connect to this truth - include both the reference AND the actual verse text (like "Romans 8:28 says, 'And we know that in all things God works for the good of those who love him'"). Show them the thread that runs through God's word.
 
     LIVING IT OUT
     What does this actually look like in real life? Give specific, practical examples. How do you live this truth when life gets hard? When you're at work? With your family? Make it concrete and real.
