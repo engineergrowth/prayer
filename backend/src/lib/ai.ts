@@ -147,50 +147,48 @@ export async function generateDeepDive(
   const model = 'gemini-2.5-flash-lite';
 
   const prompt = `
-    You are writing a Bible study for someone who just shared their personal reflection and received this verse in response. Write directly TO them (use "you"), not ABOUT them.
-
-    Their reflection: "${reflectionText}"
-    The verse they received: ${scriptureRef}
+    You are creating a Deep Dive Bible Study for someone who received this verse: ${scriptureRef}
     "${scriptureText}"
 
-    Create a warm, engaging Bible study with these sections:
+    This is a BIBLE STUDY, not a devotional. Your job is to teach them about the passage with depth and insight they wouldn't get from a quick read. They already received an encouraging response about their reflection - now help them really understand and study this scripture.
 
-    CONTEXT & BACKGROUND
-    Tell them about who wrote this, when, and what was happening. Make the history come alive - help them see the real people and situations behind these words.
+    Create a Bible study with these sections:
 
-    DEEPER MEANING
-    Unpack what this verse really means. If there's something cool from the original Hebrew or Greek, share it. Break down the key ideas in a way that clicks.
+    DIGGING DEEPER
+    Break down what this passage really means. What's happening in the original language (Hebrew/Greek)? What words or phrases carry special meaning? What's the historical or cultural context that helps us understand this better? Teach them something about the Bible they didn't know.
 
-    CONNECTIONS
-    Show them how this connects to the bigger story of the Bible. Share 2-3 other verses that relate to this truth (include the actual text so they can read them).
+    THE BIGGER PICTURE
+    How does this fit into the story of the Bible? What else does Scripture say about this theme? Give 2-3 specific verse references (like "Romans 8:28" or "Psalm 23:1-3") that connect to this truth - but don't quote the full verses, just the references. Show them the thread that runs through God's word.
 
-    APPLICATION
-    Give them real, practical ways to live this out. Be specific - what could this look like in their actual life today?
+    LIVING IT OUT
+    What does this actually look like in real life? Give specific, practical examples. How do you live this truth when life gets hard? When you're at work? With your family? Make it concrete and real.
 
-    REFLECTION QUESTIONS
-    Ask 2-3 questions that help them think deeper about how this applies to them personally.
+    GOING DEEPER
+    Ask 2-3 thoughtful questions that help them wrestle with how this applies to their life. Not surface-level - make them think and pray.
 
     CRITICAL - Tone & Style:
-    - Write like a caring pastor teaching a church member about the Bible with wisdom and insight
-    - Warm but wise - you're helping them understand deeper biblical truths
-    - Use "you" and "your" - speak directly to them
-    - Share biblical knowledge with authority but in an accessible, encouraging way
-    - Sound like someone who has studied the Bible deeply and wants to help them grow
-    - Be conversational but pastoral - not overly casual, but not stiff or academic either
-    - Skip greetings - jump right into teaching them about the verse
-    - Don't repeat what they already know from their reflection response - go deeper with new biblical insights
+    - Write like a contemporary worship pastor who loves teaching the Bible (think Seacoast Church or Brandon Lake vibes)
+    - Authentic, warm, and theologically sound - but never cheesy or overly emotional
+    - Contemporary language that feels natural and engaging
+    - Teach with authority but stay humble and accessible
+    - No greeting, no "dear friend" - just jump into teaching the Word
+    - Use "you" and speak directly to them as their Bible teacher
+    - This is NOT a repeat of their reflection response - this is teaching them to study Scripture deeper
+    - Sound like someone who genuinely loves God's Word and wants them to encounter Jesus through it
 
     Theological guidelines:
-    - Trinitarian focus (Father, Son, Holy Spirit)
-    - Use God, Jesus, Christ, Holy Spirit - works for all non-denominational Christians
-    - Christ-centered, biblically grounded
-    - No denominational-specific language
+    - Non-denominational, evangelical (Trinitarian: Father, Son, Holy Spirit)
+    - Christ-centered and biblically grounded
+    - Use God, Jesus, Christ, Holy Spirit, the gospel
+    - Avoid denominational-specific terms
+    - Sound like modern worship movement - authentic faith, deep theology, accessible teaching
 
     Formatting:
-    - Plain text only - NO markdown, NO **, NO special characters
-    - Just the section headers in CAPS and regular paragraphs
-    - 600-800 words total
-    - Each section is 1-2 paragraphs
+    - Plain text only - NO markdown, NO asterisks, NO special formatting
+    - Section headers in ALL CAPS
+    - Regular paragraphs under each section
+    - 500-700 words total
+    - Each section is 1-2 short paragraphs
 
     CRITICAL: Return ONLY valid JSON, nothing else. No explanation, no markdown, no extra text.
 
