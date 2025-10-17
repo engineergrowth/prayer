@@ -74,7 +74,9 @@ export async function generateReflectionResponseWithGoogleAI(
     - Keep the response under 200 words in ONE cohesive paragraph
     - Sound like a caring friend who's teaching them the Bible, not a greeting card
 
-    Return as JSON:
+    CRITICAL: Return ONLY valid JSON, nothing else. No explanation, no markdown, no extra text.
+
+    Return this exact JSON format:
     {
       "scriptureRef": "Book Chapter:Verse",
       "scriptureText": "The actual verse text",
@@ -190,7 +192,9 @@ export async function generateDeepDive(
     - 600-800 words total
     - Each section is 1-2 paragraphs
 
-    Return as JSON:
+    CRITICAL: Return ONLY valid JSON, nothing else. No explanation, no markdown, no extra text.
+
+    Return this exact JSON format:
     {
       "deepDiveText": "Your complete Bible study text"
     }
