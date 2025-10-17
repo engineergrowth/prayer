@@ -255,41 +255,6 @@ model Book {
   @@index([isFeatured, featuredOrder])
 }
 
-// COMMENTED OUT FOR MVP - Will be added post-launch
-// model Podcast {
-//   id            String   @id @default(uuid())
-//   title         String
-//   youtubeUrl    String
-//   creators      String   // Podcast host(s) / creators
-//   imageUrl      String
-//   description   String   @db.Text
-//   isFeatured    Boolean  @default(false)
-//   featuredOrder Int?     // Controls order of featured podcasts (1, 2, 3, etc.)
-//   createdAt     DateTime @default(now())
-//   updatedAt     DateTime @updatedAt
-//
-//   @@index([isFeatured, featuredOrder])
-// }
-
-// COMMENTED OUT FOR MVP - Will be added post-launch
-// model Person {
-//   id            String   @id @default(uuid())
-//   name          String
-//   description   String   @db.Text
-//   imageUrl      String
-//   websiteUrl    String?
-//   facebookUrl   String?
-//   instagramUrl  String?
-//   youtubeUrl    String?
-//   twitterUrl    String?
-//   isFeatured    Boolean  @default(false)
-//   featuredOrder Int?     // Controls order of featured people (1, 2, 3, etc.)
-//   createdAt     DateTime @default(now())
-//   updatedAt     DateTime @updatedAt
-//
-//   @@index([isFeatured, featuredOrder])
-// }
-
 model Music {
   id            String   @id @default(uuid())
   artist        String

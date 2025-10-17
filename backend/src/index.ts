@@ -18,9 +18,6 @@ import { churchRoutes } from './routes/churches';
 import { bibleRoutes } from './routes/bible';
 import { adminRoutes } from './routes/admin';
 import { booksRoutes } from './routes/books';
-// COMMENTED OUT FOR MVP - Will be added post-launch
-// import { podcastsRoutes } from './routes/podcasts';
-// import { personsRoutes } from './routes/people';
 import { musicRoutes } from './routes/music';
 import { initializeDatabase } from './lib/database';
 import { initializeRedis } from './lib/redis';
@@ -53,9 +50,6 @@ app.use(pinoHttp({ logger }));
 // Body parsing
 // Raw body for file uploads
 app.use('/api/books/upload', express.raw({ type: '*/*', limit: '10mb' }));
-// COMMENTED OUT FOR MVP - Will be added post-launch
-// app.use('/api/podcasts/upload', express.raw({ type: '*/*', limit: '10mb' }));
-// app.use('/api/persons/upload', express.raw({ type: '*/*', limit: '10mb' }));
 // JSON for everything else
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
@@ -99,9 +93,6 @@ app.use('/api/churches', churchRoutes);
 app.use('/api/bible', bibleRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/books', booksRoutes);
-// COMMENTED OUT FOR MVP - Will be added post-launch
-// app.use('/api/podcasts', podcastsRoutes);
-// app.use('/api/persons', personsRoutes);
 app.use('/api/music', musicRoutes);
 
 // Error handling

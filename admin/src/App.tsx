@@ -15,10 +15,6 @@ import Music from "./pages/Music";
 import MusicFeatured from "./pages/MusicFeatured";
 import Books from "./pages/Books";
 import BooksFeatured from "./pages/BooksFeatured";
-// COMMENTED OUT FOR MVP - Will be added post-launch
-// import Podcasts from "./pages/Podcasts";
-// import PodcastsFeatured from "./pages/PodcastsFeatured";
-// import People from "./pages/People";
 import Users from "./pages/Users";
 import Review from "./pages/Review";
 import ProtectedRoute from "./components/ProtectedRoute";
