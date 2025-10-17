@@ -26,16 +26,17 @@ class ExploreMenuModal extends StatelessWidget {
         'icon': Icons.music_note_outlined,
         'description': 'Worship and Christian music',
       },
-      {
-        'title': 'People',
-        'icon': Icons.people_outline,
-        'description': 'Who\'s who of Christianity',
-      },
-      {
-        'title': 'Podcasts',
-        'icon': Icons.podcasts_outlined,
-        'description': 'Faith-based audio content',
-      },
+      // COMMENTED OUT FOR MVP - Will be added post-launch
+      // {
+      //   'title': 'People',
+      //   'icon': Icons.people_outline,
+      //   'description': 'Who\'s who of Christianity',
+      // },
+      // {
+      //   'title': 'Podcasts',
+      //   'icon': Icons.podcasts_outlined,
+      //   'description': 'Faith-based audio content',
+      // },
     ];
 
     return Container(

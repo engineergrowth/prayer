@@ -11,8 +11,9 @@ class MorePage extends StatelessWidget {
       {'title': 'Bible 101', 'icon': Icons.school_outlined, 'route': '/main/bible-101'},
       {'title': 'Books', 'icon': Icons.book_outlined, 'route': '/main/books'},
       {'title': 'Music', 'icon': Icons.music_note_outlined, 'route': '/main/music'},
-      {'title': 'People', 'icon': Icons.people_outline, 'route': '/main/people'},
-      {'title': 'Podcasts', 'icon': Icons.podcasts_outlined, 'route': '/main/podcasts'},
+      // COMMENTED OUT FOR MVP - Will be added post-launch
+      // {'title': 'People', 'icon': Icons.people_outline, 'route': '/main/people'},
+      // {'title': 'Podcasts', 'icon': Icons.podcasts_outlined, 'route': '/main/podcasts'},
     ];
 
     return Scaffold(

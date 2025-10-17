@@ -26,16 +26,17 @@ class AppDrawer extends StatelessWidget {
         'icon': Icons.music_note_outlined,
         'description': 'Worship music',
       },
-      {
-        'title': 'People',
-        'icon': Icons.people_outline,
-        'description': 'Inspiring Christian voices',
-      },
-      {
-        'title': 'Podcasts',
-        'icon': Icons.podcasts_outlined,
-        'description': 'Discover Christian podcasts',
-      },
+      // COMMENTED OUT FOR MVP - Will be added post-launch
+      // {
+      //   'title': 'People',
+      //   'icon': Icons.people_outline,
+      //   'description': 'Inspiring Christian voices',
+      // },
+      // {
+      //   'title': 'Podcasts',
+      //   'icon': Icons.podcasts_outlined,
+      //   'description': 'Discover Christian podcasts',
+      // },
     ];
 
     return Drawer(
