@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/database';
-import { verifyAuth, requireAdmin } from '../middleware/auth';
+import { authenticateToken, requireAdmin } from '../middleware/auth';
 
 const router = Router();
 
@@ -85,7 +85,7 @@ router.get('/:id', async (req, res, next) => {
  * @desc Create a new music entry
  * @access Admin only
  */
-router.post('/', verifyAuth, requireAdmin, async (req, res, next) => {
+router.post('/', authenticateToken, requireAdmin, async (req, res, next) => {
   try {
     const validatedData = createMusicSchema.parse(req.body);
 
@@ -114,7 +114,7 @@ router.post('/', verifyAuth, requireAdmin, async (req, res, next) => {
  * @desc Update a music entry
  * @access Admin only
  */
-router.put('/:id', verifyAuth, requireAdmin, async (req, res, next) => {
+router.put('/:id', authenticateToken, requireAdmin, async (req, res, next) => {
   try {
     const { id } = req.params;
     const validatedData = updateMusicSchema.parse(req.body);
@@ -156,7 +156,7 @@ router.put('/:id', verifyAuth, requireAdmin, async (req, res, next) => {
  * @desc Delete a music entry
  * @access Admin only
  */
-router.delete('/:id', verifyAuth, requireAdmin, async (req, res, next) => {
+router.delete('/:id', authenticateToken, requireAdmin, async (req, res, next) => {
   try {
     const { id } = req.params;
 
