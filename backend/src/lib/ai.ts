@@ -209,7 +209,13 @@ export async function generateDeepDive(
         parts: [{
           text: prompt
         }]
-      }]
+      }],
+      generationConfig: {
+        temperature: 0.7,
+        topK: 40,
+        topP: 0.95,
+        maxOutputTokens: 8192,
+      }
     })
   });
 
@@ -222,8 +228,11 @@ export async function generateDeepDive(
   const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
 
   if (!text) {
+    console.error('Deep Dive - No text in Vertex AI response:', JSON.stringify(data, null, 2));
     throw new Error('No response text from Vertex AI');
   }
+
+  console.log('Deep Dive - Vertex AI response received:', text.substring(0, 300) + '...');
 
   try {
     const jsonMatch = text.match(/\{[\s\S]*\}/);
@@ -233,10 +242,12 @@ export async function generateDeepDive(
         deepDiveText: parsed.deepDiveText || 'Bible study content unavailable.',
       };
     } else {
+      console.error('Deep Dive - No JSON found in response. Full text:', text);
       throw new Error('No JSON found in response');
     }
   } catch (error) {
-    console.error('Failed to parse Deep Dive response:', error);
+    console.error('Deep Dive - Failed to parse response:', error);
+    console.error('Deep Dive - Raw text:', text);
     throw new Error('Invalid response format from Vertex AI');
   }
 }
