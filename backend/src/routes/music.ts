@@ -5,7 +5,6 @@ import { authenticateToken } from '../middleware/auth';
 import { requireAdmin } from '../middleware/admin';
 
 const router = Router();
-const prisma = getPrismaClient();
 
 // Validation schemas
 const createMusicSchema = z.object({
@@ -32,6 +31,7 @@ const updateMusicSchema = z.object({
 router.get('/', async (req, res, next) => {
   try {
     const { featured } = req.query;
+    const prisma = getPrismaClient();
 
     const where = featured === 'true' ? { isFeatured: true } : {};
 
@@ -61,16 +61,18 @@ router.get('/', async (req, res, next) => {
 router.get('/:id', async (req, res, next) => {
   try {
     const { id } = req.params;
+    const prisma = getPrismaClient();
 
     const music = await prisma.music.findUnique({
       where: { id },
     });
 
     if (!music) {
-      return res.status(404).json({
+      res.status(404).json({
         success: false,
         error: 'Music not found',
       });
+      return;
     }
 
     res.json({
@@ -90,6 +92,7 @@ router.get('/:id', async (req, res, next) => {
 router.post('/', authenticateToken, requireAdmin, async (req, res, next) => {
   try {
     const validatedData = createMusicSchema.parse(req.body);
+    const prisma = getPrismaClient();
 
     const music = await prisma.music.create({
       data: validatedData,
@@ -101,11 +104,12 @@ router.post('/', authenticateToken, requireAdmin, async (req, res, next) => {
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({
+      res.status(400).json({
         success: false,
         error: 'Invalid music data',
         details: error.errors,
       });
+      return;
     }
     next(error);
   }
@@ -120,16 +124,18 @@ router.put('/:id', authenticateToken, requireAdmin, async (req, res, next) => {
   try {
     const { id } = req.params;
     const validatedData = updateMusicSchema.parse(req.body);
+    const prisma = getPrismaClient();
 
     const existingMusic = await prisma.music.findUnique({
       where: { id },
     });
 
     if (!existingMusic) {
-      return res.status(404).json({
+      res.status(404).json({
         success: false,
         error: 'Music not found',
       });
+      return;
     }
 
     const music = await prisma.music.update({
@@ -143,11 +149,12 @@ router.put('/:id', authenticateToken, requireAdmin, async (req, res, next) => {
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({
+      res.status(400).json({
         success: false,
         error: 'Invalid music data',
         details: error.errors,
       });
+      return;
     }
     next(error);
   }
@@ -161,16 +168,18 @@ router.put('/:id', authenticateToken, requireAdmin, async (req, res, next) => {
 router.delete('/:id', authenticateToken, requireAdmin, async (req, res, next) => {
   try {
     const { id } = req.params;
+    const prisma = getPrismaClient();
 
     const existingMusic = await prisma.music.findUnique({
       where: { id },
     });
 
     if (!existingMusic) {
-      return res.status(404).json({
+      res.status(404).json({
         success: false,
         error: 'Music not found',
       });
+      return;
     }
 
     await prisma.music.delete({
