@@ -276,7 +276,7 @@ model Concert {
   state         String
   country       String
   ticketUrl     String   // URL to purchase tickets
-  date          DateTime // Date and time of the concert
+  date          DateTime @db.Date // Date of the concert (date only, no time)
   isFeatured    Boolean  @default(false)
   featuredOrder Int?     // Controls order of featured concerts (1, 2, 3, etc.)
   createdAt     DateTime @default(now())

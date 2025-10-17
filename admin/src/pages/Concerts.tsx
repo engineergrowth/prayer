@@ -173,7 +173,7 @@ const Concerts = () => {
       state: concert.state,
       country: concert.country,
       ticketUrl: concert.ticketUrl,
-      date: new Date(concert.date).toISOString().slice(0, 16),
+      date: new Date(concert.date).toISOString().slice(0, 10),
       isFeatured: concert.isFeatured,
     });
     setSelectedItem(concert.id);
@@ -261,8 +261,6 @@ const Concerts = () => {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
     });
   };
 
@@ -421,10 +419,10 @@ const Concerts = () => {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="date">Date & Time *</Label>
+              <Label htmlFor="date">Date *</Label>
               <Input
                 id="date"
-                type="datetime-local"
+                type="date"
                 value={formData.date}
                 onChange={(e) => setFormData({ ...formData, date: e.target.value })}
               />
