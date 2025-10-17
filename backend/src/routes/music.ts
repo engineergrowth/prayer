@@ -1,9 +1,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { prisma } from '../lib/database';
-import { authenticateToken, requireAdmin } from '../middleware/auth';
+import { getPrismaClient } from '../lib/database';
+import { authenticateToken } from '../middleware/auth';
+import { requireAdmin } from '../middleware/admin';
 
 const router = Router();
+const prisma = getPrismaClient();
 
 // Validation schemas
 const createMusicSchema = z.object({
