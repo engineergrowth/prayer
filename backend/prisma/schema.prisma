@@ -267,3 +267,21 @@ model Music {
 
   @@index([isFeatured, featuredOrder])
 }
+
+model Concert {
+  id            String   @id @default(uuid())
+  artist        String
+  tourName      String?  // Optional tour/show name
+  city          String
+  state         String
+  country       String
+  ticketUrl     String   // URL to purchase tickets
+  date          DateTime // Date and time of the concert
+  isFeatured    Boolean  @default(false)
+  featuredOrder Int?     // Controls order of featured concerts (1, 2, 3, etc.)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([isFeatured, featuredOrder])
+  @@index([date])
+}

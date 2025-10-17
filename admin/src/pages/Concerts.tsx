@@ -1,0 +1,498 @@
+import { useState, useEffect } from 'react';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Plus, Search, Edit, Trash2, Calendar, Loader2 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import axios from 'axios';
+import { useToast } from '@/hooks/use-toast';
+import { getAuthToken } from '@/lib/auth';
+
+interface Concert {
+  id: string;
+  artist: string;
+  tourName: string | null;
+  city: string;
+  state: string;
+  country: string;
+  ticketUrl: string;
+  date: string;
+  isFeatured: boolean;
+  featuredOrder: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+const API_URL = import.meta.env.VITE_API_URL;
+
+const Concerts = () => {
+  const [concerts, setConcerts] = useState<Concert[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [selectedItem, setSelectedItem] = useState<string | null>(null);
+  const [formData, setFormData] = useState({
+    artist: '',
+    tourName: '',
+    city: '',
+    state: '',
+    country: '',
+    ticketUrl: '',
+    date: '',
+    isFeatured: false,
+  });
+  const [saving, setSaving] = useState(false);
+  const { toast } = useToast();
+
+  // API Functions
+  const fetchConcerts = async () => {
+    try {
+      setLoading(true);
+      const response = await axios.get(`${API_URL}/concerts`);
+      setConcerts(response.data.concerts);
+    } catch (error) {
+      console.error('Failed to fetch concerts:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to load concerts',
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const createConcert = async (concertData: any) => {
+    try {
+      const token = await getAuthToken();
+      if (!token) {
+        throw new Error('Not authenticated');
+      }
+
+      const response = await axios.post(`${API_URL}/concerts`, concertData, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      return response.data.concert;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to create concert');
+    }
+  };
+
+  const updateConcert = async (id: string, concertData: any) => {
+    try {
+      const token = await getAuthToken();
+      if (!token) {
+        throw new Error('Not authenticated');
+      }
+
+      const response = await axios.put(`${API_URL}/concerts/${id}`, concertData, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      return response.data.concert;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to update concert');
+    }
+  };
+
+  const deleteConcert = async (id: string) => {
+    try {
+      const token = await getAuthToken();
+      if (!token) {
+        throw new Error('Not authenticated');
+      }
+
+      await axios.delete(`${API_URL}/concerts/${id}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to delete concert');
+    }
+  };
+
+  // Load concerts on component mount
+  useEffect(() => {
+    fetchConcerts();
+  }, []);
+
+  const handleDelete = (id: string) => {
+    setSelectedItem(id);
+    setDeleteDialogOpen(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!selectedItem) return;
+
+    try {
+      await deleteConcert(selectedItem);
+      setConcerts(concerts.filter(concert => concert.id !== selectedItem));
+      toast({
+        title: 'Success',
+        description: 'Concert deleted successfully',
+      });
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setDeleteDialogOpen(false);
+      setSelectedItem(null);
+    }
+  };
+
+  const handleEdit = (concert: Concert) => {
+    setFormData({
+      artist: concert.artist,
+      tourName: concert.tourName || '',
+      city: concert.city,
+      state: concert.state,
+      country: concert.country,
+      ticketUrl: concert.ticketUrl,
+      date: new Date(concert.date).toISOString().slice(0, 16),
+      isFeatured: concert.isFeatured,
+    });
+    setSelectedItem(concert.id);
+    setEditDialogOpen(true);
+  };
+
+  const handleAddNew = () => {
+    setFormData({
+      artist: '',
+      tourName: '',
+      city: '',
+      state: '',
+      country: '',
+      ticketUrl: '',
+      date: '',
+      isFeatured: false,
+    });
+    setSelectedItem(null);
+    setEditDialogOpen(true);
+  };
+
+  const handleSave = async () => {
+    if (!formData.artist || !formData.city || !formData.state || !formData.country || !formData.ticketUrl || !formData.date) {
+      toast({
+        title: 'Error',
+        description: 'Please fill in all required fields',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const concertData = {
+        artist: formData.artist,
+        tourName: formData.tourName || null,
+        city: formData.city,
+        state: formData.state,
+        country: formData.country,
+        ticketUrl: formData.ticketUrl,
+        date: new Date(formData.date).toISOString(),
+        isFeatured: formData.isFeatured,
+        featuredOrder: null,
+      };
+
+      if (selectedItem) {
+        // Update existing concert
+        const updatedConcert = await updateConcert(selectedItem, concertData);
+        setConcerts(concerts.map(concert => concert.id === selectedItem ? updatedConcert : concert));
+        toast({
+          title: 'Success',
+          description: 'Concert updated successfully',
+        });
+      } else {
+        // Create new concert
+        const newConcert = await createConcert(concertData);
+        setConcerts([newConcert, ...concerts]);
+        toast({
+          title: 'Success',
+          description: 'Concert created successfully',
+        });
+      }
+
+      setEditDialogOpen(false);
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const filteredConcerts = concerts.filter((item) =>
+    item.artist.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    item.city.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (item.tourName && item.tourName.toLowerCase().includes(searchQuery.toLowerCase()))
+  );
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">Concerts Management</h1>
+          <p className="text-muted-foreground mt-1">
+            Add upcoming concerts and events
+          </p>
+        </div>
+        <Button className="gap-2" onClick={handleAddNew}>
+          <Plus className="h-4 w-4" />
+          Add Concert
+        </Button>
+      </div>
+
+      <Card className="shadow-elevation-sm">
+        <CardHeader>
+          <div className="flex items-center gap-4">
+            <div className="relative flex-1 max-w-md">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search by artist, city, or tour name..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {loading ? (
+            <div className="text-center py-12">
+              <Loader2 className="h-12 w-12 text-muted-foreground mx-auto mb-4 animate-spin" />
+              <h3 className="text-lg font-semibold mb-2">Loading concerts...</h3>
+            </div>
+          ) : filteredConcerts.length === 0 ? (
+            <div className="text-center py-12">
+              <Calendar className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <h3 className="text-lg font-semibold mb-2">No concerts found</h3>
+              <p className="text-muted-foreground mb-4">
+                {searchQuery ? 'Try adjusting your search' : 'Get started by adding your first concert'}
+              </p>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Artist</TableHead>
+                  <TableHead>Tour/Show</TableHead>
+                  <TableHead>Location</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Featured</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredConcerts.map((item) => (
+                  <TableRow key={item.id}>
+                    <TableCell className="font-medium">{item.artist}</TableCell>
+                    <TableCell>{item.tourName || '-'}</TableCell>
+                    <TableCell>
+                      {item.city}, {item.state}, {item.country}
+                    </TableCell>
+                    <TableCell>{formatDate(item.date)}</TableCell>
+                    <TableCell>
+                      {item.isFeatured ? (
+                        <Badge variant="default">Featured</Badge>
+                      ) : (
+                        <Badge variant="secondary">Regular</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleEdit(item)}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleDelete(item.id)}
+                        >
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Edit/Add Dialog */}
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{selectedItem ? 'Edit Concert' : 'Add New Concert'}</DialogTitle>
+            <DialogDescription>
+              Fill in the concert details below
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="artist">Artist *</Label>
+              <Input
+                id="artist"
+                value={formData.artist}
+                onChange={(e) => setFormData({ ...formData, artist: e.target.value })}
+                placeholder="Enter artist name"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="tourName">Tour/Show Name (Optional)</Label>
+              <Input
+                id="tourName"
+                value={formData.tourName}
+                onChange={(e) => setFormData({ ...formData, tourName: e.target.value })}
+                placeholder="Enter tour or show name"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="city">City *</Label>
+                <Input
+                  id="city"
+                  value={formData.city}
+                  onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                  placeholder="City"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="state">State *</Label>
+                <Input
+                  id="state"
+                  value={formData.state}
+                  onChange={(e) => setFormData({ ...formData, state: e.target.value })}
+                  placeholder="State"
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="country">Country *</Label>
+              <Input
+                id="country"
+                value={formData.country}
+                onChange={(e) => setFormData({ ...formData, country: e.target.value })}
+                placeholder="Country"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="date">Date & Time *</Label>
+              <Input
+                id="date"
+                type="datetime-local"
+                value={formData.date}
+                onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="ticketUrl">Ticket URL *</Label>
+              <Input
+                id="ticketUrl"
+                value={formData.ticketUrl}
+                onChange={(e) => setFormData({ ...formData, ticketUrl: e.target.value })}
+                placeholder="https://tickets.example.com/concert"
+              />
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center space-x-2">
+                <input
+                  type="checkbox"
+                  id="isFeatured"
+                  checked={formData.isFeatured}
+                  onChange={(e) => setFormData({ ...formData, isFeatured: e.target.checked })}
+                  className="rounded"
+                />
+                <Label htmlFor="isFeatured">Featured Concert</Label>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Mark this concert as featured. Order can be managed in the Featured Concerts section.
+              </p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleSave} disabled={saving}>
+              {saving ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  {selectedItem ? 'Saving...' : 'Creating...'}
+                </>
+              ) : (
+                selectedItem ? 'Save Changes' : 'Add Concert'
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Dialog */}
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirm Deletion</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete this concert? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={confirmDelete}>
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+export default Concerts;
