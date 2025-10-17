@@ -287,3 +287,16 @@ model Person {
 
   @@index([isFeatured, featuredOrder])
 }
+
+model Music {
+  id            String   @id @default(uuid())
+  artist        String
+  song          String
+  youtubeUrl    String   // YouTube video URL - will be embedded in Flutter app
+  isFeatured    Boolean  @default(false)
+  featuredOrder Int?     // Controls order of featured music (1, 2, 3, etc.)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([isFeatured, featuredOrder])
+}

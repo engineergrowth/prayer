@@ -8,23 +8,23 @@ import { Search, Star, StarOff, Music as MusicIcon } from 'lucide-react';
 const mockMusic = [
   {
     id: 1,
-    title: 'Amazing Grace',
+    song: 'Amazing Grace',
     artist: 'Worship Team',
-    album: 'Sunday Worship Vol. 1',
+    youtubeUrl: 'https://youtube.com/watch?v=example1',
     featured: true,
   },
   {
     id: 2,
-    title: 'How Great Thou Art',
+    song: 'How Great Thou Art',
     artist: 'Choir',
-    album: 'Hymns of Faith',
+    youtubeUrl: 'https://youtube.com/watch?v=example2',
     featured: false,
   },
   {
     id: 3,
-    title: 'Blessed Assurance',
+    song: 'Blessed Assurance',
     artist: 'Worship Team',
-    album: 'Sunday Worship Vol. 2',
+    youtubeUrl: 'https://youtube.com/watch?v=example3',
     featured: true,
   },
 ];
@@ -38,7 +38,7 @@ const MusicFeatured = () => {
   };
 
   const filteredMusic = mockMusic.filter((item) =>
-    item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    item.song.toLowerCase().includes(searchQuery.toLowerCase()) ||
     item.artist.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
@@ -79,10 +79,8 @@ const MusicFeatured = () => {
                   <Card key={item.id}>
                     <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
                       <div className="flex-1">
-                        <CardTitle className="text-base">{item.title}</CardTitle>
-                        <CardDescription>
-                          {item.artist} • {item.album}
-                        </CardDescription>
+                        <CardTitle className="text-base">{item.song}</CardTitle>
+                        <CardDescription>{item.artist}</CardDescription>
                       </div>
                       <Button
                         variant="default"
@@ -113,10 +111,8 @@ const MusicFeatured = () => {
                   <Card key={item.id}>
                     <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
                       <div className="flex-1">
-                        <CardTitle className="text-base">{item.title}</CardTitle>
-                        <CardDescription>
-                          {item.artist} • {item.album}
-                        </CardDescription>
+                        <CardTitle className="text-base">{item.song}</CardTitle>
+                        <CardDescription>{item.artist}</CardDescription>
                       </div>
                       <Button
                         variant={item.featured ? 'default' : 'outline'}
