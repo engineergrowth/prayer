@@ -39,8 +39,16 @@ async function fetchBibleAPI(endpoint: string) {
   const url = `${BIBLE_API_BASE}${endpoint}`;
   console.log('Fetching Bible API:', url);
   
+  const headers: any = {};
+  
+  // Add API key if configured
+  const apiKey = process.env.BIBLE_API_KEY;
+  if (apiKey) {
+    headers['x-api-key'] = apiKey;
+  }
+  
   try {
-    const response = await axios.get(url);
+    const response = await axios.get(url, { headers });
     return response.data;
   } catch (error) {
     console.error('Bible API axios error:', error instanceof Error ? error.message : String(error));
