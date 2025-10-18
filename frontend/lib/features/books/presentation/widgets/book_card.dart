@@ -82,6 +82,8 @@ class BookCard extends StatelessWidget {
                             ),
                           );
                         },
+                        // Remove any CORS-related headers - they don't work client-side
+                        // The image server needs to have proper CORS headers configured
                       ),
                     ),
                   ),
