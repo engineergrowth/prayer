@@ -96,32 +96,32 @@ class BookCard extends StatelessWidget {
                         // Featured badge
                         if (book.isFeatured) ...[
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                             decoration: BoxDecoration(
                               color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(6),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
                                   Icons.star,
-                                  size: 12,
+                                  size: 10,
                                   color: Theme.of(context).colorScheme.primary,
                                 ),
-                                const SizedBox(width: 3),
+                                const SizedBox(width: 2),
                                 Text(
                                   'Featured',
                                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                                     color: Theme.of(context).colorScheme.primary,
                                     fontWeight: FontWeight.w600,
-                                    fontSize: 10,
+                                    fontSize: 9,
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 4),
                         ],
                         
                         // Book title
@@ -151,9 +151,9 @@ class BookCard extends StatelessWidget {
                           book.description,
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
-                            height: 1.4,
+                            height: 1.3,
                           ),
-                          maxLines: 2,
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ],
@@ -170,34 +170,34 @@ class BookCard extends StatelessWidget {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: _launchAmazonLink,
-                      icon: const Icon(Icons.shopping_cart, size: 16),
-                      label: const Text('View on Amazon'),
+                      icon: const Icon(Icons.shopping_cart, size: 14),
+                      label: const Text('Amazon'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Theme.of(context).colorScheme.primary,
                         side: BorderSide(
                           color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
                         ),
-                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        padding: const EdgeInsets.symmetric(vertical: 8),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   Container(
                     decoration: BoxDecoration(
                       color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(6),
                     ),
                     child: IconButton(
                       onPressed: _launchAmazonLink,
                       icon: Icon(
                         Icons.open_in_new,
                         color: Theme.of(context).colorScheme.primary,
-                        size: 20,
+                        size: 18,
                       ),
                       tooltip: 'Open in browser',
                       constraints: const BoxConstraints(
-                        minWidth: 40,
-                        minHeight: 40,
+                        minWidth: 36,
+                        minHeight: 36,
                       ),
                     ),
                   ),
