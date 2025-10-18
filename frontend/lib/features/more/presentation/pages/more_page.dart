@@ -41,9 +41,13 @@ class MorePage extends StatelessWidget {
               color: Colors.grey[400],
             ),
             onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('${item['title']} - Coming soon')),
-              );
+              if (item['title'] == 'Books') {
+                context.go('/main/books');
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('${item['title']} - Coming soon')),
+                );
+              }
             },
           );
         },
