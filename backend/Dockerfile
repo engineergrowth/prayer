@@ -22,11 +22,11 @@ RUN npx prisma generate
 # Build the application
 RUN npm run build
 
+# Remove dev dependencies (after building)
+RUN npm prune --production
+
 # Copy built files to the correct location
 RUN cp -r dist/* ./
-
-# Remove dev dependencies
-RUN npm prune --production
 
 # Create non-root user
 RUN addgroup -g 1001 -S nodejs
