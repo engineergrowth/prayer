@@ -25,7 +25,6 @@ class TabNavigator extends StatelessWidget {
         ReflectPage(),
         PrayerPage(),
         BiblePage(),
-        BooksPage(),
       ],
     );
   }

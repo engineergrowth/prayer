@@ -42,12 +42,6 @@ class BookCard extends StatelessWidget {
                   Container(
                     width: 80,
                     height: 120,
-                    constraints: const BoxConstraints(
-                      minWidth: 80,
-                      maxWidth: 80,
-                      minHeight: 120,
-                      maxHeight: 120,
-                    ),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(8),
                       boxShadow: [
@@ -63,9 +57,6 @@ class BookCard extends StatelessWidget {
                       child: Image.network(
                         book.imageUrl,
                         fit: BoxFit.cover,
-                        headers: const {
-                          'Access-Control-Allow-Origin': '*',
-                        },
                         errorBuilder: (context, error, stackTrace) {
                           return Container(
                             color: Theme.of(context).colorScheme.surface,
@@ -100,35 +91,37 @@ class BookCard extends StatelessWidget {
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         // Featured badge
                         if (book.isFeatured) ...[
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                             decoration: BoxDecoration(
                               color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(8),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
                                   Icons.star,
-                                  size: 14,
+                                  size: 12,
                                   color: Theme.of(context).colorScheme.primary,
                                 ),
-                                const SizedBox(width: 4),
+                                const SizedBox(width: 3),
                                 Text(
                                   'Featured',
                                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                                     color: Theme.of(context).colorScheme.primary,
                                     fontWeight: FontWeight.w600,
+                                    fontSize: 10,
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 6),
                         ],
                         
                         // Book title
