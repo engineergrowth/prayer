@@ -174,4 +174,15 @@ class ApiClient {
   Future<Response> deletePrayerRequest(String id) async {
     return _dio.delete('/prayer/requests/$id');
   }
+  
+  // Books endpoints
+  Future<Response> getBooks() async {
+    return _dio.get('/books');
+  }
+  
+  Future<Response> getFeaturedBooks() async {
+    return _dio.get('/books', queryParameters: {
+      'featured': 'true',
+    });
+  }
 }

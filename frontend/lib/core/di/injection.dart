@@ -9,6 +9,7 @@ import '../storage/secure_storage_service.dart';
 import '../storage/preferences_service.dart';
 import '../config/api_config.dart';
 import '../../features/bible/data/bible_service.dart';
+import '../../features/books/data/books_service.dart';
 
 final getIt = GetIt.instance;
 
@@ -55,4 +56,5 @@ dio.options.validateStatus = (status) {
 
   // Feature services
   getIt.registerLazySingleton<BibleService>(() => BibleService(getIt<ApiClient>()));
+  getIt.registerLazySingleton<BooksService>(() => BooksService(getIt<ApiClient>()));
 }

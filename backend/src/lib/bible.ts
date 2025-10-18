@@ -37,18 +37,11 @@ export interface BibleChapterContent {
 
 async function fetchBibleAPI(endpoint: string) {
   const url = `${BIBLE_API_BASE}${endpoint}`;
-  console.log('Fetching Bible API:', url);
 
   const headers: any = {};
 
   // Add API key if configured
   const apiKey = process.env.BIBLE_API_KEY;
-  console.log('API Key status:', {
-    exists: !!apiKey,
-    first8: apiKey ? apiKey.substring(0, 8) : 'none',
-    headerWillBeSent: !!apiKey
-  });
-
   if (apiKey) {
     headers['x-api-key'] = apiKey;
   }
