@@ -4,7 +4,6 @@ import '../../../home/presentation/pages/home_page.dart';
 import '../../../reflect/presentation/pages/reflect_page.dart';
 import '../../../prayer/presentation/pages/prayer_page.dart';
 import '../../../bible/presentation/pages/bible_page.dart';
-import '../../../books/presentation/pages/books_page.dart';
 
 class TabNavigator extends StatelessWidget {
   final int currentIndex;

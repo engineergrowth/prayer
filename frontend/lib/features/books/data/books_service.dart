@@ -1,6 +1,5 @@
 import '../../../core/network/api_client.dart';
 import '../../../core/models/book.dart';
-import '../../../core/models/church.dart';
 
 class BooksService {
   final ApiClient _apiClient;
