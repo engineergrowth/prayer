@@ -44,7 +44,8 @@ function getVersion(version: string): string {
 
 export async function getAvailableVersions(): Promise<{ abbreviation: string; name: string; isDefault?: boolean }[]> {
   try {
-    return await fetchBibleAPI('/versions');
+    const data = await fetchBibleAPI('/versions');
+    return data as { abbreviation: string; name: string; isDefault?: boolean }[];
   } catch (error) {
     // Fallback to defaults if API is down
     return [
