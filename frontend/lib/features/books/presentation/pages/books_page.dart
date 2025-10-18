@@ -76,14 +76,14 @@ class BooksPage extends ConsumerWidget {
                         ),
                         const SizedBox(height: 12),
                         SizedBox(
-                          height: 200,
+                          height: 220,
                           child: ListView.builder(
                             scrollDirection: Axis.horizontal,
                             itemCount: featuredBooks.length,
                             itemBuilder: (context, index) {
                               final book = featuredBooks[index];
                               return SizedBox(
-                                width: 160,
+                                width: 180,
                                 child: Padding(
                                   padding: EdgeInsets.only(
                                     right: index < featuredBooks.length - 1 ? 16 : 0,

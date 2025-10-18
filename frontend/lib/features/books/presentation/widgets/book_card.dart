@@ -42,6 +42,12 @@ class BookCard extends StatelessWidget {
                   Container(
                     width: 80,
                     height: 120,
+                    constraints: const BoxConstraints(
+                      minWidth: 80,
+                      maxWidth: 80,
+                      minHeight: 120,
+                      maxHeight: 120,
+                    ),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(8),
                       boxShadow: [
@@ -57,6 +63,9 @@ class BookCard extends StatelessWidget {
                       child: Image.network(
                         book.imageUrl,
                         fit: BoxFit.cover,
+                        headers: const {
+                          'Access-Control-Allow-Origin': '*',
+                        },
                         errorBuilder: (context, error, stackTrace) {
                           return Container(
                             color: Theme.of(context).colorScheme.surface,
@@ -64,6 +73,21 @@ class BookCard extends StatelessWidget {
                               Icons.book,
                               color: Theme.of(context).colorScheme.primary,
                               size: 32,
+                            ),
+                          );
+                        },
+                        loadingBuilder: (context, child, loadingProgress) {
+                          if (loadingProgress == null) return child;
+                          return Container(
+                            color: Theme.of(context).colorScheme.surface,
+                            child: Center(
+                              child: CircularProgressIndicator(
+                                value: loadingProgress.expectedTotalBytes != null
+                                    ? loadingProgress.cumulativeBytesLoaded /
+                                        loadingProgress.expectedTotalBytes!
+                                    : null,
+                                strokeWidth: 2,
+                              ),
                             ),
                           );
                         },
@@ -136,7 +160,7 @@ class BookCard extends StatelessWidget {
                             color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
                             height: 1.4,
                           ),
-                          maxLines: 3,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ],
@@ -153,18 +177,18 @@ class BookCard extends StatelessWidget {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: _launchAmazonLink,
-                      icon: const Icon(Icons.shopping_cart, size: 18),
+                      icon: const Icon(Icons.shopping_cart, size: 16),
                       label: const Text('View on Amazon'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Theme.of(context).colorScheme.primary,
                         side: BorderSide(
                           color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
                         ),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 8),
                   Container(
                     decoration: BoxDecoration(
                       color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
@@ -175,8 +199,13 @@ class BookCard extends StatelessWidget {
                       icon: Icon(
                         Icons.open_in_new,
                         color: Theme.of(context).colorScheme.primary,
+                        size: 20,
                       ),
                       tooltip: 'Open in browser',
+                      constraints: const BoxConstraints(
+                        minWidth: 40,
+                        minHeight: 40,
+                      ),
                     ),
                   ),
                 ],
