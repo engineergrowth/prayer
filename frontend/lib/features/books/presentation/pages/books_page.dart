@@ -13,7 +13,7 @@ class BooksPage extends ConsumerWidget {
     ref.invalidate(featuredBooksProvider);
   }
 
-  Future<void> _launchAmazonLink(String url) async {
+  Future<void> _launchAmazonLink(String url, BuildContext context) async {
     try {
       final uri = Uri.parse(url);
       if (await canLaunchUrl(uri)) {
@@ -108,7 +108,7 @@ class BooksPage extends ConsumerWidget {
                                   ),
                                   child: BookCard(
                                     book: book,
-                                    onTap: () => _launchAmazonLink(book.amazonLink),
+                                    onTap: () => _launchAmazonLink(book.amazonLink, context),
                                   ),
                                 ),
                               );
@@ -168,7 +168,7 @@ class BooksPage extends ConsumerWidget {
                           padding: const EdgeInsets.only(bottom: 16),
                           child: BookCard(
                             book: books[index],
-                            onTap: () => _launchAmazonLink(books[index].amazonLink),
+                            onTap: () => _launchAmazonLink(books[index].amazonLink, context),
                           ),
                         );
                       },
