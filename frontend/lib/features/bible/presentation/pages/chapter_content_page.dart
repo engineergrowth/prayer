@@ -77,10 +77,17 @@ class ChapterContentPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final contentAsync = ref.watch(chapterContentProvider(chapterId));
     final chaptersAsync = ref.watch(bookChaptersProvider(bookId));
+    
+    // Debug: Check if reference contains newlines
+    final cleanReference = reference.replaceAll('\n', ' ').trim();
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(reference),
+        title: Text(
+          cleanReference,
+          style: const TextStyle(fontSize: 18),
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
       body: contentAsync.when(
         data: (content) => SingleChildScrollView(
