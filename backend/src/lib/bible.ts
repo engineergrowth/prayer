@@ -1,5 +1,12 @@
+import axios from 'axios';
+
 // Our self-hosted Bible API
-const BIBLE_API_BASE = process.env.BIBLE_API_URL || 'http://localhost:3001/api';
+let BIBLE_API_BASE = process.env.BIBLE_API_URL || 'http://localhost:3001/api';
+
+// Ensure the URL has a protocol (Railway sometimes strips it)
+if (!BIBLE_API_BASE.startsWith('http://') && !BIBLE_API_BASE.startsWith('https://')) {
+  BIBLE_API_BASE = `https://${BIBLE_API_BASE}`;
+}
 
 // Map old version names to new ones
 const VERSION_MAP: Record<string, string> = {
@@ -33,17 +40,14 @@ async function fetchBibleAPI(endpoint: string) {
   console.log('Fetching Bible API:', url);
   
   try {
-    const response = await fetch(url);
-
-    if (!response.ok) {
-      console.error('Bible API response not ok:', response.status, response.statusText);
-      throw new Error(`Bible API error: ${response.status} ${response.statusText}`);
-    }
-
-    return response.json();
+    const response = await axios.get(url);
+    return response.data;
   } catch (error) {
-    console.error('Bible API fetch error:', error instanceof Error ? error.message : String(error));
+    console.error('Bible API axios error:', error instanceof Error ? error.message : String(error));
     console.error('URL attempted:', url);
+    if (axios.isAxiosError(error)) {
+      throw new Error(`Bible API error: ${error.response?.status} ${error.response?.statusText || error.message}`);
+    }
     throw error;
   }
 }
