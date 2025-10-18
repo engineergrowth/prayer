@@ -1,12 +1,12 @@
-const BIBLE_API_KEY = process.env.BIBLE_API_KEY || '';
-const BIBLE_API_BASE = process.env.BIBLE_API_BASE || 'https://api.scripture.api.bible';
+// Our self-hosted Bible API
+const BIBLE_API_BASE = process.env.BIBLE_API_URL || 'http://localhost:3001/api';
 
-// Available Bible translations (free versions)
-const BIBLE_VERSIONS: Record<string, string> = {
-  'BSB': 'bba9f40183526463-01', // Berean Standard Bible (default - modern like NIV)
-  'WEB': '9879dbb7cfe39e4d-01', // World English Bible (modern)
-  'KJV': 'de4e12af7f28f599-02', // King James Version (traditional)
-  'ASV': '06125adad2d5898a-01', // American Standard Version
+// Map old version names to new ones
+const VERSION_MAP: Record<string, string> = {
+  'BSB': 'WEB', // BSB not available, use WEB as replacement (both modern)
+  'WEB': 'WEB',
+  'KJV': 'KJV',
+  'ASV': 'ASV',
 };
 
 export interface BibleBook {
@@ -29,11 +29,7 @@ export interface BibleChapterContent {
 }
 
 async function fetchBibleAPI(endpoint: string) {
-  const response = await fetch(`${BIBLE_API_BASE}/v1${endpoint}`, {
-    headers: {
-      'api-key': BIBLE_API_KEY,
-    },
-  });
+  const response = await fetch(`${BIBLE_API_BASE}${endpoint}`);
 
   if (!response.ok) {
     throw new Error(`Bible API error: ${response.status}`);
@@ -42,120 +38,85 @@ async function fetchBibleAPI(endpoint: string) {
   return response.json();
 }
 
-function getBibleId(version: string): string {
-  return BIBLE_VERSIONS[version] || BIBLE_VERSIONS['BSB'];
+function getVersion(version: string): string {
+  return VERSION_MAP[version] || 'WEB';
 }
 
-export function getAvailableVersions(): { abbreviation: string; name: string }[] {
-  return [
-    { abbreviation: 'BSB', name: 'Berean Standard Bible' },
-    { abbreviation: 'WEB', name: 'World English Bible' },
-    { abbreviation: 'KJV', name: 'King James Version' },
-    { abbreviation: 'ASV', name: 'American Standard Version' },
-  ];
+export async function getAvailableVersions(): Promise<{ abbreviation: string; name: string; isDefault?: boolean }[]> {
+  try {
+    return await fetchBibleAPI('/versions');
+  } catch (error) {
+    // Fallback to defaults if API is down
+    return [
+      { abbreviation: 'WEB', name: 'World English Bible', isDefault: true },
+      { abbreviation: 'KJV', name: 'King James Version' },
+      { abbreviation: 'ASV', name: 'American Standard Version' },
+    ];
+  }
 }
 
-export async function getBibleBooks(version: string = 'BSB'): Promise<BibleBook[]> {
-  const bibleId = getBibleId(version);
-  const data: any = await fetchBibleAPI(`/bibles/${bibleId}/books`);
+export async function getBibleBooks(version: string = 'WEB'): Promise<BibleBook[]> {
+  const ver = getVersion(version);
+  const data: any = await fetchBibleAPI(`/books/${ver}`);
 
-  return data.data.map((book: any) => ({
+  return data.map((book: any) => ({
     id: book.id,
     name: book.name,
-    abbreviation: book.abbreviation,
+    abbreviation: book.id, // Use book ID as abbreviation
   }));
 }
 
-export async function getBookChapters(bookId: string, version: string = 'BSB'): Promise<BibleChapter[]> {
-  const bibleId = getBibleId(version);
-  const data: any = await fetchBibleAPI(`/bibles/${bibleId}/books/${bookId}/chapters`);
+export async function getBookChapters(bookId: string, version: string = 'WEB'): Promise<BibleChapter[]> {
+  const ver = getVersion(version);
+  const books: any = await fetchBibleAPI(`/books/${ver}`);
+  const book = books.find((b: any) => b.id === bookId);
 
-  // Filter out intro chapters (those with "intro" in the ID or non-numeric chapter numbers)
-  return data.data
-    .filter((chapter: any) => !chapter.id.includes('intro') && /^\d+$/.test(chapter.number))
-    .map((chapter: any) => ({
-      id: chapter.id,
-      number: chapter.number,
-      reference: chapter.reference,
-    }));
+  if (!book) {
+    throw new Error(`Book ${bookId} not found`);
+  }
+
+  // Generate chapters 1 to N
+  const chapters: BibleChapter[] = [];
+  for (let i = 1; i <= book.chapters; i++) {
+    chapters.push({
+      id: `${bookId}.${i}`,
+      number: i.toString(),
+      reference: `${book.name} ${i}`,
+    });
+  }
+
+  return chapters;
 }
 
-export async function getChapterContent(chapterId: string, version: string = 'BSB'): Promise<BibleChapterContent> {
-  const bibleId = getBibleId(version);
-  const data: any = await fetchBibleAPI(`/bibles/${bibleId}/chapters/${chapterId}?content-type=text&include-verse-numbers=true`);
+export async function getChapterContent(chapterId: string, version: string = 'WEB'): Promise<BibleChapterContent> {
+  // Parse chapterId like "Gen.1" or similar
+  const [bookId, chapterNum] = chapterId.split('.');
+  const ver = getVersion(version);
 
-  const chapter = data.data;
+  const data: any = await fetchBibleAPI(`/chapter/${ver}/${bookId}/${chapterNum}`);
 
-  let cleanContent = chapter.content || '';
+  // Our new API returns HTML with paragraph formatting
+  // Convert <p> and <sup> to special markers for Flutter
+  let content = data.content || '';
 
-  // Convert verse numbers to superscript format
-  cleanContent = cleanContent.replace(/\[(\d+)\]/g, (_match: string, num: string) => {
-    const superscriptMap: Record<string, string> = {
-      '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴',
-      '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹'
-    };
-    return num.split('').map((digit: string) => superscriptMap[digit] || digit).join('');
-  });
-
-  // Detect different types of headings:
-  // 1. Main chapter title (first non-empty line, no leading whitespace)
-  // 2. Cross-references (in parentheses)
-  // 3. Section titles (indented, like "The First Day")
-  const lines = cleanContent.split('\n');
-  let foundMainTitle = false;
-
-  const processedLines = lines.map((line: string, index: number) => {
-    const trimmed = line.trim();
-    const hasLeadingWhitespace = line.startsWith('    '); // Section titles have 4+ spaces
-
-    // Skip empty lines and verse numbers
-    if (!trimmed || /^[⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(trimmed)) {
-      return line;
-    }
-
-    // Cross-references (lines starting with parentheses)
-    if (trimmed.startsWith('(') && trimmed.endsWith(')')) {
-      return `##XREF##${trimmed}##/XREF##`;
-    }
-
-    // Main chapter title (first real line, no indent, before any verse numbers)
-    if (!foundMainTitle && !hasLeadingWhitespace && /^[A-Z]/.test(trimmed)) {
-      const isBeforeFirstVerse = lines.slice(0, index).every((l: string) =>
-        !l.trim() || !/^[⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(l.trim())
-      );
-      if (isBeforeFirstVerse) {
-        foundMainTitle = true;
-        return `##MAINTITLE##${trimmed}##/MAINTITLE##`;
-      }
-    }
-
-    // Section titles (indented, short, no quotes/punctuation)
-    const looksLikeTitle = hasLeadingWhitespace &&
-                          /^[A-Z]/.test(trimmed) &&
-                          trimmed.length < 80 &&
-                          !trimmed.includes('"') &&
-                          !trimmed.includes('"') &&
-                          !trimmed.includes('"') &&
-                          !/[,.]$/.test(trimmed);
-
-    if (looksLikeTitle) {
-      return `##TITLE##${trimmed}##/TITLE##`;
-    }
-
-    return line;
-  });
-
-  cleanContent = processedLines.join('\n');
-
-  // Clean up excess whitespace but preserve paragraph breaks
-  cleanContent = cleanContent.replace(/ {2,}/g, ' '); // Multiple spaces -> single space
-  cleanContent = cleanContent.replace(/\n{3,}/g, '\n\n'); // Multiple newlines -> double newline
-  cleanContent = cleanContent.trim();
+  // Convert HTML to formatted text with markers
+  content = content
+    .replace(/<p>/g, '\n\n')  // Paragraph breaks
+    .replace(/<\/p>/g, '')
+    .replace(/<sup>(\d+)<\/sup>/g, (_match: string, num: string) => {
+      // Convert to superscript numbers
+      const superscriptMap: Record<string, string> = {
+        '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴',
+        '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹'
+      };
+      return num.split('').map((digit: string) => superscriptMap[digit] || digit).join('');
+    })
+    .trim();
 
   return {
-    id: chapter.id,
-    reference: chapter.reference,
-    content: cleanContent,
-    verseCount: chapter.verseCount || 0,
+    id: chapterId,
+    reference: `${data.bookName} ${data.chapter}`,
+    content,
+    verseCount: data.verses.length,
   };
 }

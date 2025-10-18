@@ -8,9 +8,13 @@ const router = Router();
 /**
  * Get available Bible versions
  */
-router.get('/versions', (req, res) => {
-  const versions = getAvailableVersions();
-  res.json(versions);
+router.get('/versions', async (req, res, next) => {
+  try {
+    const versions = await getAvailableVersions();
+    res.json(versions);
+  } catch (error) {
+    next(error);
+  }
 });
 
 /**

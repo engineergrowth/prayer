@@ -188,3 +188,6 @@ backend/christgrowth-firebase-adminsdk.json
 
 # Firebase config (frontend - contains API keys but safe for web)
 # frontend/lib/core/config/firebase_config.dart - This is OK to commit for web apps
+
+# Bible API (separate repo)
+bible-api/
