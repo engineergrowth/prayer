@@ -29,13 +29,23 @@ export interface BibleChapterContent {
 }
 
 async function fetchBibleAPI(endpoint: string) {
-  const response = await fetch(`${BIBLE_API_BASE}${endpoint}`);
+  const url = `${BIBLE_API_BASE}${endpoint}`;
+  console.log('Fetching Bible API:', url);
+  
+  try {
+    const response = await fetch(url);
 
-  if (!response.ok) {
-    throw new Error(`Bible API error: ${response.status}`);
+    if (!response.ok) {
+      console.error('Bible API response not ok:', response.status, response.statusText);
+      throw new Error(`Bible API error: ${response.status} ${response.statusText}`);
+    }
+
+    return response.json();
+  } catch (error) {
+    console.error('Bible API fetch error:', error instanceof Error ? error.message : String(error));
+    console.error('URL attempted:', url);
+    throw error;
   }
-
-  return response.json();
 }
 
 function getVersion(version: string): string {

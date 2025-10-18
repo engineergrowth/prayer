@@ -37,10 +37,14 @@ async function getUserBibleVersion(userId?: string): Promise<string> {
  */
 router.get('/books', authenticateToken, async (req, res, next) => {
   try {
+    console.log('Bible books route hit, user:', req.user?.id);
     const version = await getUserBibleVersion(req.user?.id);
+    console.log('User Bible version:', version);
     const books = await getBibleBooks(version);
+    console.log('Books fetched successfully:', books.length);
     res.json(books);
   } catch (error) {
+    console.error('Error in Bible books route:', error);
     next(error);
   }
 });
