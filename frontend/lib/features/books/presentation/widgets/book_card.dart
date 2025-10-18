@@ -19,6 +19,7 @@ class BookCard extends StatelessWidget {
     }
   }
 
+
   @override
   Widget build(BuildContext context) {
     return Card(
@@ -82,8 +83,6 @@ class BookCard extends StatelessWidget {
                             ),
                           );
                         },
-                        // Remove any CORS-related headers - they don't work client-side
-                        // The image server needs to have proper CORS headers configured
                       ),
                     ),
                   ),
@@ -112,12 +111,15 @@ class BookCard extends StatelessWidget {
                                   color: Theme.of(context).colorScheme.primary,
                                 ),
                                 const SizedBox(width: 2),
-                                Text(
-                                  'Featured',
-                                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                    color: Theme.of(context).colorScheme.primary,
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 9,
+                                Flexible(
+                                  child: Text(
+                                    'Featured',
+                                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                      color: Theme.of(context).colorScheme.primary,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 9,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
                               ],
