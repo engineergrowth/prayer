@@ -116,7 +116,7 @@ export async function getChapterContent(chapterId: string, version: string = 'WE
 
   // Convert HTML to formatted text with markers
   content = content
-    .replace(/<p>/g, '\n\n')  // Paragraph breaks
+    .replace(/<p>/g, '\n')  // Single line break for paragraphs
     .replace(/<\/p>/g, '')
     .replace(/<sup>(\d+)<\/sup>/g, (_match: string, num: string) => {
       // Convert to superscript numbers
