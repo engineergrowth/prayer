@@ -237,12 +237,11 @@ class _ReflectPageState extends State<ReflectPage> {
   }
 
   Widget _buildMainReflectionView() {
-    return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
+    return SafeArea(
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
               children: [
                 const SizedBox(height: 20),
                 // Large icon
@@ -375,16 +374,14 @@ class _ReflectPageState extends State<ReflectPage> {
             ),
           ),
         ),
-      ),
-    );
+      );
   }
 
   Widget _buildReflectionResultView() {
-    return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 20),
@@ -678,8 +675,7 @@ class _ReflectPageState extends State<ReflectPage> {
             ],
           ),
         ),
-      ),
-    );
+      );
   }
 
   Widget _buildPastReflectionsView() {

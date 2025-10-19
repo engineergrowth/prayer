@@ -12,10 +12,9 @@ class BiblePage extends ConsumerWidget {
     final versionsAsync = ref.watch(bibleVersionsProvider);
     final currentVersionAsync = ref.watch(currentBibleVersionProvider);
 
-    return Scaffold(
-      body: SafeArea(
-        child: booksAsync.when(
-          data: (books) {
+    return SafeArea(
+      child: booksAsync.when(
+        data: (books) {
             final currentVersion = currentVersionAsync.value ?? 'BSB';
             final versionName = versionsAsync.value?.firstWhere(
               (v) => v['abbreviation'] == currentVersion,
@@ -134,23 +133,22 @@ class BiblePage extends ConsumerWidget {
               ],
             );
           },
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, stack) => Center(
-            child: Padding(
-              padding: const EdgeInsets.all(32.0),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.error_outline, size: 48, color: Colors.red),
-                  const SizedBox(height: 16),
-                  Text('Error loading books: $error'),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: () => ref.invalidate(bibleBooksProvider),
-                    child: const Text('Retry'),
-                  ),
-                ],
-              ),
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, stack) => Center(
+          child: Padding(
+            padding: const EdgeInsets.all(32.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                const SizedBox(height: 16),
+                Text('Error loading books: $error'),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: () => ref.invalidate(bibleBooksProvider),
+                  child: const Text('Retry'),
+                ),
+              ],
             ),
           ),
         ),

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:go_router/go_router.dart';
 import '../../providers/books_provider.dart';
 import '../widgets/book_card.dart';
 import '../../../../core/models/book.dart';
+import '../../../main/presentation/widgets/app_drawer.dart';
+import '../../../main/presentation/widgets/bottom_navigation.dart';
 
 class BooksPage extends ConsumerStatefulWidget {
   const BooksPage({super.key});
@@ -13,8 +16,10 @@ class BooksPage extends ConsumerStatefulWidget {
 }
 
 class _BooksPageState extends ConsumerState<BooksPage> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   String _selectedCategory = 'All';
-  
+  int _currentNavIndex = 0; // Default to Home tab
+
   static const List<String> _categories = [
     'All',
     'Foundations',
@@ -71,6 +76,8 @@ class _BooksPageState extends ConsumerState<BooksPage> {
     final featuredBooksAsync = ref.watch(featuredBooksProvider);
 
     return Scaffold(
+      key: _scaffoldKey,
+      endDrawer: const AppDrawer(),
       body: Stack(
         children: [
           RefreshIndicator(
@@ -255,24 +262,52 @@ class _BooksPageState extends ConsumerState<BooksPage> {
           ],
         ),
       ),
-          // Hamburger menu button in top-right
+          // Hamburger menu button with "Explore" text in top-right
           Positioned(
             top: 0,
             right: 8,
             child: SafeArea(
-              child: IconButton(
-                icon: Icon(
-                  Icons.menu,
-                  color: Theme.of(context).colorScheme.primary,
-                  size: 28,
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () {
+                    _scaffoldKey.currentState?.openEndDrawer();
+                  },
+                  borderRadius: BorderRadius.circular(20),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Explore',
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.primary,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.menu,
+                          color: Theme.of(context).colorScheme.primary,
+                          size: 28,
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                onPressed: () {
-                  Scaffold.of(context).openEndDrawer();
-                },
               ),
             ),
           ),
         ],
+      ),
+      bottomNavigationBar: BottomNavigation(
+        currentIndex: _currentNavIndex,
+        onTap: (index) {
+          // Navigate to main page with the selected tab
+          context.go('/main?tab=$index');
+        },
       ),
     );
   }

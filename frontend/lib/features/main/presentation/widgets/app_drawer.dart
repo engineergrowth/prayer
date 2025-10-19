@@ -127,18 +127,29 @@ class AppDrawer extends StatelessWidget {
                     ),
                     onTap: () {
                       Navigator.pop(context);
-                      if (item['title'] == 'Books') {
-                        context.go('/main/books');
-                      } else {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('${item['title']} - Coming soon'),
-                            behavior: SnackBarBehavior.floating,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
+                      switch (item['title']) {
+                        case 'Account':
+                          context.go('/main/account');
+                          break;
+                        case 'Bible 101':
+                          context.go('/main/bible101');
+                          break;
+                        case 'Books':
+                          context.go('/main/books');
+                          break;
+                        case 'Music':
+                          context.go('/main/music');
+                          break;
+                        default:
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('${item['title']} - Coming soon'),
+                              behavior: SnackBarBehavior.floating,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
                             ),
-                          ),
-                        );
+                          );
                       }
                     },
                   );

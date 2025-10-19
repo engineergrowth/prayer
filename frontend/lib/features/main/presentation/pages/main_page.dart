@@ -8,16 +8,34 @@ import '../widgets/bottom_navigation.dart';
 import '../widgets/tab_navigator.dart';
 
 class MainPage extends ConsumerStatefulWidget {
-  const MainPage({super.key});
+  final int initialTab;
+
+  const MainPage({super.key, this.initialTab = 0});
 
   @override
   ConsumerState<MainPage> createState() => _MainPageState();
 }
 
 class _MainPageState extends ConsumerState<MainPage> {
-  int _currentIndex = 0;
+  late int _currentIndex;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  
+
+  @override
+  void initState() {
+    super.initState();
+    _currentIndex = widget.initialTab;
+  }
+
+  @override
+  void didUpdateWidget(MainPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialTab != widget.initialTab) {
+      setState(() {
+        _currentIndex = widget.initialTab;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authStateProvider);
@@ -47,20 +65,41 @@ class _MainPageState extends ConsumerState<MainPage> {
                   });
                 },
               ),
-              // Hamburger menu button in top-right
+              // Hamburger menu button with "Explore" text in top-right
               Positioned(
                 top: 0,
                 right: 8,
                 child: SafeArea(
-                  child: IconButton(
-                    icon: Icon(
-                      Icons.menu,
-                      color: Theme.of(context).colorScheme.primary,
-                      size: 28,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () {
+                        _scaffoldKey.currentState?.openEndDrawer();
+                      },
+                      borderRadius: BorderRadius.circular(20),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Explore',
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.primary,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(
+                              Icons.menu,
+                              color: Theme.of(context).colorScheme.primary,
+                              size: 28,
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                    onPressed: () {
-                      _scaffoldKey.currentState?.openEndDrawer();
-                    },
                   ),
                 ),
               ),

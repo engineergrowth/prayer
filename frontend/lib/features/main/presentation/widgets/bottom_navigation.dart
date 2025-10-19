@@ -37,6 +37,11 @@ class BottomNavigation extends StatelessWidget {
           activeIcon: Icon(Icons.menu_book),
           label: 'Bible',
         ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.forum_outlined),
+          activeIcon: Icon(Icons.forum),
+          label: 'Discussion',
+        ),
       ],
     );
   }

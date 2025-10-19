@@ -13,6 +13,9 @@ import '../../features/bible/presentation/pages/book_chapters_page.dart';
 import '../../features/bible/presentation/pages/chapter_content_page.dart';
 import '../../features/churches/presentation/pages/churches_page.dart';
 import '../../features/books/presentation/pages/books_page.dart';
+import '../../features/account/presentation/pages/account_page.dart';
+import '../../features/bible101/presentation/pages/bible101_page.dart';
+import '../../features/music/presentation/pages/music_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authStateProvider);
@@ -92,7 +95,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Main app with bottom navigation
       GoRoute(
         path: '/main',
-        builder: (context, state) => const MainPage(),
+        builder: (context, state) {
+          final tabParam = state.uri.queryParameters['tab'];
+          final initialTab = tabParam != null ? int.tryParse(tabParam) ?? 0 : 0;
+          return MainPage(initialTab: initialTab);
+        },
         routes: [
           // Reflect tab routes
           GoRoute(
@@ -170,6 +177,24 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'books',
             builder: (context, state) => const BooksPage(),
+          ),
+
+          // Account route
+          GoRoute(
+            path: 'account',
+            builder: (context, state) => const AccountPage(),
+          ),
+
+          // Bible 101 route
+          GoRoute(
+            path: 'bible101',
+            builder: (context, state) => const Bible101Page(),
+          ),
+
+          // Music route
+          GoRoute(
+            path: 'music',
+            builder: (context, state) => const MusicPage(),
           ),
         ],
       ),
