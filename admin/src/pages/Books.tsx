@@ -62,7 +62,7 @@ const Books = () => {
     description: '',
     imageUrl: '',
     amazonLink: '',
-    category: null as string | null,
+    category: 'Foundations',
     isFeatured: false,
   });
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -198,7 +198,7 @@ const Books = () => {
       description: '',
       imageUrl: '',
       amazonLink: '',
-      category: null,
+      category: 'Foundations',
       isFeatured: false,
     });
     setImagePreview(null);
@@ -407,11 +407,7 @@ const Books = () => {
                     <TableCell className="font-medium">{item.title}</TableCell>
                     <TableCell>{item.author}</TableCell>
                     <TableCell>
-                      {item.category ? (
-                        <Badge variant="outline">{item.category}</Badge>
-                      ) : (
-                        <Badge variant="secondary">No Category</Badge>
-                      )}
+                      <Badge variant="outline">{item.category || 'No Category'}</Badge>
                     </TableCell>
                     <TableCell className="max-w-xs truncate">{item.description}</TableCell>
                     <TableCell>
@@ -549,16 +545,15 @@ const Books = () => {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="category">Category (Optional)</Label>
+              <Label htmlFor="category">Category *</Label>
               <Select
-                value={formData.category || ""}
-                onValueChange={(value) => setFormData({ ...formData, category: value || null })}
+                value={formData.category}
+                onValueChange={(value) => setFormData({ ...formData, category: value })}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Select a category (optional)" />
+                  <SelectValue placeholder="Select a category" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">No Category</SelectItem>
                   <SelectItem value="Foundations">Foundations</SelectItem>
                   <SelectItem value="Inner Life">Inner Life</SelectItem>
                   <SelectItem value="Faith in Action">Faith in Action</SelectItem>
