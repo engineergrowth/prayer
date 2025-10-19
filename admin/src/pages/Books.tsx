@@ -22,6 +22,13 @@ import {
 } from '@/components/ui/dialog';
 import { Plus, Search, Edit, Trash2, BookOpen, Upload, X, Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import axios from 'axios';
 import { useToast } from '@/hooks/use-toast';
 import { getAuthToken } from '@/lib/auth';
@@ -33,6 +40,7 @@ interface Book {
   description: string;
   imageUrl: string;
   amazonLink: string;
+  category: string;
   isFeatured: boolean;
   featuredOrder: number | null;
   createdAt: string;
@@ -54,6 +62,7 @@ const Books = () => {
     description: '',
     imageUrl: '',
     amazonLink: '',
+    category: 'Foundations',
     isFeatured: false,
   });
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -173,6 +182,7 @@ const Books = () => {
       description: book.description,
       imageUrl: book.imageUrl,
       amazonLink: book.amazonLink,
+      category: book.category,
       isFeatured: book.isFeatured,
     });
     setImagePreview(book.imageUrl);
@@ -188,6 +198,7 @@ const Books = () => {
       description: '',
       imageUrl: '',
       amazonLink: '',
+      category: 'Foundations',
       isFeatured: false,
     });
     setImagePreview(null);
@@ -355,6 +366,7 @@ const Books = () => {
                   <TableHead>Cover</TableHead>
                   <TableHead>Title</TableHead>
                   <TableHead>Author</TableHead>
+                  <TableHead>Category</TableHead>
                   <TableHead>Description</TableHead>
                   <TableHead>Featured</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
@@ -394,6 +406,9 @@ const Books = () => {
                     </TableCell>
                     <TableCell className="font-medium">{item.title}</TableCell>
                     <TableCell>{item.author}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline">{item.category}</Badge>
+                    </TableCell>
                     <TableCell className="max-w-xs truncate">{item.description}</TableCell>
                     <TableCell>
                       {item.isFeatured ? (
@@ -528,6 +543,24 @@ const Books = () => {
                 onChange={(e) => setFormData({ ...formData, amazonLink: e.target.value })}
                 placeholder="https://amazon.com/book-link"
               />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="category">Category *</Label>
+              <Select
+                value={formData.category}
+                onValueChange={(value) => setFormData({ ...formData, category: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a category" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Foundations">Foundations</SelectItem>
+                  <SelectItem value="Inner Life">Inner Life</SelectItem>
+                  <SelectItem value="Faith in Action">Faith in Action</SelectItem>
+                  <SelectItem value="Deep Dive">Deep Dive</SelectItem>
+                  <SelectItem value="Timeless Classics">Timeless Classics</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-2">
               <div className="flex items-center space-x-2">

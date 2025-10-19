@@ -5,12 +5,35 @@ import '../../providers/books_provider.dart';
 import '../widgets/book_card.dart';
 import '../../../../core/models/book.dart';
 
-class BooksPage extends ConsumerWidget {
+class BooksPage extends ConsumerStatefulWidget {
   const BooksPage({super.key});
+
+  @override
+  ConsumerState<BooksPage> createState() => _BooksPageState();
+}
+
+class _BooksPageState extends ConsumerState<BooksPage> {
+  String _selectedCategory = 'All';
+  
+  static const List<String> _categories = [
+    'All',
+    'Foundations',
+    'Inner Life',
+    'Faith in Action',
+    'Deep Dive',
+    'Timeless Classics',
+  ];
 
   Future<void> _refreshBooks(WidgetRef ref) async {
     ref.invalidate(booksProvider);
     ref.invalidate(featuredBooksProvider);
+  }
+
+  List<Book> _filterBooksByCategory(List<Book> books) {
+    if (_selectedCategory == 'All') {
+      return books;
+    }
+    return books.where((book) => book.category == _selectedCategory).toList();
   }
 
   Future<void> _launchAmazonLink(String url, BuildContext context) async {
@@ -68,10 +91,60 @@ class BooksPage extends ConsumerWidget {
               ),
             ),
 
+            // Category filter tags
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: _categories.map((category) {
+                      final isSelected = category == _selectedCategory;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: GestureDetector(
+                          onTap: () {
+                            setState(() {
+                              _selectedCategory = category;
+                            });
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: isSelected 
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Theme.of(context).colorScheme.surface,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: isSelected
+                                    ? Theme.of(context).colorScheme.primary
+                                    : Theme.of(context).colorScheme.outline.withOpacity(0.3),
+                                width: 1,
+                              ),
+                            ),
+                            child: Text(
+                              category,
+                              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                color: isSelected
+                                    ? Colors.white
+                                    : Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ),
+            ),
+
             // All books section
             booksAsync.when(
               data: (books) {
-                if (books.isEmpty) {
+                final filteredBooks = _filterBooksByCategory(books);
+                if (filteredBooks.isEmpty) {
                   return SliverFillRemaining(
                     child: Center(
                       child: Column(
@@ -84,14 +157,18 @@ class BooksPage extends ConsumerWidget {
                           ),
                           const SizedBox(height: 16),
                           Text(
-                            'No books available',
+                            _selectedCategory == 'All' 
+                                ? 'No books available'
+                                : 'No books in $_selectedCategory',
                             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                               color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
                             ),
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'Check back later for new recommendations',
+                            _selectedCategory == 'All'
+                                ? 'Check back later for new recommendations'
+                                : 'Try selecting a different category',
                             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
                             ),
@@ -110,12 +187,12 @@ class BooksPage extends ConsumerWidget {
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 12),
                           child: BookCard(
-                            book: books[index],
-                            onTap: () => _launchAmazonLink(books[index].amazonLink, context),
+                            book: filteredBooks[index],
+                            onTap: () => _launchAmazonLink(filteredBooks[index].amazonLink, context),
                           ),
                         );
                       },
-                      childCount: books.length,
+                      childCount: filteredBooks.length,
                     ),
                   ),
                 );

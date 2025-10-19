@@ -263,10 +263,10 @@ const Concerts = () => {
   };
 
   const handleSave = async () => {
-    if (!formData.artist || !formData.city || !formData.state || !formData.country || !formData.ticketUrl || !formData.imageUrl || !formData.date) {
+    if (!formData.artist || !formData.city || !formData.state || !formData.country || !formData.ticketUrl || !formData.date) {
       toast({
         title: 'Error',
-        description: 'Please fill in all required fields including concert poster image',
+        description: 'Please fill in all required fields',
         variant: 'destructive',
       });
       return;
@@ -281,7 +281,7 @@ const Concerts = () => {
         state: formData.state,
         country: formData.country,
         ticketUrl: formData.ticketUrl,
-        imageUrl: formData.imageUrl,
+        imageUrl: formData.imageUrl || null,
         date: new Date(formData.date).toISOString(),
         isFeatured: formData.isFeatured,
         featuredOrder: null,
@@ -487,7 +487,7 @@ const Concerts = () => {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="image">Concert Poster Image *</Label>
+              <Label htmlFor="image">Concert Poster Image (Optional)</Label>
               <div className="space-y-2">
                 {imagePreview ? (
                   <div className="relative">
@@ -509,7 +509,7 @@ const Concerts = () => {
                 ) : (
                   <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
                     <Upload className="mx-auto h-12 w-12 text-gray-400" />
-                    <p className="mt-2 text-sm text-gray-600">Upload concert poster/promotional image</p>
+                    <p className="mt-2 text-sm text-gray-600">Upload concert poster/promotional image (optional)</p>
                     {selectedFileName && (
                       <p className="mt-1 text-xs text-gray-500">Selected: {selectedFileName}</p>
                     )}

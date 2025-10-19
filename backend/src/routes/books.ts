@@ -15,6 +15,9 @@ const createBookSchema = z.object({
   description: z.string().min(1, 'Description is required'),
   imageUrl: z.string().url(),
   amazonLink: z.string().url(),
+  category: z.enum(['Foundations', 'Inner Life', 'Faith in Action', 'Deep Dive', 'Timeless Classics'], {
+    errorMap: () => ({ message: 'Category must be one of: Foundations, Inner Life, Faith in Action, Deep Dive, Timeless Classics' })
+  }),
   isFeatured: z.boolean().optional().default(false),
   featuredOrder: z.number().int().positive().nullable().optional(),
 });

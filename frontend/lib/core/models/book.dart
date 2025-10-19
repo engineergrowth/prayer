@@ -12,6 +12,7 @@ class Book with _$Book {
     required String description,
     required String imageUrl,
     required String amazonLink,
+    required String category,
     required bool isFeatured,
     int? featuredOrder,
     required DateTime createdAt,

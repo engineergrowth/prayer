@@ -16,7 +16,7 @@ const createConcertSchema = z.object({
   state: z.string().min(1, 'State is required'),
   country: z.string().min(1, 'Country is required'),
   ticketUrl: z.string().url('Valid ticket URL is required'),
-  imageUrl: z.string().url('Valid image URL is required'),
+  imageUrl: z.string().url('Valid image URL is required').optional().nullable(),
   date: z.string().datetime('Valid date is required'),
   isFeatured: z.boolean().optional().default(false),
   featuredOrder: z.number().int().positive().nullable().optional(),

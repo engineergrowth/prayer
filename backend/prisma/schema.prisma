@@ -247,12 +247,14 @@ model Book {
   description   String   @db.Text
   imageUrl      String
   amazonLink    String
+  category      String   // Book category: Foundations, Inner Life, Faith in Action, Deep Dive, Timeless Classics
   isFeatured    Boolean  @default(false)
   featuredOrder Int?     // Controls order of featured books (1, 2, 3, etc.)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
   @@index([isFeatured, featuredOrder])
+  @@index([category])
 }
 
 model Music {
@@ -276,7 +278,7 @@ model Concert {
   state         String
   country       String
   ticketUrl     String   // URL to purchase tickets
-  imageUrl      String   // Concert poster/promotional image
+  imageUrl      String?  // Concert poster/promotional image (optional)
   date          DateTime @db.Date // Date of the concert (date only, no time)
   isFeatured    Boolean  @default(false)
   featuredOrder Int?     // Controls order of featured concerts (1, 2, 3, etc.)
