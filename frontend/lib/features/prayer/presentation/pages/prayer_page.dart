@@ -17,15 +17,15 @@ class PrayerPage extends ConsumerStatefulWidget {
   ConsumerState<PrayerPage> createState() => _PrayerPageState();
 }
 
-class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStateMixin {
-  late TabController _tabController;
+class _PrayerPageState extends ConsumerState<PrayerPage> {
   final List<PrayerRequest> _requests = [];
   final List<PrayerMessage> _messages = [];
   PrayerTask? _currentTask;
   bool _isLoading = false;
   bool _isInDialogFlow = false;
+  bool _showMyRequests = false;
   Timer? _prayerTimeoutTimer;
-  
+
   // Simple daily limits
   int _prayersRemaining = 3; // Pray for others
   int _requestsRemaining = 3; // Post prayer requests
@@ -35,19 +35,12 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
-    _tabController.addListener(() {
-      if (_tabController.index == 1) {
-        _loadMyRequests();
-      }
-    });
     _loadData();
   }
 
   @override
   void dispose() {
     _prayerTimeoutTimer?.cancel();
-    _tabController.dispose();
     super.dispose();
   }
 
@@ -990,32 +983,9 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
     return Scaffold(
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: [
-                Container(
-                  color: Theme.of(context).colorScheme.primary,
-                  child: TabBar(
-          controller: _tabController,
-                    labelColor: Colors.white,
-                    unselectedLabelColor: Colors.white70,
-                    indicatorColor: Colors.white,
-          tabs: const [
-                      Tab(text: 'Prayer', icon: Icon(Icons.favorite)),
-            Tab(text: 'My Requests', icon: Icon(Icons.list)),
-          ],
-        ),
-      ),
-                Expanded(
-                  child: TabBarView(
-              controller: _tabController,
-              children: [
-                _buildPrayForOthersTab(),
-                _buildMyRequestsTab(),
-              ],
-            ),
-                ),
-              ],
-      ),
+          : _showMyRequests
+              ? _buildMyRequestsView()
+              : _buildPrayForOthersTab(),
     );
   }
 
@@ -1207,59 +1177,94 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
                 ),
               ),
             ],
+            const SizedBox(height: 32),
+
+            // My Requests button at bottom
+            if (_requests.isNotEmpty)
+              TextButton.icon(
+                onPressed: () {
+                  setState(() {
+                    _showMyRequests = true;
+                  });
+                },
+                icon: Icon(
+                  Icons.list,
+                  size: 20,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                label: Text(
+                  'View My Requests',
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+              ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildMyRequestsTab() {
-    if (_requests.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.list_alt,
-                size: 80,
-                color: Theme.of(context).colorScheme.primary.withOpacity(0.5),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                'No Prayer Requests Yet',
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'You haven\'t submitted any prayer requests yet. Go to the Prayer tab to get started.',
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-                  height: 1.5,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 32),
-              ElevatedButton.icon(
-                onPressed: () {
-                  _tabController.animateTo(0);
-                },
-                icon: const Icon(Icons.favorite),
-                label: const Text('Go to Prayer Tab'),
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                ),
-              ),
-            ],
-          ),
+  Widget _buildMyRequestsView() {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('My Requests'),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            setState(() {
+              _showMyRequests = false;
+            });
+          },
         ),
-      );
-    }
-
-    return RefreshIndicator(
-      onRefresh: _loadData,
-      child: ListView(
+      ),
+      body: _requests.isEmpty
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.list_alt,
+                      size: 80,
+                      color: Theme.of(context).colorScheme.primary.withOpacity(0.5),
+                    ),
+                    const SizedBox(height: 24),
+                    Text(
+                      'No Prayer Requests Yet',
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'You haven\'t submitted any prayer requests yet.',
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                        height: 1.5,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 32),
+                    ElevatedButton.icon(
+                      onPressed: () {
+                        setState(() {
+                          _showMyRequests = false;
+                        });
+                      },
+                      icon: const Icon(Icons.favorite),
+                      label: const Text('Back to Prayer'),
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : RefreshIndicator(
+              onRefresh: _loadData,
+              child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           // Messages section
@@ -1324,8 +1329,8 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
           // Prayer requests
           ..._requests.map((request) {
             final messageCount = _messages.where((m) => m.requestId == request.id).length;
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 16),
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 16),
               child: PrayerRequestCard(
                 request: request,
                 messageCount: messageCount,
@@ -1336,6 +1341,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with TickerProviderStat
           }).toList(),
         ],
       ),
+            ),
     );
   }
   
