@@ -247,7 +247,7 @@ model Book {
   description   String   @db.Text
   imageUrl      String
   amazonLink    String
-  category      String   // Book category: Foundations, Inner Life, Faith in Action, Deep Dive, Timeless Classics
+  category      String?  // Book category: Foundations, Inner Life, Faith in Action, Deep Dive, Timeless Classics (optional)
   isFeatured    Boolean  @default(false)
   featuredOrder Int?     // Controls order of featured books (1, 2, 3, etc.)
   createdAt     DateTime @default(now())

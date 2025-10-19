@@ -40,7 +40,7 @@ interface Book {
   description: string;
   imageUrl: string;
   amazonLink: string;
-  category: string;
+  category: string | null;
   isFeatured: boolean;
   featuredOrder: number | null;
   createdAt: string;
@@ -62,7 +62,7 @@ const Books = () => {
     description: '',
     imageUrl: '',
     amazonLink: '',
-    category: 'Foundations',
+    category: null as string | null,
     isFeatured: false,
   });
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -198,7 +198,7 @@ const Books = () => {
       description: '',
       imageUrl: '',
       amazonLink: '',
-      category: 'Foundations',
+      category: null,
       isFeatured: false,
     });
     setImagePreview(null);
@@ -407,7 +407,11 @@ const Books = () => {
                     <TableCell className="font-medium">{item.title}</TableCell>
                     <TableCell>{item.author}</TableCell>
                     <TableCell>
-                      <Badge variant="outline">{item.category}</Badge>
+                      {item.category ? (
+                        <Badge variant="outline">{item.category}</Badge>
+                      ) : (
+                        <Badge variant="secondary">No Category</Badge>
+                      )}
                     </TableCell>
                     <TableCell className="max-w-xs truncate">{item.description}</TableCell>
                     <TableCell>
@@ -545,15 +549,16 @@ const Books = () => {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="category">Category *</Label>
+              <Label htmlFor="category">Category (Optional)</Label>
               <Select
-                value={formData.category}
-                onValueChange={(value) => setFormData({ ...formData, category: value })}
+                value={formData.category || ""}
+                onValueChange={(value) => setFormData({ ...formData, category: value || null })}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Select a category" />
+                  <SelectValue placeholder="Select a category (optional)" />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="">No Category</SelectItem>
                   <SelectItem value="Foundations">Foundations</SelectItem>
                   <SelectItem value="Inner Life">Inner Life</SelectItem>
                   <SelectItem value="Faith in Action">Faith in Action</SelectItem>
