@@ -66,7 +66,7 @@ class _BooksPageState extends ConsumerState<BooksPage> {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final booksAsync = ref.watch(booksProvider);
     final featuredBooksAsync = ref.watch(featuredBooksProvider);
 
