@@ -31,18 +31,18 @@ class BookCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header with featured badge and image
+              // Top row with image and basic info
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Book cover image
                   Container(
-                    width: 80,
-                    height: 120,
+                    width: 70,
+                    height: 90,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(8),
                       boxShadow: [
@@ -86,76 +86,60 @@ class BookCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 16),
                   
-                  // Book details
+                  const SizedBox(width: 12),
+                  
+                  // Title and author section
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
                       children: [
                         // Featured badge
                         if (book.isFeatured) ...[
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                              border: Border.all(color: Colors.green, width: 1),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
-                                  Icons.star,
-                                  size: 10,
-                                  color: Theme.of(context).colorScheme.primary,
-                                ),
-                                const SizedBox(width: 2),
-                                Flexible(
-                                  child: Text(
-                                    'Featured',
-                                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                      color: Theme.of(context).colorScheme.primary,
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 9,
-                                    ),
-                                    overflow: TextOverflow.ellipsis,
+                                Icon(Icons.star, size: 10, color: Colors.green),
+                                const SizedBox(width: 4),
+                                Text(
+                                  'Featured',
+                                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                    color: Colors.green,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 9,
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 6),
                         ],
                         
                         // Book title
                         Text(
                           book.title,
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.w600,
                             height: 1.2,
+                            fontSize: MediaQuery.of(context).size.width > 600 ? 20 : null,
                           ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 4),
+                        
+                        const SizedBox(height: 6),
                         
                         // Author
                         Text(
                           'by ${book.author}',
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
                             fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        
-                        // Description
-                        Text(
-                          book.description,
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
-                            height: 1.3,
+                            fontSize: MediaQuery.of(context).size.width > 600 ? 16 : null,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -166,46 +150,39 @@ class BookCard extends StatelessWidget {
                 ],
               ),
               
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
               
-              // Action buttons
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _launchAmazonLink,
-                      icon: const Icon(Icons.shopping_cart, size: 14),
-                      label: const Text('Amazon'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Theme.of(context).colorScheme.primary,
-                        side: BorderSide(
-                          color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                      ),
+              // Description - full width below the image with slight indent
+              if (book.description != null && book.description!.isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: Text(
+                    book.description!,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                      height: 1.4,
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(6),
+                ),
+                const SizedBox(height: 12),
+              ],
+              
+              // Action button - right aligned
+              Align(
+                alignment: Alignment.centerRight,
+                child: OutlinedButton.icon(
+                  onPressed: _launchAmazonLink,
+                  icon: const Icon(Icons.shopping_cart, size: 16),
+                  label: const Text('Purchase'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.primary,
+                    side: BorderSide(
+                      color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
                     ),
-                    child: IconButton(
-                      onPressed: _launchAmazonLink,
-                      icon: Icon(
-                        Icons.open_in_new,
-                        color: Theme.of(context).colorScheme.primary,
-                        size: 18,
-                      ),
-                      tooltip: 'Open in browser',
-                      constraints: const BoxConstraints(
-                        minWidth: 36,
-                        minHeight: 36,
-                      ),
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    minimumSize: const Size(0, 32),
                   ),
-                ],
+                ),
               ),
             ],
           ),

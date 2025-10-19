@@ -48,81 +48,24 @@ class BooksPage extends ConsumerWidget {
     final featuredBooksAsync = ref.watch(featuredBooksProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Books'),
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        elevation: 0,
-        actions: [
-          IconButton(
-            onPressed: () => _refreshBooks(ref),
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Refresh',
-          ),
-        ],
-      ),
-      body: RefreshIndicator(
+      body: Stack(
+        children: [
+          RefreshIndicator(
         onRefresh: () => _refreshBooks(ref),
         child: CustomScrollView(
           slivers: [
-            // Featured books section
-            featuredBooksAsync.when(
-              data: (featuredBooks) {
-                if (featuredBooks.isEmpty) return const SliverToBoxAdapter();
-                
-                return SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.star,
-                              color: Theme.of(context).colorScheme.primary,
-                              size: 20,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Featured Books',
-                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        SizedBox(
-                          height: 220,
-                          child: ListView.builder(
-                            scrollDirection: Axis.horizontal,
-                            itemCount: featuredBooks.length,
-                            itemBuilder: (context, index) {
-                              final book = featuredBooks[index];
-                              return SizedBox(
-                                width: 180,
-                                child: Padding(
-                                  padding: EdgeInsets.only(
-                                    right: index < featuredBooks.length - 1 ? 16 : 0,
-                                  ),
-                                  child: BookCard(
-                                    book: book,
-                                    onTap: () => _launchAmazonLink(book.amazonLink, context),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                      ],
-                    ),
+            // Compact header
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                child: Text(
+                  'Recommended Books',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
-                );
-              },
-              loading: () => const SliverToBoxAdapter(),
-              error: (error, stack) => const SliverToBoxAdapter(),
+                ),
+              ),
             ),
 
             // All books section
@@ -165,7 +108,7 @@ class BooksPage extends ConsumerWidget {
                     delegate: SliverChildBuilderDelegate(
                       (context, index) {
                         return Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
+                          padding: const EdgeInsets.only(bottom: 12),
                           child: BookCard(
                             book: books[index],
                             onTap: () => _launchAmazonLink(books[index].amazonLink, context),
@@ -234,6 +177,25 @@ class BooksPage extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+          // Hamburger menu button in top-right
+          Positioned(
+            top: 0,
+            right: 8,
+            child: SafeArea(
+              child: IconButton(
+                icon: Icon(
+                  Icons.menu,
+                  color: Theme.of(context).colorScheme.primary,
+                  size: 28,
+                ),
+                onPressed: () {
+                  Scaffold.of(context).openEndDrawer();
+                },
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
