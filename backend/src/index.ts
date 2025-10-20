@@ -20,6 +20,7 @@ import { adminRoutes } from './routes/admin';
 import { booksRoutes } from './routes/books';
 import { musicRoutes } from './routes/music';
 import { concertsRoutes } from './routes/concerts';
+import { verseNotesRoutes } from './routes/verse-notes';
 import { initializeDatabase } from './lib/database';
 import { initializeRedis } from './lib/redis';
 import { initializeFirebase } from './lib/firebase';
@@ -97,6 +98,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/books', booksRoutes);
 app.use('/api/music', musicRoutes);
 app.use('/api/concerts', concertsRoutes);
+app.use('/api/verse-notes', verseNotesRoutes);
 
 // Error handling
 app.use(notFoundHandler);

@@ -1,9 +1,10 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/bible_provider.dart';
 
-class ChapterContentPage extends ConsumerWidget {
+class ChapterContentPage extends ConsumerStatefulWidget {
   final String chapterId;
   final String reference;
 
@@ -13,17 +14,155 @@ class ChapterContentPage extends ConsumerWidget {
     required this.reference,
   });
 
-  String get bookId => chapterId.split('.')[0];
+  @override
+  ConsumerState<ChapterContentPage> createState() => _ChapterContentPageState();
+}
+
+class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
+  double _fontSize = 18.0;
+  String? _selectedVerse;
+  String? _selectedVerseText;
+
+  String get bookId => widget.chapterId.split('.')[0];
+
+  // Superscript digits for verse numbers
+  static const _superscriptDigits = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  static const _normalDigits = '0123456789';
+
+  String _superscriptToNormal(String superscript) {
+    return superscript.split('').map((char) {
+      final index = _superscriptDigits.indexOf(char);
+      return index >= 0 ? _normalDigits[index] : char;
+    }).join();
+  }
+
+  bool _isSuperscriptDigit(String char) {
+    return _superscriptDigits.contains(char);
+  }
+
+  void _showVerseActions(String verseNumber, String verseText) {
+    setState(() {
+      _selectedVerse = verseNumber;
+      _selectedVerseText = verseText;
+    });
+
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => Container(
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Text(
+                '${widget.reference}:$verseNumber',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Text(
+                verseText.trim(),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Colors.grey[700],
+                  fontStyle: FontStyle.italic,
+                ),
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const Divider(height: 32),
+            ListTile(
+              leading: Icon(Icons.note_add, color: Theme.of(context).colorScheme.primary),
+              title: const Text('Add Note'),
+              onTap: () {
+                Navigator.pop(context);
+                _showNoteDialog(verseNumber, verseText);
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.share, color: Theme.of(context).colorScheme.primary),
+              title: const Text('Share'),
+              subtitle: const Text('Coming soon'),
+              enabled: false,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showNoteDialog(String verseNumber, String verseText) {
+    final noteController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Note for ${widget.reference}:$verseNumber'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              verseText.trim(),
+              style: TextStyle(
+                fontStyle: FontStyle.italic,
+                color: Colors.grey[600],
+                fontSize: 14,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: noteController,
+              decoration: const InputDecoration(
+                hintText: 'Write your note here...',
+                border: OutlineInputBorder(),
+              ),
+              maxLines: 5,
+              autofocus: true,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              // TODO: Save note to database
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Note functionality coming soon!')),
+              );
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
 
   List<InlineSpan> _parseContent(String content, BuildContext context) {
     final spans = <InlineSpan>[];
     final combinedRegex = RegExp(r'##(MAINTITLE|XREF|TITLE)##(.*?)##/\1##');
 
+    // Split by special markers first
     int lastIndex = 0;
     for (final match in combinedRegex.allMatches(content)) {
-      // Add text before marker
+      // Parse text before marker (may contain verses)
       if (match.start > lastIndex) {
-        spans.add(TextSpan(text: content.substring(lastIndex, match.start)));
+        spans.addAll(_parseVerses(content.substring(lastIndex, match.start), context));
       }
 
       final type = match.group(1) ?? '';
@@ -31,32 +170,29 @@ class ChapterContentPage extends ConsumerWidget {
 
       // Style based on type
       if (type == 'MAINTITLE') {
-        // Main chapter title - large, bold, centered
         spans.add(TextSpan(
           text: '\n$text\n',
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            fontSize: 24,
+            fontSize: _fontSize + 6,
             color: Theme.of(context).primaryColor,
           ),
         ));
       } else if (type == 'XREF') {
-        // Cross-references - small, italic, gray
         spans.add(TextSpan(
           text: '$text\n',
           style: TextStyle(
-            fontSize: 14,
+            fontSize: _fontSize - 4,
             fontStyle: FontStyle.italic,
             color: Colors.grey[600],
           ),
         ));
       } else if (type == 'TITLE') {
-        // Section titles - medium, bold, green
         spans.add(TextSpan(
           text: '\n\n$text\n',
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            fontSize: 19,
+            fontSize: _fontSize + 1,
             color: Theme.of(context).primaryColor,
           ),
         ));
@@ -65,21 +201,147 @@ class ChapterContentPage extends ConsumerWidget {
       lastIndex = match.end;
     }
 
-    // Add remaining text
+    // Parse remaining text (may contain verses)
     if (lastIndex < content.length) {
-      spans.add(TextSpan(text: content.substring(lastIndex)));
+      spans.addAll(_parseVerses(content.substring(lastIndex), context));
     }
 
     return spans;
   }
 
+  List<InlineSpan> _parseVerses(String text, BuildContext context) {
+    final spans = <InlineSpan>[];
+    final buffer = StringBuffer();
+    String? currentVerseNumber;
+    final currentVerseText = StringBuffer();
+
+    for (int i = 0; i < text.length; i++) {
+      final char = text[i];
+
+      // Check if this is a superscript digit (verse number)
+      if (_isSuperscriptDigit(char)) {
+        // Save any text before this verse number
+        if (buffer.isNotEmpty) {
+          if (currentVerseNumber != null) {
+            currentVerseText.write(buffer.toString());
+          }
+          spans.add(TextSpan(text: buffer.toString()));
+          buffer.clear();
+        }
+
+        // Collect the full verse number (might be multiple digits like ¹²³)
+        final verseNumberBuffer = StringBuffer();
+        int j = i;
+        while (j < text.length && _isSuperscriptDigit(text[j])) {
+          verseNumberBuffer.write(text[j]);
+          j++;
+        }
+
+        final superscriptNumber = verseNumberBuffer.toString();
+        final normalNumber = _superscriptToNormal(superscriptNumber);
+
+        // Save previous verse if exists
+        if (currentVerseNumber != null && currentVerseText.isNotEmpty) {
+          // Previous verse ends here
+        }
+
+        // Start tracking new verse
+        currentVerseNumber = normalNumber;
+        currentVerseText.clear();
+
+        // Add clickable verse number
+        spans.add(TextSpan(
+          text: superscriptNumber,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.primary,
+            fontWeight: FontWeight.bold,
+            fontSize: _fontSize * 0.7,
+          ),
+          recognizer: TapGestureRecognizer()
+            ..onTap = () {
+              _showVerseActions(normalNumber, currentVerseText.toString());
+            },
+        ));
+
+        i = j - 1; // Skip the digits we just processed
+      } else {
+        buffer.write(char);
+        if (currentVerseNumber != null) {
+          currentVerseText.write(char);
+        }
+      }
+    }
+
+    // Add any remaining text
+    if (buffer.isNotEmpty) {
+      spans.add(TextSpan(text: buffer.toString()));
+    }
+
+    return spans;
+  }
+
+  void _showFontSizeDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Text Size'),
+        content: StatefulBuilder(
+          builder: (context, setState) {
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('A'),
+                    Expanded(
+                      child: Slider(
+                        value: _fontSize,
+                        min: 14.0,
+                        max: 28.0,
+                        divisions: 7,
+                        label: _fontSize.round().toString(),
+                        onChanged: (value) {
+                          setState(() {
+                            _fontSize = value;
+                          });
+                          this.setState(() {
+                            _fontSize = value;
+                          });
+                        },
+                      ),
+                    ),
+                    const Text(
+                      'A',
+                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Sample text',
+                  style: TextStyle(fontSize: _fontSize),
+                ),
+              ],
+            );
+          },
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Done'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final contentAsync = ref.watch(chapterContentProvider(chapterId));
+  Widget build(BuildContext context) {
+    final contentAsync = ref.watch(chapterContentProvider(widget.chapterId));
     final chaptersAsync = ref.watch(bookChaptersProvider(bookId));
-    
-    // Debug: Check if reference contains newlines
-    final cleanReference = reference.replaceAll('\n', ' ').trim();
+
+    final cleanReference = widget.reference.replaceAll('\n', ' ').trim();
 
     return Scaffold(
       appBar: AppBar(
@@ -94,6 +356,13 @@ class ChapterContentPage extends ConsumerWidget {
         iconTheme: IconThemeData(
           color: Theme.of(context).colorScheme.primary,
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.text_fields),
+            onPressed: _showFontSizeDialog,
+            tooltip: 'Text Size',
+          ),
+        ],
       ),
       body: contentAsync.when(
         data: (content) => SingleChildScrollView(
@@ -105,7 +374,7 @@ class ChapterContentPage extends ConsumerWidget {
                 text: TextSpan(
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         height: 1.8,
-                        fontSize: 18,
+                        fontSize: _fontSize,
                       ),
                   children: _parseContent(content.content, context),
                 ),
@@ -113,7 +382,7 @@ class ChapterContentPage extends ConsumerWidget {
               const SizedBox(height: 40),
               chaptersAsync.when(
                 data: (chapters) {
-                  final currentIndex = chapters.indexWhere((ch) => ch.id == chapterId);
+                  final currentIndex = chapters.indexWhere((ch) => ch.id == widget.chapterId);
                   final hasPrevious = currentIndex > 0;
                   final hasNext = currentIndex < chapters.length - 1;
 
@@ -169,7 +438,7 @@ class ChapterContentPage extends ConsumerWidget {
               Text('Error loading chapter: $error'),
               const SizedBox(height: 16),
               ElevatedButton(
-                onPressed: () => ref.invalidate(chapterContentProvider(chapterId)),
+                onPressed: () => ref.invalidate(chapterContentProvider(widget.chapterId)),
                 child: const Text('Retry'),
               ),
             ],

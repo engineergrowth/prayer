@@ -76,6 +76,7 @@ model User {
   manages         Church[]
   reports         PrayerReport[]
   skips           PrayerSkip[]        @relation("SkipperRef")
+  verseNotes      VerseNote[]
 }
 
 model UserProfile {
@@ -84,6 +85,7 @@ model UserProfile {
   user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   denominations      String[] @default([])
   bibleTranslation   String   @default("BSB")
+  bibleFontSize      Float    @default(18.0)
   includeApocrypha   Boolean  @default(false)
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
@@ -287,4 +289,18 @@ model Concert {
 
   @@index([isFeatured, featuredOrder])
   @@index([date])
+}
+
+model VerseNote {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verseRef      String   // e.g., "Genesis 1:1" or "John 3:16"
+  verseText     String   @db.Text // The actual verse text for reference
+  note          String   @db.Text // User's note/journal entry
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([userId, verseRef])
+  @@index([userId, createdAt])
 }

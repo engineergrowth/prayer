@@ -179,10 +179,35 @@ class ApiClient {
   Future<Response> getBooks() async {
     return _dio.get('/books');
   }
-  
+
   Future<Response> getFeaturedBooks() async {
     return _dio.get('/books', queryParameters: {
       'featured': 'true',
     });
+  }
+
+  // Verse Notes endpoints
+  Future<Response> getVerseNotes({String? chapterId}) async {
+    return _dio.get('/verse-notes', queryParameters: chapterId != null ? {'chapterId': chapterId} : null);
+  }
+
+  Future<Response> createVerseNote({
+    required String verseRef,
+    required String verseText,
+    required String note,
+  }) async {
+    return _dio.post('/verse-notes', data: {
+      'verseRef': verseRef,
+      'verseText': verseText,
+      'note': note,
+    });
+  }
+
+  Future<Response> updateVerseNote(String id, String note) async {
+    return _dio.patch('/verse-notes/$id', data: {'note': note});
+  }
+
+  Future<Response> deleteVerseNote(String id) async {
+    return _dio.delete('/verse-notes/$id');
   }
 }

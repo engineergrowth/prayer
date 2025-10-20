@@ -23,6 +23,7 @@ const router = Router();
 const updateProfileSchema = z.object({
   denominations: z.array(z.string()).optional(),
   bibleTranslation: z.string().optional(),
+  bibleFontSize: z.number().min(14).max(28).optional(),
   includeApocrypha: z.boolean().optional(),
 });
 
