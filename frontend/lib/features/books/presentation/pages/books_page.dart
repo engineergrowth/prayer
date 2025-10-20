@@ -78,11 +78,50 @@ class _BooksPageState extends ConsumerState<BooksPage> {
     return Scaffold(
       key: _scaffoldKey,
       endDrawer: const AppDrawer(),
-      body: Stack(
-        children: [
-          RefreshIndicator(
-        onRefresh: () => _refreshBooks(ref),
-        child: CustomScrollView(
+      body: NestedScrollView(
+        headerSliverBuilder: (context, innerBoxIsScrolled) {
+          return [
+            SliverAppBar(
+              backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              floating: true,
+              snap: true,
+              automaticallyImplyLeading: false,
+              title: const SizedBox.shrink(),
+              actions: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 8.0),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Explore',
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      IconButton(
+                        icon: Icon(
+                          Icons.menu,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                        onPressed: () {
+                          _scaffoldKey.currentState?.openEndDrawer();
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ];
+        },
+        body: RefreshIndicator(
+          onRefresh: () => _refreshBooks(ref),
+          child: CustomScrollView(
           slivers: [
             // Compact header
             SliverToBoxAdapter(
@@ -261,46 +300,7 @@ class _BooksPageState extends ConsumerState<BooksPage> {
             ),
           ],
         ),
-      ),
-          // Hamburger menu button with "Explore" text in top-right
-          Positioned(
-            top: 0,
-            right: 8,
-            child: SafeArea(
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: () {
-                    _scaffoldKey.currentState?.openEndDrawer();
-                  },
-                  borderRadius: BorderRadius.circular(20),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'Explore',
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.primary,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Icon(
-                          Icons.menu,
-                          color: Theme.of(context).colorScheme.primary,
-                          size: 28,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
       bottomNavigationBar: BottomNavigation(
         currentIndex: _currentNavIndex,

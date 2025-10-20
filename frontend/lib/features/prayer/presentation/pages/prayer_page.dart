@@ -1188,7 +1188,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                   });
                 },
                 icon: Icon(
-                  Icons.list,
+                  Icons.person_outline,
                   size: 20,
                   color: Theme.of(context).colorScheme.primary,
                 ),
