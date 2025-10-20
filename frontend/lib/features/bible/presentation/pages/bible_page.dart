@@ -3,11 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/bible_provider.dart';
 
-class BiblePage extends ConsumerWidget {
+class BiblePage extends ConsumerStatefulWidget {
   const BiblePage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<BiblePage> createState() => _BiblePageState();
+}
+
+class _BiblePageState extends ConsumerState<BiblePage> {
+  String? _expandedBookId;
+
+  @override
+  Widget build(BuildContext context) {
     final booksAsync = ref.watch(bibleBooksProvider);
     final versionsAsync = ref.watch(bibleVersionsProvider);
     final currentVersionAsync = ref.watch(currentBibleVersionProvider);
@@ -47,7 +54,7 @@ class BiblePage extends ConsumerWidget {
                               data: (versions) {
                                 return InkWell(
                                   onTap: () {
-                                    _showTranslationPicker(context, ref, versions, currentVersion);
+                                    _showTranslationPicker(context, versions, currentVersion);
                                   },
                                   borderRadius: BorderRadius.circular(8),
                                   child: Container(
@@ -95,22 +102,38 @@ class BiblePage extends ConsumerWidget {
 
                 // Books list items
                 final book = books[index - 1]; // -1 because of header
-                return ListTile(
-                  leading: Icon(
-                    Icons.menu_book,
-                    color: Theme.of(context).primaryColor,
-                  ),
-                  title: Text(
-                    book.name,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
+                final isExpanded = _expandedBookId == book.id;
+
+                return Column(
+                  children: [
+                    ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                      title: Text(
+                        book.name,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      trailing: Icon(
+                        isExpanded ? Icons.expand_less : Icons.expand_more,
+                        size: 24,
+                      ),
+                      onTap: () {
+                        setState(() {
+                          _expandedBookId = isExpanded ? null : book.id;
+                        });
+                      },
                     ),
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    context.push('/main/bible/book/${book.id}', extra: book.name);
-                  },
+                    AnimatedCrossFade(
+                      firstChild: const SizedBox.shrink(),
+                      secondChild: _buildChapterGrid(book.id, book.name),
+                      crossFadeState: isExpanded
+                          ? CrossFadeState.showSecond
+                          : CrossFadeState.showFirst,
+                      duration: const Duration(milliseconds: 200),
+                    ),
+                  ],
                 );
               },
             );
@@ -138,9 +161,79 @@ class BiblePage extends ConsumerWidget {
     );
   }
 
+  Widget _buildChapterGrid(String bookId, String bookName) {
+    final chaptersAsync = ref.watch(bookChaptersProvider(bookId));
+
+    return chaptersAsync.when(
+      data: (chapters) {
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          color: Theme.of(context).colorScheme.surface,
+          child: GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 6,
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 8,
+              childAspectRatio: 1.2,
+            ),
+            itemCount: chapters.length,
+            itemBuilder: (context, index) {
+              final chapter = chapters[index];
+              return InkWell(
+                onTap: () {
+                  context.push(
+                    '/main/bible/chapter/${chapter.id}',
+                    extra: chapter.reference,
+                  );
+                },
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                      width: 1,
+                    ),
+                  ),
+                  child: Center(
+                    child: Text(
+                      chapter.number,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
+      loading: () => Container(
+        padding: const EdgeInsets.all(24),
+        child: Center(
+          child: CircularProgressIndicator(
+            color: Theme.of(context).colorScheme.primary,
+          ),
+        ),
+      ),
+      error: (error, stack) => Container(
+        padding: const EdgeInsets.all(16),
+        child: Text(
+          'Error loading chapters: $error',
+          style: TextStyle(color: Theme.of(context).colorScheme.error),
+        ),
+      ),
+    );
+  }
+
   void _showTranslationPicker(
     BuildContext context,
-    WidgetRef ref,
     List<Map<String, String>> versions,
     String currentVersion,
   ) {
