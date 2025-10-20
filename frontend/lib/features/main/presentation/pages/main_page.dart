@@ -54,56 +54,13 @@ class _MainPageState extends ConsumerState<MainPage> {
         
         return Scaffold(
           key: _scaffoldKey,
-          endDrawer: const AppDrawer(),
-          body: NestedScrollView(
-            headerSliverBuilder: (context, innerBoxIsScrolled) {
-              return [
-                SliverAppBar(
-                  backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-                  surfaceTintColor: Colors.transparent,
-                  elevation: 0,
-                  floating: true,
-                  snap: true,
-                  automaticallyImplyLeading: false,
-                  title: const SizedBox.shrink(), // No title
-                  actions: [
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8.0),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Explore',
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.primary,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          IconButton(
-                            icon: Icon(
-                              Icons.menu,
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                            onPressed: () {
-                              _scaffoldKey.currentState?.openEndDrawer();
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ];
+          body: TabNavigator(
+            currentIndex: _currentIndex,
+            onTabChanged: (index) {
+              setState(() {
+                _currentIndex = index;
+              });
             },
-            body: TabNavigator(
-              currentIndex: _currentIndex,
-              onTabChanged: (index) {
-                setState(() {
-                  _currentIndex = index;
-                });
-              },
-            ),
           ),
           bottomNavigationBar: BottomNavigation(
             currentIndex: _currentIndex,

@@ -21,116 +21,98 @@ class BiblePage extends ConsumerWidget {
               orElse: () => {'name': 'Berean Standard Bible'},
             )['name'] ?? 'Berean Standard Bible';
 
-            return Column(
-              children: [
-                // Header section with translation selector
-                Container(
-                  padding: const EdgeInsets.all(24.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            return ListView.builder(
+              itemCount: books.length + 1, // +1 for header
+              itemBuilder: (context, index) {
+                // Header as first item
+                if (index == 0) {
+                  return Column(
                     children: [
-                      Text(
-                        'Holy Bible',
-                        style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Translation selector button
-                      versionsAsync.when(
-                        data: (versions) {
-                          return InkWell(
-                            onTap: () {
-                              _showTranslationPicker(context, ref, versions, currentVersion);
-                            },
-                            borderRadius: BorderRadius.circular(12),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
-                                ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(24.0, 24.0, 24.0, 16.0),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Text(
+                              'Holy Bible',
+                              style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: Theme.of(context).colorScheme.primary,
                               ),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.translate,
-                                    color: Theme.of(context).colorScheme.primary,
-                                    size: 20,
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                            ),
+
+                            // Small translation selector
+                            versionsAsync.when(
+                              data: (versions) {
+                                return InkWell(
+                                  onTap: () {
+                                    _showTranslationPicker(context, ref, versions, currentVersion);
+                                  },
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                    decoration: BoxDecoration(
+                                      color: Theme.of(context).colorScheme.primary.withOpacity(0.08),
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                                        width: 1,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Text(
                                           currentVersion,
                                           style: TextStyle(
-                                            fontSize: 16,
+                                            fontSize: 14,
                                             fontWeight: FontWeight.w600,
                                             color: Theme.of(context).colorScheme.primary,
                                           ),
                                         ),
-                                        Text(
-                                          versionName,
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            color: Colors.grey[600],
-                                          ),
+                                        const SizedBox(width: 4),
+                                        Icon(
+                                          Icons.arrow_drop_down,
+                                          color: Theme.of(context).colorScheme.primary,
+                                          size: 20,
                                         ),
                                       ],
                                     ),
                                   ),
-                                  Icon(
-                                    Icons.arrow_drop_down,
-                                    color: Theme.of(context).colorScheme.primary,
-                                  ),
-                                ],
-                              ),
+                                );
+                              },
+                              loading: () => const SizedBox.shrink(),
+                              error: (_, __) => const SizedBox.shrink(),
                             ),
-                          );
-                        },
-                        loading: () => const SizedBox.shrink(),
-                        error: (_, __) => const SizedBox.shrink(),
+                          ],
+                        ),
                       ),
+                      Divider(height: 1, color: Colors.grey[300]),
                     ],
-                  ),
-                ),
+                  );
+                }
 
-                // Divider
-                Divider(height: 1, color: Colors.grey[300]),
-
-                // Books list
-                Expanded(
-                  child: ListView.builder(
-                    itemCount: books.length,
-                    itemBuilder: (context, index) {
-                      final book = books[index];
-                      return ListTile(
-                        leading: Icon(
-                          Icons.menu_book,
-                          color: Theme.of(context).primaryColor,
-                        ),
-                        title: Text(
-                          book.name,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () {
-                          context.push('/main/bible/book/${book.id}', extra: book.name);
-                        },
-                      );
-                    },
+                // Books list items
+                final book = books[index - 1]; // -1 because of header
+                return ListTile(
+                  leading: Icon(
+                    Icons.menu_book,
+                    color: Theme.of(context).primaryColor,
                   ),
-                ),
-              ],
+                  title: Text(
+                    book.name,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    context.push('/main/bible/book/${book.id}', extra: book.name);
+                  },
+                );
+              },
             );
           },
         loading: () => const Center(child: CircularProgressIndicator()),

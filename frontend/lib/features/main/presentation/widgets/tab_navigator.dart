@@ -4,7 +4,7 @@ import '../../../home/presentation/pages/home_page.dart';
 import '../../../reflect/presentation/pages/reflect_page.dart';
 import '../../../prayer/presentation/pages/prayer_page.dart';
 import '../../../bible/presentation/pages/bible_page.dart';
-import '../../../discussion/presentation/pages/discussion_page.dart';
+import '../../../explore/presentation/pages/explore_page.dart';
 
 class TabNavigator extends StatelessWidget {
   final int currentIndex;
@@ -25,7 +25,7 @@ class TabNavigator extends StatelessWidget {
         ReflectPage(),
         PrayerPage(),
         BiblePage(),
-        DiscussionPage(),
+        ExplorePage(),
       ],
     );
   }

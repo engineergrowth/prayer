@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../providers/books_provider.dart';
 import '../widgets/book_card.dart';
 import '../../../../core/models/book.dart';
-import '../../../main/presentation/widgets/app_drawer.dart';
 import '../../../main/presentation/widgets/bottom_navigation.dart';
 
 class BooksPage extends ConsumerStatefulWidget {
@@ -18,7 +17,7 @@ class BooksPage extends ConsumerStatefulWidget {
 class _BooksPageState extends ConsumerState<BooksPage> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   String _selectedCategory = 'All';
-  int _currentNavIndex = 0; // Default to Home tab
+  int _currentNavIndex = 4; // Explore tab
 
   static const List<String> _categories = [
     'All',
@@ -77,51 +76,18 @@ class _BooksPageState extends ConsumerState<BooksPage> {
 
     return Scaffold(
       key: _scaffoldKey,
-      endDrawer: const AppDrawer(),
-      body: NestedScrollView(
-        headerSliverBuilder: (context, innerBoxIsScrolled) {
-          return [
-            SliverAppBar(
-              backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-              surfaceTintColor: Colors.transparent,
-              elevation: 0,
-              floating: true,
-              snap: true,
-              automaticallyImplyLeading: false,
-              title: const SizedBox.shrink(),
-              actions: [
-                Padding(
-                  padding: const EdgeInsets.only(right: 8.0),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Explore',
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.primary,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      IconButton(
-                        icon: Icon(
-                          Icons.menu,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                        onPressed: () {
-                          _scaffoldKey.currentState?.openEndDrawer();
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ];
-        },
-        body: RefreshIndicator(
-          onRefresh: () => _refreshBooks(ref),
-          child: CustomScrollView(
+      appBar: AppBar(
+        title: const Text('Books'),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        foregroundColor: Theme.of(context).colorScheme.primary,
+        elevation: 0,
+        iconTheme: IconThemeData(
+          color: Theme.of(context).colorScheme.primary,
+        ),
+      ),
+      body: RefreshIndicator(
+        onRefresh: () => _refreshBooks(ref),
+        child: CustomScrollView(
           slivers: [
             // Compact header
             SliverToBoxAdapter(
@@ -299,7 +265,6 @@ class _BooksPageState extends ConsumerState<BooksPage> {
               ),
             ),
           ],
-        ),
         ),
       ),
       bottomNavigationBar: BottomNavigation(

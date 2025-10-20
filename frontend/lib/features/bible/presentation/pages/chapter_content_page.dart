@@ -88,6 +88,12 @@ class ChapterContentPage extends ConsumerWidget {
           style: const TextStyle(fontSize: 18),
           overflow: TextOverflow.ellipsis,
         ),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        foregroundColor: Theme.of(context).colorScheme.primary,
+        elevation: 0,
+        iconTheme: IconThemeData(
+          color: Theme.of(context).colorScheme.primary,
+        ),
       ),
       body: contentAsync.when(
         data: (content) => SingleChildScrollView(

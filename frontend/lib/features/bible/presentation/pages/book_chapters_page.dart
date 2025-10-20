@@ -20,6 +20,12 @@ class BookChaptersPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(bookName),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        foregroundColor: Theme.of(context).colorScheme.primary,
+        elevation: 0,
+        iconTheme: IconThemeData(
+          color: Theme.of(context).colorScheme.primary,
+        ),
       ),
       body: chaptersAsync.when(
         data: (chapters) => GridView.builder(
