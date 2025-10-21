@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
   static const Color primaryColor = Color(0xFF2E7D32); // Deep green
@@ -42,8 +43,7 @@ class AppTheme {
         onSurface: textPrimary,
         onBackground: textPrimary,
       ),
-      fontFamily: 'Inter',
-      textTheme: const TextTheme(
+      textTheme: GoogleFonts.literataTextTheme(const TextTheme(
         displayLarge: TextStyle(
           fontSize: 32,
           fontWeight: FontWeight.bold,
@@ -119,7 +119,7 @@ class AppTheme {
           fontWeight: FontWeight.w500,
           color: textSecondary,
         ),
-      ),
+      )),
       appBarTheme: const AppBarTheme(
         backgroundColor: primaryColor,
         foregroundColor: Colors.white,
@@ -214,8 +214,7 @@ class AppTheme {
         onSurface: darkTextPrimary,
         onBackground: darkTextPrimary,
       ),
-      fontFamily: 'Inter',
-      textTheme: const TextTheme(
+      textTheme: GoogleFonts.literataTextTheme(const TextTheme(
         displayLarge: TextStyle(
           fontSize: 32,
           fontWeight: FontWeight.bold,
@@ -291,7 +290,7 @@ class AppTheme {
           fontWeight: FontWeight.w500,
           color: darkTextSecondary,
         ),
-      ),
+      )),
       appBarTheme: const AppBarTheme(
         backgroundColor: darkSurfaceColor,
         foregroundColor: darkTextPrimary,

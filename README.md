@@ -143,50 +143,11 @@ The app uses **Vertex AI REST API** with `gemini-2.5-flash-lite` for personalize
 VERTEX_AI_API_KEY=your_vertex_ai_api_key_here
 ```
 
-### Why Vertex AI?
-- **Performance**: ~52ms latency (280x faster than alternatives)
-- **Cost**: `gemini-2.5-flash-lite` is the most cost-effective
-- **Quality**: Natural, conversational AI responses
 
 ## Deployment to Railway 🚀
 
 ### Ready for Production!
 The app is **production-ready** with Firebase Authentication. Here's how to deploy:
-
-### 1. Create Railway Project
-```bash
-# In Railway dashboard:
-1. Connect your GitHub repo
-2. Add PostgreSQL plugin (auto-sets DATABASE_URL)
-3. Add Redis plugin (auto-sets REDIS_URL)
-```
-
-### 2. Set Environment Variables
-Copy from `backend/.env.railway`:
-```bash
-# Firebase Admin SDK (REQUIRED)
-FIREBASE_PROJECT_ID=christgrowth
-FIREBASE_CLIENT_EMAIL=firebase-adminsdk-fbsvc@christgrowth.iam.gserviceaccount.com
-FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n..."
-
-# AI & Bible
-VERTEX_AI_API_KEY=...
-BIBLE_API_KEY=ae439cc8372ff97cdae574da5b3f6ee5
-
-# App Config
-CORS_ORIGIN=https://your-frontend-domain.com
-NODE_ENV=production
-PORT=5000
-```
-
-### 3. Deploy!
-Railway will automatically:
-- Build your backend
-- Run Prisma migrations
-- Start the server
-- Firebase will authenticate users!
-
-**No service account JSON needed** - Railway uses the environment variables! ✅
 
 ## Technology Stack
 

@@ -98,14 +98,12 @@ class _BooksPageState extends ConsumerState<BooksPage> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: _categories.map((category) {
-                      final isSelected = category == _selectedCategory;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: GestureDetector(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _categories.map((category) {
+                    final isSelected = category == _selectedCategory;
+                    return GestureDetector(
                           onTap: () {
                             setState(() {
                               _selectedCategory = category;
@@ -114,7 +112,7 @@ class _BooksPageState extends ConsumerState<BooksPage> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                             decoration: BoxDecoration(
-                              color: isSelected 
+                              color: isSelected
                                   ? Theme.of(context).colorScheme.primary
                                   : Theme.of(context).colorScheme.surface,
                               borderRadius: BorderRadius.circular(16),
@@ -135,10 +133,8 @@ class _BooksPageState extends ConsumerState<BooksPage> {
                               ),
                             ),
                           ),
-                        ),
-                      );
+                        );
                     }).toList(),
-                  ),
                 ),
               ),
             ),
