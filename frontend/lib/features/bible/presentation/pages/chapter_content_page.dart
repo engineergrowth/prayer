@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/bible_provider.dart';
 import '../../providers/verse_notes_provider.dart';
+import '../../../main/presentation/widgets/bottom_navigation.dart';
 
 class ChapterContentPage extends ConsumerStatefulWidget {
   final String chapterId;
@@ -135,11 +136,13 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
               Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text(
-                  verseText.trim(),
+                  verseText.trim().replaceAll('\n', ' '),
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Colors.grey[700],
                     fontStyle: FontStyle.italic,
                   ),
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
@@ -271,6 +274,10 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
 
   List<InlineSpan> _parseContent(String content, BuildContext context) {
     final spans = <InlineSpan>[];
+
+    // Convert <p> tags to double newlines for paragraph breaks
+    content = content.replaceAll('<p>', '\n\n').replaceAll('</p>', '');
+
     final combinedRegex = RegExp(r'##(MAINTITLE|XREF|TITLE)##(.*?)##/\1##');
 
     // Debug: Check for title markers
@@ -333,8 +340,8 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
       if (_isSuperscriptDigit(char)) {
         // If we have a previous verse, add it as a complete clickable span
         if (currentVerseNumber != null && currentVerseText.isNotEmpty) {
-          final verseText = currentVerseText.toString().trim();
-          _verseTexts[currentVerseNumber] = verseText;
+          final verseText = currentVerseText.toString();
+          _verseTexts[currentVerseNumber] = verseText.trim();
 
           // Add the complete verse (number + text) as one clickable span
           final verseNum = currentVerseNumber;
@@ -352,13 +359,13 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
             recognizer: TapGestureRecognizer()
               ..onTap = () {
                 print('Verse $verseNum tapped!');
-                _showVerseActions(verseNum, verseText);
+                _showVerseActions(verseNum, verseText.trim());
               },
           ));
 
-          // Add verse text with same tap handler
+          // Add verse text with same tap handler - preserve formatting!
           spans.add(TextSpan(
-            text: ' $verseText',
+            text: verseText,
             style: TextStyle(
               color: Colors.black,
               fontSize: _fontSize,
@@ -367,7 +374,7 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
             recognizer: TapGestureRecognizer()
               ..onTap = () {
                 print('Verse $verseNum tapped!');
-                _showVerseActions(verseNum, verseText);
+                _showVerseActions(verseNum, verseText.trim());
               },
           ));
 
@@ -402,8 +409,8 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
 
     // Add the last verse if we have one
     if (currentVerseNumber != null && currentVerseText.isNotEmpty) {
-      final verseText = currentVerseText.toString().trim();
-      _verseTexts[currentVerseNumber] = verseText;
+      final verseText = currentVerseText.toString();
+      _verseTexts[currentVerseNumber] = verseText.trim();
 
       final verseNum = currentVerseNumber;
       final hasNote = _versesWithNotes.contains(verseNum);
@@ -420,13 +427,13 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
         recognizer: TapGestureRecognizer()
           ..onTap = () {
             print('Verse $verseNum tapped!');
-            _showVerseActions(verseNum, verseText);
+            _showVerseActions(verseNum, verseText.trim());
           },
       ));
 
-      // Add verse text with same tap handler
+      // Add verse text with same tap handler - preserve formatting!
       spans.add(TextSpan(
-        text: ' $verseText',
+        text: verseText,
         style: TextStyle(
           color: Colors.black,
           fontSize: _fontSize,
@@ -435,7 +442,7 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
         recognizer: TapGestureRecognizer()
           ..onTap = () {
             print('Verse $verseNum tapped!');
-            _showVerseActions(verseNum, verseText);
+            _showVerseActions(verseNum, verseText.trim());
           },
       ));
     }
@@ -508,41 +515,34 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
 
     return Scaffold(
       body: contentAsync.when(
-        data: (content) => NestedScrollView(
-          headerSliverBuilder: (context, innerBoxIsScrolled) {
-            return [
-              SliverAppBar(
-                title: Text(
-                  cleanReference,
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-                backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-                elevation: 0,
-                floating: true,
-                snap: true,
-                iconTheme: IconThemeData(
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                actions: [
-                  IconButton(
-                    icon: const Icon(Icons.text_fields),
-                    onPressed: _showFontSizeDialog,
-                    tooltip: 'Text Size',
-                  ),
-                ],
-              ),
-            ];
-          },
-          body: SingleChildScrollView(
+        data: (content) => SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // Header with title and font size button
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        cleanReference,
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.text_fields),
+                      onPressed: _showFontSizeDialog,
+                      tooltip: 'Text Size',
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
                 RichText(
                   text: TextSpan(
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
@@ -563,7 +563,7 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       if (hasPrevious)
-                        ElevatedButton.icon(
+                        IconButton(
                           onPressed: () {
                             final prevChapter = chapters[currentIndex - 1];
                             context.go(
@@ -572,12 +572,17 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                             );
                           },
                           icon: const Icon(Icons.chevron_left),
-                          label: const Text('Previous'),
+                          iconSize: 32,
+                          color: Theme.of(context).colorScheme.primary,
+                          style: IconButton.styleFrom(
+                            backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                            shape: const CircleBorder(),
+                          ),
                         )
                       else
-                        const SizedBox.shrink(),
+                        const SizedBox(width: 48),
                       if (hasNext)
-                        ElevatedButton.icon(
+                        IconButton(
                           onPressed: () {
                             final nextChapter = chapters[currentIndex + 1];
                             context.go(
@@ -586,11 +591,15 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                             );
                           },
                           icon: const Icon(Icons.chevron_right),
-                          label: const Text('Next'),
-                          iconAlignment: IconAlignment.end,
+                          iconSize: 32,
+                          color: Theme.of(context).colorScheme.primary,
+                          style: IconButton.styleFrom(
+                            backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                            shape: const CircleBorder(),
+                          ),
                         )
                       else
-                        const SizedBox.shrink(),
+                        const SizedBox(width: 48),
                     ],
                   );
                 },
@@ -601,7 +610,6 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
               ],
             ),
           ),
-        ),
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stack) => Center(
           child: Column(
@@ -618,6 +626,12 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
             ],
           ),
         ),
+      ),
+      bottomNavigationBar: BottomNavigation(
+        currentIndex: 2, // Bible tab
+        onTap: (index) {
+          context.go('/main?tab=$index');
+        },
       ),
     );
   }
