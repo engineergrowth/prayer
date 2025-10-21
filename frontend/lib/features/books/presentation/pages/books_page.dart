@@ -76,15 +76,6 @@ class _BooksPageState extends ConsumerState<BooksPage> {
 
     return Scaffold(
       key: _scaffoldKey,
-      appBar: AppBar(
-        title: const Text('Books'),
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        foregroundColor: Theme.of(context).colorScheme.primary,
-        elevation: 0,
-        iconTheme: IconThemeData(
-          color: Theme.of(context).colorScheme.primary,
-        ),
-      ),
       body: RefreshIndicator(
         onRefresh: () => _refreshBooks(ref),
         child: CustomScrollView(

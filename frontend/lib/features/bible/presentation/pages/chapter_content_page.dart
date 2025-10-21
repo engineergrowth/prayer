@@ -76,8 +76,24 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
       _selectedVerseText = verseText;
     });
 
-    // Check if there's an existing note
+    // Check if there's an existing note and load it
     final hasNote = _versesWithNotes.contains(verseNumber);
+    String? existingNoteText;
+
+    if (hasNote) {
+      try {
+        final notes = await ref.read(verseNotesServiceProvider).getNotes(chapterId: widget.chapterId);
+        final existingNote = notes.where((note) =>
+          note.verseRef == '${widget.reference}:$verseNumber'
+        ).firstOrNull;
+
+        if (existingNote != null) {
+          existingNoteText = existingNote.note;
+        }
+      } catch (e) {
+        print('Error loading note: $e');
+      }
+    }
 
     showModalBottomSheet(
       context: context,
@@ -89,28 +105,45 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Text(
-                '${widget.reference}:$verseNumber',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: Theme.of(context).colorScheme.primary,
+            if (existingNoteText != null) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Text(
+                  '${widget.reference}:$verseNumber',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Text(
-                verseText.trim(),
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Colors.grey[700],
-                  fontStyle: FontStyle.italic,
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.grey[100],
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    existingNoteText,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
                 ),
               ),
-            ),
-            const Divider(height: 32),
+            ] else ...[
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  verseText.trim(),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Colors.grey[700],
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+              ),
+            ],
+            const Divider(height: 16),
             ListTile(
               leading: Icon(
                 hasNote ? Icons.edit_note : Icons.note_add,
