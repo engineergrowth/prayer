@@ -24,8 +24,36 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
   String? _selectedVerse;
   String? _selectedVerseText;
   final Map<String, String> _verseTexts = {}; // Store verse number -> text mapping
+  Set<String> _versesWithNotes = {}; // Track which verses have notes
 
   String get bookId => widget.chapterId.split('.')[0];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadNotes();
+  }
+
+  void _loadNotes() async {
+    try {
+      final notes = await ref.read(verseNotesServiceProvider).getNotes(chapterId: widget.chapterId);
+      print('Loaded ${notes.length} notes for chapter ${widget.chapterId}');
+
+      setState(() {
+        _versesWithNotes = notes.map((note) {
+          // Extract verse number from verseRef like "Genesis 1:3" -> "3"
+          final parts = note.verseRef.split(':');
+          final verseNum = parts.length > 1 ? parts[1].trim() : '';
+          print('Note verseRef: ${note.verseRef} -> extracted: $verseNum');
+          return verseNum;
+        }).where((v) => v.isNotEmpty).toSet();
+
+        print('Verses with notes: $_versesWithNotes');
+      });
+    } catch (e) {
+      print('Error loading notes: $e');
+    }
+  }
 
   // Superscript digits for verse numbers
   static const _superscriptDigits = '⁰¹²³⁴⁵⁶⁷⁸⁹';
@@ -42,11 +70,14 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
     return _superscriptDigits.contains(char);
   }
 
-  void _showVerseActions(String verseNumber, String verseText) {
+  void _showVerseActions(String verseNumber, String verseText) async {
     setState(() {
       _selectedVerse = verseNumber;
       _selectedVerseText = verseText;
     });
+
+    // Check if there's an existing note
+    final hasNote = _versesWithNotes.contains(verseNumber);
 
     showModalBottomSheet(
       context: context,
@@ -81,8 +112,11 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
             ),
             const Divider(height: 32),
             ListTile(
-              leading: Icon(Icons.note_add, color: Theme.of(context).colorScheme.primary),
-              title: const Text('Add Note'),
+              leading: Icon(
+                hasNote ? Icons.edit_note : Icons.note_add,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              title: Text(hasNote ? 'Edit Note' : 'Add Note'),
               onTap: () {
                 Navigator.pop(context);
                 _showNoteDialog(verseNumber, verseText);
@@ -102,6 +136,20 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
 
   void _showNoteDialog(String verseNumber, String verseText) async {
     final noteController = TextEditingController();
+
+    // Try to load existing note
+    try {
+      final notes = await ref.read(verseNotesServiceProvider).getNotes(chapterId: widget.chapterId);
+      final existingNote = notes.where((note) =>
+        note.verseRef == '${widget.reference}:$verseNumber'
+      ).firstOrNull;
+
+      if (existingNote != null) {
+        noteController.text = existingNote.note;
+      }
+    } catch (e) {
+      print('Error loading existing note: $e');
+    }
 
     showDialog(
       context: context,
@@ -169,6 +217,8 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                   );
                   // Refresh notes for this chapter
                   ref.invalidate(chapterNotesProvider(widget.chapterId));
+                  // Reload notes to update highlighting
+                  _loadNotes();
                 }
               } catch (e) {
                 if (context.mounted) {
@@ -190,6 +240,12 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
     final spans = <InlineSpan>[];
     final combinedRegex = RegExp(r'##(MAINTITLE|XREF|TITLE)##(.*?)##/\1##');
 
+    // Debug: Check for title markers
+    final matches = combinedRegex.allMatches(content);
+    for (final match in matches) {
+      print('Found marker: ${match.group(1)} - "${match.group(2)}"');
+    }
+
     // Clear verse texts map before parsing
     _verseTexts.clear();
 
@@ -204,9 +260,9 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
       final type = match.group(1) ?? '';
       final text = match.group(2) ?? '';
 
-      // Style based on type - skip MAINTITLE to avoid duplicate header
-      if (type == 'MAINTITLE') {
-        // Skip the main title - we already have it in the AppBar
+      // Style based on type - skip MAINTITLE and TITLE to avoid headers
+      if (type == 'MAINTITLE' || type == 'TITLE') {
+        // Skip titles - we already have the reference in the AppBar
         continue;
       } else if (type == 'XREF') {
         spans.add(TextSpan(
@@ -215,15 +271,6 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
             fontSize: _fontSize - 4,
             fontStyle: FontStyle.italic,
             color: Colors.grey[600],
-          ),
-        ));
-      } else if (type == 'TITLE') {
-        spans.add(TextSpan(
-          text: '\n\n$text\n',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: _fontSize + 1,
-            color: Theme.of(context).primaryColor,
           ),
         ));
       }
@@ -281,13 +328,16 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
 
         // Add clickable verse number - capture normalNumber in closure
         final verseNum = normalNumber;
+        final hasNote = _versesWithNotes.contains(verseNum);
+
         spans.add(TextSpan(
           text: ' $superscriptNumber ',
           style: TextStyle(
-            color: Theme.of(context).colorScheme.primary,
+            color: Colors.black,
             fontWeight: FontWeight.bold,
             fontSize: _fontSize * 0.8,
             decoration: TextDecoration.underline,
+            backgroundColor: hasNote ? Theme.of(context).colorScheme.primary.withOpacity(0.2) : null,
           ),
           recognizer: TapGestureRecognizer()
             ..onTap = () {
@@ -386,41 +436,51 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
     final cleanReference = widget.reference.replaceAll('\n', ' ').trim();
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          cleanReference,
-          style: const TextStyle(fontSize: 18),
-          overflow: TextOverflow.ellipsis,
-        ),
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        foregroundColor: Theme.of(context).colorScheme.primary,
-        elevation: 0,
-        iconTheme: IconThemeData(
-          color: Theme.of(context).colorScheme.primary,
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.text_fields),
-            onPressed: _showFontSizeDialog,
-            tooltip: 'Text Size',
-          ),
-        ],
-      ),
       body: contentAsync.when(
-        data: (content) => SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              RichText(
-                text: TextSpan(
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        height: 1.8,
-                        fontSize: _fontSize,
-                      ),
-                  children: _parseContent(content.content, context),
+        data: (content) => NestedScrollView(
+          headerSliverBuilder: (context, innerBoxIsScrolled) {
+            return [
+              SliverAppBar(
+                title: Text(
+                  cleanReference,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
+                backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+                elevation: 0,
+                floating: true,
+                snap: true,
+                iconTheme: IconThemeData(
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                actions: [
+                  IconButton(
+                    icon: const Icon(Icons.text_fields),
+                    onPressed: _showFontSizeDialog,
+                    tooltip: 'Text Size',
+                  ),
+                ],
               ),
+            ];
+          },
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                RichText(
+                  text: TextSpan(
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          height: 1.8,
+                          fontSize: _fontSize,
+                        ),
+                    children: _parseContent(content.content, context),
+                  ),
+                ),
               const SizedBox(height: 40),
               chaptersAsync.when(
                 data: (chapters) {
@@ -466,8 +526,9 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                 loading: () => const SizedBox.shrink(),
                 error: (_, __) => const SizedBox.shrink(),
               ),
-              const SizedBox(height: 20),
-            ],
+                const SizedBox(height: 20),
+              ],
+            ),
           ),
         ),
         loading: () => const Center(child: CircularProgressIndicator()),

@@ -45,13 +45,14 @@ router.get('/', authenticateToken, async (req, res, next) => {
       userId: req.user!.id,
     };
 
-    // If chapterId is provided, filter by chapter (e.g., "Gen.1")
+    // If chapterId is provided, filter by chapter (e.g., "GEN.3")
     if (chapterId && typeof chapterId === 'string') {
-      // Extract book and chapter from chapterId like "Gen.1"
+      // Extract book and chapter from chapterId like "GEN.3"
       const [book, chapter] = chapterId.split('.');
-      // Match verses that start with the book name and chapter number
+      // Match verses that contain the chapter reference
+      // We use 'contains' because verseRef could be "Genesis 3:1" or similar
       where.verseRef = {
-        startsWith: `${book} ${chapter}:`,
+        contains: ` ${chapter}:`,
       };
     }
 
