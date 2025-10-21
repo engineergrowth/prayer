@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/bible_provider.dart';
+import '../../providers/verse_notes_provider.dart';
 
 class ChapterContentPage extends ConsumerStatefulWidget {
   final String chapterId;
@@ -22,6 +23,7 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
   double _fontSize = 18.0;
   String? _selectedVerse;
   String? _selectedVerseText;
+  final Map<String, String> _verseTexts = {}; // Store verse number -> text mapping
 
   String get bookId => widget.chapterId.split('.')[0];
 
@@ -75,8 +77,6 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                   color: Colors.grey[700],
                   fontStyle: FontStyle.italic,
                 ),
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
               ),
             ),
             const Divider(height: 32),
@@ -100,38 +100,45 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
     );
   }
 
-  void _showNoteDialog(String verseNumber, String verseText) {
+  void _showNoteDialog(String verseNumber, String verseText) async {
     final noteController = TextEditingController();
 
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Note for ${widget.reference}:$verseNumber'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              verseText.trim(),
-              style: TextStyle(
-                fontStyle: FontStyle.italic,
-                color: Colors.grey[600],
-                fontSize: 14,
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.grey[100],
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  verseText.trim(),
+                  style: TextStyle(
+                    fontStyle: FontStyle.italic,
+                    color: Colors.grey[800],
+                    fontSize: 14,
+                  ),
+                ),
               ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: noteController,
-              decoration: const InputDecoration(
-                hintText: 'Write your note here...',
-                border: OutlineInputBorder(),
+              const SizedBox(height: 16),
+              TextField(
+                controller: noteController,
+                decoration: const InputDecoration(
+                  hintText: 'Write your note here...',
+                  border: OutlineInputBorder(),
+                ),
+                maxLines: 5,
+                autofocus: true,
               ),
-              maxLines: 5,
-              autofocus: true,
-            ),
-          ],
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -139,12 +146,38 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () {
-              // TODO: Save note to database
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Note functionality coming soon!')),
-              );
+            onPressed: () async {
+              final noteText = noteController.text.trim();
+              if (noteText.isEmpty) {
+                Navigator.pop(context);
+                return;
+              }
+
+              try {
+                // Save note to backend
+                final service = ref.read(verseNotesServiceProvider);
+                await service.createOrUpdateNote(
+                  verseRef: '${widget.reference}:$verseNumber',
+                  verseText: verseText.trim(),
+                  note: noteText,
+                );
+
+                if (context.mounted) {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Note saved successfully!')),
+                  );
+                  // Refresh notes for this chapter
+                  ref.invalidate(chapterNotesProvider(widget.chapterId));
+                }
+              } catch (e) {
+                if (context.mounted) {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Error saving note: $e')),
+                  );
+                }
+              }
             },
             child: const Text('Save'),
           ),
@@ -157,6 +190,9 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
     final spans = <InlineSpan>[];
     final combinedRegex = RegExp(r'##(MAINTITLE|XREF|TITLE)##(.*?)##/\1##');
 
+    // Clear verse texts map before parsing
+    _verseTexts.clear();
+
     // Split by special markers first
     int lastIndex = 0;
     for (final match in combinedRegex.allMatches(content)) {
@@ -168,16 +204,10 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
       final type = match.group(1) ?? '';
       final text = match.group(2) ?? '';
 
-      // Style based on type
+      // Style based on type - skip MAINTITLE to avoid duplicate header
       if (type == 'MAINTITLE') {
-        spans.add(TextSpan(
-          text: '\n$text\n',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: _fontSize + 6,
-            color: Theme.of(context).primaryColor,
-          ),
-        ));
+        // Skip the main title - we already have it in the AppBar
+        continue;
       } else if (type == 'XREF') {
         spans.add(TextSpan(
           text: '$text\n',
@@ -229,6 +259,11 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
           buffer.clear();
         }
 
+        // Save the previous verse text if we had one
+        if (currentVerseNumber != null && currentVerseText.isNotEmpty) {
+          _verseTexts[currentVerseNumber] = currentVerseText.toString().trim();
+        }
+
         // Collect the full verse number (might be multiple digits like ¹²³)
         final verseNumberBuffer = StringBuffer();
         int j = i;
@@ -240,26 +275,28 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
         final superscriptNumber = verseNumberBuffer.toString();
         final normalNumber = _superscriptToNormal(superscriptNumber);
 
-        // Save previous verse if exists
-        if (currentVerseNumber != null && currentVerseText.isNotEmpty) {
-          // Previous verse ends here
-        }
-
         // Start tracking new verse
         currentVerseNumber = normalNumber;
         currentVerseText.clear();
 
-        // Add clickable verse number
+        // Add clickable verse number - capture normalNumber in closure
+        final verseNum = normalNumber;
         spans.add(TextSpan(
-          text: superscriptNumber,
+          text: ' $superscriptNumber ',
           style: TextStyle(
             color: Theme.of(context).colorScheme.primary,
             fontWeight: FontWeight.bold,
-            fontSize: _fontSize * 0.7,
+            fontSize: _fontSize * 0.8,
+            decoration: TextDecoration.underline,
           ),
           recognizer: TapGestureRecognizer()
             ..onTap = () {
-              _showVerseActions(normalNumber, currentVerseText.toString());
+              print('Verse $verseNum tapped!'); // Debug
+              final verseText = _verseTexts[verseNum] ?? '';
+              if (verseText.isEmpty) {
+                print('Warning: No text for verse $verseNum');
+              }
+              _showVerseActions(verseNum, verseText);
             },
         ));
 
@@ -270,6 +307,11 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
           currentVerseText.write(char);
         }
       }
+    }
+
+    // Save the last verse if we have one
+    if (currentVerseNumber != null && currentVerseText.isNotEmpty) {
+      _verseTexts[currentVerseNumber] = currentVerseText.toString().trim();
     }
 
     // Add any remaining text
