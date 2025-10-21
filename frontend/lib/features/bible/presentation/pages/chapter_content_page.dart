@@ -321,27 +321,61 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
 
   List<InlineSpan> _parseVerses(String text, BuildContext context) {
     final spans = <InlineSpan>[];
-    final buffer = StringBuffer();
     String? currentVerseNumber;
+    String? currentSuperscriptNumber;
     final currentVerseText = StringBuffer();
+    final prefixBuffer = StringBuffer(); // Text before first verse
 
     for (int i = 0; i < text.length; i++) {
       final char = text[i];
 
       // Check if this is a superscript digit (verse number)
       if (_isSuperscriptDigit(char)) {
-        // Save any text before this verse number
-        if (buffer.isNotEmpty) {
-          if (currentVerseNumber != null) {
-            currentVerseText.write(buffer.toString());
-          }
-          spans.add(TextSpan(text: buffer.toString()));
-          buffer.clear();
-        }
-
-        // Save the previous verse text if we had one
+        // If we have a previous verse, add it as a complete clickable span
         if (currentVerseNumber != null && currentVerseText.isNotEmpty) {
-          _verseTexts[currentVerseNumber] = currentVerseText.toString().trim();
+          final verseText = currentVerseText.toString().trim();
+          _verseTexts[currentVerseNumber] = verseText;
+
+          // Add the complete verse (number + text) as one clickable span
+          final verseNum = currentVerseNumber;
+          final hasNote = _versesWithNotes.contains(verseNum);
+
+          // Add verse number with special styling
+          spans.add(TextSpan(
+            text: currentSuperscriptNumber!,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.primary,
+              fontWeight: FontWeight.bold,
+              fontSize: _fontSize * 0.9,
+              backgroundColor: hasNote ? Theme.of(context).colorScheme.primary.withOpacity(0.2) : null,
+            ),
+            recognizer: TapGestureRecognizer()
+              ..onTap = () {
+                print('Verse $verseNum tapped!');
+                _showVerseActions(verseNum, verseText);
+              },
+          ));
+
+          // Add verse text with same tap handler
+          spans.add(TextSpan(
+            text: ' $verseText',
+            style: TextStyle(
+              color: Colors.black,
+              fontSize: _fontSize,
+              backgroundColor: hasNote ? Theme.of(context).colorScheme.primary.withOpacity(0.2) : null,
+            ),
+            recognizer: TapGestureRecognizer()
+              ..onTap = () {
+                print('Verse $verseNum tapped!');
+                _showVerseActions(verseNum, verseText);
+              },
+          ));
+
+          currentVerseText.clear();
+        } else if (prefixBuffer.isNotEmpty) {
+          // Add any text that appeared before the first verse
+          spans.add(TextSpan(text: prefixBuffer.toString()));
+          prefixBuffer.clear();
         }
 
         // Collect the full verse number (might be multiple digits like ¹²³)
@@ -352,54 +386,58 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
           j++;
         }
 
-        final superscriptNumber = verseNumberBuffer.toString();
-        final normalNumber = _superscriptToNormal(superscriptNumber);
-
-        // Start tracking new verse
-        currentVerseNumber = normalNumber;
-        currentVerseText.clear();
-
-        // Add clickable verse number - capture normalNumber in closure
-        final verseNum = normalNumber;
-        final hasNote = _versesWithNotes.contains(verseNum);
-
-        spans.add(TextSpan(
-          text: ' $superscriptNumber ',
-          style: TextStyle(
-            color: Colors.black,
-            fontWeight: FontWeight.bold,
-            fontSize: _fontSize * 0.8,
-            decoration: TextDecoration.underline,
-            backgroundColor: hasNote ? Theme.of(context).colorScheme.primary.withOpacity(0.2) : null,
-          ),
-          recognizer: TapGestureRecognizer()
-            ..onTap = () {
-              print('Verse $verseNum tapped!'); // Debug
-              final verseText = _verseTexts[verseNum] ?? '';
-              if (verseText.isEmpty) {
-                print('Warning: No text for verse $verseNum');
-              }
-              _showVerseActions(verseNum, verseText);
-            },
-        ));
+        currentSuperscriptNumber = verseNumberBuffer.toString();
+        currentVerseNumber = _superscriptToNormal(currentSuperscriptNumber);
 
         i = j - 1; // Skip the digits we just processed
       } else {
-        buffer.write(char);
+        // Accumulate text for current verse or prefix
         if (currentVerseNumber != null) {
           currentVerseText.write(char);
+        } else {
+          prefixBuffer.write(char);
         }
       }
     }
 
-    // Save the last verse if we have one
+    // Add the last verse if we have one
     if (currentVerseNumber != null && currentVerseText.isNotEmpty) {
-      _verseTexts[currentVerseNumber] = currentVerseText.toString().trim();
-    }
+      final verseText = currentVerseText.toString().trim();
+      _verseTexts[currentVerseNumber] = verseText;
 
-    // Add any remaining text
-    if (buffer.isNotEmpty) {
-      spans.add(TextSpan(text: buffer.toString()));
+      final verseNum = currentVerseNumber;
+      final hasNote = _versesWithNotes.contains(verseNum);
+
+      // Add verse number with special styling
+      spans.add(TextSpan(
+        text: currentSuperscriptNumber!,
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.primary,
+          fontWeight: FontWeight.bold,
+          fontSize: _fontSize * 0.9,
+          backgroundColor: hasNote ? Theme.of(context).colorScheme.primary.withOpacity(0.2) : null,
+        ),
+        recognizer: TapGestureRecognizer()
+          ..onTap = () {
+            print('Verse $verseNum tapped!');
+            _showVerseActions(verseNum, verseText);
+          },
+      ));
+
+      // Add verse text with same tap handler
+      spans.add(TextSpan(
+        text: ' $verseText',
+        style: TextStyle(
+          color: Colors.black,
+          fontSize: _fontSize,
+          backgroundColor: hasNote ? Theme.of(context).colorScheme.primary.withOpacity(0.2) : null,
+        ),
+        recognizer: TapGestureRecognizer()
+          ..onTap = () {
+            print('Verse $verseNum tapped!');
+            _showVerseActions(verseNum, verseText);
+          },
+      ));
     }
 
     return spans;
