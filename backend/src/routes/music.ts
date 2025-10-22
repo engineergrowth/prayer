@@ -69,16 +69,15 @@ router.get('/', optionalAuth, async (req, res, next) => {
     }));
 
     // Sort based on query parameter
-    // Always sort featured first, then by the selected sort method
     switch (sort) {
       case 'trending':
-        // Sort by: featured first, then like count, then creation date
+        // TRENDING (default): Featured first, then by like count in 72hr window
         musicWithLikes.sort((a, b) => {
-          // Featured songs always on top
+          // Featured songs always on top for default view
           if (a.isFeatured !== b.isFeatured) {
             return b.isFeatured ? 1 : -1;
           }
-          // Within featured (or non-featured), sort by featuredOrder if both featured
+          // Within featured, sort by featuredOrder
           if (a.isFeatured && b.isFeatured && a.featuredOrder !== b.featuredOrder) {
             const orderA = a.featuredOrder ?? Infinity;
             const orderB = b.featuredOrder ?? Infinity;
@@ -93,19 +92,9 @@ router.get('/', optionalAuth, async (req, res, next) => {
         });
         break;
       case 'most_liked':
-        // Sort by: featured first, then all-time like count, then creation date
+        // MOST LOVED: Pure sort by all-time like count (no featured priority)
         musicWithLikes.sort((a, b) => {
-          // Featured songs always on top
-          if (a.isFeatured !== b.isFeatured) {
-            return b.isFeatured ? 1 : -1;
-          }
-          // Within featured (or non-featured), sort by featuredOrder if both featured
-          if (a.isFeatured && b.isFeatured && a.featuredOrder !== b.featuredOrder) {
-            const orderA = a.featuredOrder ?? Infinity;
-            const orderB = b.featuredOrder ?? Infinity;
-            return orderA - orderB;
-          }
-          // Then by like count
+          // Sort by like count
           if (b.likeCount !== a.likeCount) {
             return b.likeCount - a.likeCount;
           }
@@ -115,21 +104,10 @@ router.get('/', optionalAuth, async (req, res, next) => {
         break;
       case 'newest':
       default:
-        // Sort by: featured first, then creation date
-        musicWithLikes.sort((a, b) => {
-          // Featured songs always on top
-          if (a.isFeatured !== b.isFeatured) {
-            return b.isFeatured ? 1 : -1;
-          }
-          // Within featured (or non-featured), sort by featuredOrder if both featured
-          if (a.isFeatured && b.isFeatured && a.featuredOrder !== b.featuredOrder) {
-            const orderA = a.featuredOrder ?? Infinity;
-            const orderB = b.featuredOrder ?? Infinity;
-            return orderA - orderB;
-          }
-          // Then by creation date
-          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-        });
+        // NEWEST: Pure sort by creation date (no featured priority)
+        musicWithLikes.sort((a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
         break;
     }
 
