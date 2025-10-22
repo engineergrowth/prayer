@@ -33,4 +33,13 @@ class MusicService {
     final response = await _apiClient.unlikeMusic(musicId);
     return response.data as Map<String, dynamic>;
   }
+
+  Future<List<Music>> searchMusic(String query, {String? sort}) async {
+    final response = await _apiClient.searchMusic(query, sort: sort);
+    final data = response.data as Map<String, dynamic>;
+    final musicList = data['music'] as List;
+    return musicList
+        .map((json) => Music.fromJson(json as Map<String, dynamic>))
+        .toList();
+  }
 }

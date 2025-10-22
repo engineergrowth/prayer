@@ -273,6 +273,8 @@ model Music {
 
   @@index([isFeatured, featuredOrder])
   @@index([createdAt])
+  @@index([artist], type: Gin, map: "music_artist_trgm_idx")
+  @@index([song], type: Gin, map: "music_song_trgm_idx")
 }
 
 model MusicLike {

@@ -14,8 +14,10 @@ class MusicPage extends ConsumerStatefulWidget {
 
 class _MusicPageState extends ConsumerState<MusicPage> with WidgetsBindingObserver {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  final TextEditingController _searchController = TextEditingController();
   int _currentNavIndex = 4; // Explore tab
   String _selectedSort = 'trending';
+  String _searchQuery = '';
 
   static const List<Map<String, String>> _sortOptions = [
     {'value': 'trending', 'label': 'Trending'},
@@ -31,6 +33,7 @@ class _MusicPageState extends ConsumerState<MusicPage> with WidgetsBindingObserv
 
   @override
   void dispose() {
+    _searchController.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -51,7 +54,10 @@ class _MusicPageState extends ConsumerState<MusicPage> with WidgetsBindingObserv
 
   @override
   Widget build(BuildContext context) {
-    final musicAsync = ref.watch(musicProviderFamily(_selectedSort));
+    // Use search provider if there's a query, otherwise use regular provider
+    final musicAsync = _searchQuery.trim().isNotEmpty
+        ? ref.watch(musicSearchProviderFamily((_searchQuery.trim(), _selectedSort)))
+        : ref.watch(musicProviderFamily(_selectedSort));
 
     return Scaffold(
       key: _scaffoldKey,
@@ -81,6 +87,40 @@ class _MusicPageState extends ConsumerState<MusicPage> with WidgetsBindingObserv
                       ),
                     ),
                   ],
+                ),
+              ),
+            ),
+
+            // Search bar
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: TextField(
+                  controller: _searchController,
+                  decoration: InputDecoration(
+                    hintText: 'Search by artist or song...',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _searchQuery.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() {
+                                _searchQuery = '';
+                              });
+                            },
+                          )
+                        : null,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  ),
+                  onChanged: (value) {
+                    setState(() {
+                      _searchQuery = value;
+                    });
+                  },
                 ),
               ),
             ),

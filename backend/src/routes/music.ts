@@ -121,6 +121,55 @@ router.get('/', optionalAuth, async (req, res, next) => {
 });
 
 /**
+ * @route GET /api/music/search
+ * @desc Search music by artist or song name using trigram similarity
+ * @query q - Search query string
+ * @query sort - Sort order: 'newest' | 'trending' | 'most_liked' (default: 'trending')
+ * @access Public (like status requires auth)
+ */
+router.get('/search', optionalAuth, async (req, res, next) => {
+  try {
+    const { q, sort = 'trending' } = req.query;
+    const prisma = getPrismaClient();
+    const userId = req.user?.id;
+
+    if (!q || typeof q !== 'string' || q.trim().length === 0) {
+      res.status(400).json({ success: false, error: 'Search query required' });
+      return;
+    }
+
+    const searchQuery = q.trim();
+
+    // Use trigram similarity search with Prisma raw query
+    // This leverages the GIN indexes we created
+    const music = await prisma.$queryRaw`
+      SELECT
+        m.*,
+        COUNT(DISTINCT ml.id) AS "likeCount",
+        ${userId ? `EXISTS(SELECT 1 FROM "MusicLike" ml2 WHERE ml2."musicId" = m.id AND ml2."userId" = ${userId})` : 'false'} AS "isLikedByUser"
+      FROM "Music" m
+      LEFT JOIN "MusicLike" ml ON ml."musicId" = m.id
+      WHERE
+        m.artist ILIKE ${`%${searchQuery}%`} OR
+        m.song ILIKE ${`%${searchQuery}%`}
+      GROUP BY m.id
+      ORDER BY
+        CASE WHEN ${sort === 'trending'} THEN m."isFeatured" END DESC,
+        CASE WHEN ${sort === 'trending'} THEN m."featuredOrder" END ASC,
+        COUNT(DISTINCT ml.id) DESC,
+        m."createdAt" DESC
+    `;
+
+    res.json({
+      success: true,
+      music,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
  * @route GET /api/music/:id
  * @desc Get a single music entry by ID
  * @access Public

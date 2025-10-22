@@ -208,6 +208,13 @@ class ApiClient {
     return _dio.delete('/music/$musicId/like');
   }
 
+  Future<Response> searchMusic(String query, {String? sort}) async {
+    return _dio.get('/music/search', queryParameters: {
+      'q': query,
+      if (sort != null) 'sort': sort,
+    });
+  }
+
   // Verse Notes endpoints
   Future<Response> getVerseNotes({String? chapterId}) async {
     return _dio.get('/verse-notes', queryParameters: chapterId != null ? {'chapterId': chapterId} : null);
