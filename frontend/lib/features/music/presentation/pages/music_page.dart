@@ -12,7 +12,7 @@ class MusicPage extends ConsumerStatefulWidget {
   ConsumerState<MusicPage> createState() => _MusicPageState();
 }
 
-class _MusicPageState extends ConsumerState<MusicPage> {
+class _MusicPageState extends ConsumerState<MusicPage> with WidgetsBindingObserver {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   int _currentNavIndex = 4; // Explore tab
   String _selectedSort = 'trending';
@@ -22,6 +22,27 @@ class _MusicPageState extends ConsumerState<MusicPage> {
     {'value': 'newest', 'label': 'Newest'},
     {'value': 'most_liked', 'label': 'Most Loved'},
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+    // Refresh music when app resumes
+    if (state == AppLifecycleState.resumed) {
+      _refreshMusic(ref);
+    }
+  }
 
   Future<void> _refreshMusic(WidgetRef ref) async {
     ref.invalidate(musicProviderFamily(_selectedSort));
