@@ -359,7 +359,7 @@ class _ReflectPageState extends State<ReflectPage> {
                         });
                       },
                       icon: Icon(
-                        Icons.history,
+                        Icons.article,
                         size: 20,
                         color: Theme.of(context).colorScheme.primary,
                       ),
@@ -663,7 +663,7 @@ class _ReflectPageState extends State<ReflectPage> {
                       });
                     },
                     icon: Icon(
-                      Icons.history,
+                      Icons.article,
                       size: 20,
                       color: Theme.of(context).colorScheme.primary,
                     ),
