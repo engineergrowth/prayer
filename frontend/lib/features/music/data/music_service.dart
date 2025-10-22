@@ -6,8 +6,8 @@ class MusicService {
 
   MusicService(this._apiClient);
 
-  Future<List<Music>> getMusic() async {
-    final response = await _apiClient.getMusic();
+  Future<List<Music>> getMusic({String? sort}) async {
+    final response = await _apiClient.getMusic(sort: sort);
     final data = response.data as Map<String, dynamic>;
     final musicList = data['music'] as List;
     return musicList
@@ -15,8 +15,8 @@ class MusicService {
         .toList();
   }
 
-  Future<List<Music>> getFeaturedMusic() async {
-    final response = await _apiClient.getFeaturedMusic();
+  Future<List<Music>> getFeaturedMusic({String? sort}) async {
+    final response = await _apiClient.getFeaturedMusic(sort: sort);
     final data = response.data as Map<String, dynamic>;
     final musicList = data['music'] as List;
     return musicList

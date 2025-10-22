@@ -12,6 +12,11 @@ final musicProvider = FutureProvider<List<Music>>((ref) async {
   return await service.getMusic();
 });
 
+final musicProviderFamily = FutureProvider.family<List<Music>, String>((ref, sort) async {
+  final service = ref.watch(musicServiceProvider);
+  return await service.getMusic(sort: sort);
+});
+
 final featuredMusicProvider = FutureProvider<List<Music>>((ref) async {
   final service = ref.watch(musicServiceProvider);
   return await service.getFeaturedMusic();

@@ -187,13 +187,16 @@ class ApiClient {
   }
 
   // Music endpoints
-  Future<Response> getMusic() async {
-    return _dio.get('/music');
+  Future<Response> getMusic({String? sort}) async {
+    return _dio.get('/music', queryParameters: {
+      if (sort != null) 'sort': sort,
+    });
   }
 
-  Future<Response> getFeaturedMusic() async {
+  Future<Response> getFeaturedMusic({String? sort}) async {
     return _dio.get('/music', queryParameters: {
       'featured': 'true',
+      if (sort != null) 'sort': sort,
     });
   }
 

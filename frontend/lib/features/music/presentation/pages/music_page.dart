@@ -15,15 +15,22 @@ class MusicPage extends ConsumerStatefulWidget {
 class _MusicPageState extends ConsumerState<MusicPage> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   int _currentNavIndex = 4; // Explore tab
+  String _selectedSort = 'newest';
+
+  static const List<Map<String, String>> _sortOptions = [
+    {'value': 'newest', 'label': 'Newest'},
+    {'value': 'trending', 'label': 'Trending'},
+    {'value': 'most_liked', 'label': 'Most Liked'},
+  ];
 
   Future<void> _refreshMusic(WidgetRef ref) async {
-    ref.invalidate(musicProvider);
+    ref.invalidate(musicProviderFamily(_selectedSort));
     ref.invalidate(featuredMusicProvider);
   }
 
   @override
   Widget build(BuildContext context) {
-    final musicAsync = ref.watch(musicProvider);
+    final musicAsync = ref.watch(musicProviderFamily(_selectedSort));
 
     return Scaffold(
       key: _scaffoldKey,
@@ -39,7 +46,7 @@ class _MusicPageState extends ConsumerState<MusicPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Worship Music',
+                      'Christian Music',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: Theme.of(context).colorScheme.primary,
@@ -47,12 +54,57 @@ class _MusicPageState extends ConsumerState<MusicPage> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Praise and worship songs',
+                      'Explore praise and worship songs. Click the YouTube button to visit and subscribe to your favorite artists',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
                       ),
                     ),
                   ],
+                ),
+              ),
+            ),
+
+            // Sort filter tags
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _sortOptions.map((option) {
+                    final isSelected = option['value'] == _selectedSort;
+                    return GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          _selectedSort = option['value']!;
+                        });
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? Theme.of(context).colorScheme.primary
+                              : Theme.of(context).colorScheme.surface,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: isSelected
+                                ? Theme.of(context).colorScheme.primary
+                                : Theme.of(context).colorScheme.outline.withOpacity(0.3),
+                            width: 1,
+                          ),
+                        ),
+                        child: Text(
+                          option['label']!,
+                          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                            color: isSelected
+                                ? Colors.white
+                                : Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
                 ),
               ),
             ),

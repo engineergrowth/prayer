@@ -25,24 +25,27 @@ const updateMusicSchema = z.object({
 
 /**
  * @route GET /api/music
- * @desc Get all music (optionally filter by featured) with like counts
+ * @desc Get all music (optionally filter by featured) with like counts and sorting
+ * @query featured - Filter by featured music
+ * @query sort - Sort order: 'newest' | 'trending' | 'most_liked' (default: 'newest')
  * @access Public (like status requires auth)
  */
 router.get('/', optionalAuth, async (req, res, next) => {
   try {
-    const { featured } = req.query;
+    const { featured, sort = 'newest' } = req.query;
     const prisma = getPrismaClient();
     const userId = req.user?.id; // Optional - only present if authenticated
 
     const where = featured === 'true' ? { isFeatured: true } : {};
 
+    // For trending, only get music from last 72 hours
+    if (sort === 'trending') {
+      const threeDaysAgo = new Date(Date.now() - 72 * 60 * 60 * 1000);
+      where.createdAt = { gte: threeDaysAgo };
+    }
+
     const music = await prisma.music.findMany({
       where,
-      orderBy: [
-        { isFeatured: 'desc' },
-        { featuredOrder: 'asc' },
-        { createdAt: 'desc' },
-      ],
       include: {
         _count: {
           select: { likes: true },
@@ -57,13 +60,42 @@ router.get('/', optionalAuth, async (req, res, next) => {
     });
 
     // Transform the response to include likeCount and isLikedByUser
-    const musicWithLikes = music.map((item) => ({
+    let musicWithLikes = music.map((item) => ({
       ...item,
       likeCount: item._count.likes,
       isLikedByUser: userId ? item.likes.length > 0 : false,
       _count: undefined,
       likes: undefined,
     }));
+
+    // Sort based on query parameter
+    switch (sort) {
+      case 'trending':
+        // Sort by like count descending (within 72 hour window)
+        musicWithLikes.sort((a, b) => {
+          if (b.likeCount !== a.likeCount) {
+            return b.likeCount - a.likeCount;
+          }
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        });
+        break;
+      case 'most_liked':
+        // Sort by all-time like count descending
+        musicWithLikes.sort((a, b) => {
+          if (b.likeCount !== a.likeCount) {
+            return b.likeCount - a.likeCount;
+          }
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        });
+        break;
+      case 'newest':
+      default:
+        // Sort by creation date descending
+        musicWithLikes.sort((a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
+        break;
+    }
 
     res.json({
       success: true,
