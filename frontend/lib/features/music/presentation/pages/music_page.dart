@@ -15,12 +15,12 @@ class MusicPage extends ConsumerStatefulWidget {
 class _MusicPageState extends ConsumerState<MusicPage> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   int _currentNavIndex = 4; // Explore tab
-  String _selectedSort = 'newest';
+  String _selectedSort = 'trending';
 
   static const List<Map<String, String>> _sortOptions = [
-    {'value': 'newest', 'label': 'Newest'},
     {'value': 'trending', 'label': 'Trending'},
-    {'value': 'most_liked', 'label': 'Most Liked'},
+    {'value': 'newest', 'label': 'Newest'},
+    {'value': 'most_liked', 'label': 'Most Loved'},
   ];
 
   Future<void> _refreshMusic(WidgetRef ref) async {

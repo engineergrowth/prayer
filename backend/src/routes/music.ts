@@ -36,7 +36,7 @@ router.get('/', optionalAuth, async (req, res, next) => {
     const prisma = getPrismaClient();
     const userId = req.user?.id; // Optional - only present if authenticated
 
-    const where = featured === 'true' ? { isFeatured: true } : {};
+    const where: any = featured === 'true' ? { isFeatured: true } : {};
 
     // For trending, only get music from last 72 hours
     if (sort === 'trending') {
