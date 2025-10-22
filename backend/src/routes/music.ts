@@ -25,13 +25,14 @@ const updateMusicSchema = z.object({
 
 /**
  * @route GET /api/music
- * @desc Get all music (optionally filter by featured)
- * @access Public
+ * @desc Get all music (optionally filter by featured) with like counts
+ * @access Public (like status requires auth)
  */
 router.get('/', async (req, res, next) => {
   try {
     const { featured } = req.query;
     const prisma = getPrismaClient();
+    const userId = req.user?.id; // Optional - only present if authenticated
 
     const where = featured === 'true' ? { isFeatured: true } : {};
 
@@ -42,11 +43,31 @@ router.get('/', async (req, res, next) => {
         { featuredOrder: 'asc' },
         { createdAt: 'desc' },
       ],
+      include: {
+        _count: {
+          select: { likes: true },
+        },
+        ...(userId && {
+          likes: {
+            where: { userId },
+            select: { id: true },
+          },
+        }),
+      },
     });
+
+    // Transform the response to include likeCount and isLikedByUser
+    const musicWithLikes = music.map((item) => ({
+      ...item,
+      likeCount: item._count.likes,
+      isLikedByUser: userId ? item.likes.length > 0 : false,
+      _count: undefined,
+      likes: undefined,
+    }));
 
     res.json({
       success: true,
-      music,
+      music: musicWithLikes,
     });
   } catch (error) {
     next(error);
@@ -189,6 +210,118 @@ router.delete('/:id', authenticateToken, requireAdmin, async (req, res, next) =>
     res.json({
       success: true,
       message: 'Music deleted successfully',
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @route POST /api/music/:id/like
+ * @desc Like a music entry
+ * @access Authenticated users only
+ */
+router.post('/:id/like', authenticateToken, async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user!.id;
+    const prisma = getPrismaClient();
+
+    // Check if music exists
+    const music = await prisma.music.findUnique({
+      where: { id },
+    });
+
+    if (!music) {
+      res.status(404).json({
+        success: false,
+        error: 'Music not found',
+      });
+      return;
+    }
+
+    // Check if already liked
+    const existingLike = await prisma.musicLike.findUnique({
+      where: {
+        userId_musicId: {
+          userId,
+          musicId: id,
+        },
+      },
+    });
+
+    if (existingLike) {
+      res.status(400).json({
+        success: false,
+        error: 'Already liked this music',
+      });
+      return;
+    }
+
+    // Create like
+    await prisma.musicLike.create({
+      data: {
+        userId,
+        musicId: id,
+      },
+    });
+
+    // Get updated like count
+    const likeCount = await prisma.musicLike.count({
+      where: { musicId: id },
+    });
+
+    res.json({
+      success: true,
+      likeCount,
+      isLikedByUser: true,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @route DELETE /api/music/:id/like
+ * @desc Unlike a music entry
+ * @access Authenticated users only
+ */
+router.delete('/:id/like', authenticateToken, async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user!.id;
+    const prisma = getPrismaClient();
+
+    // Check if music exists
+    const music = await prisma.music.findUnique({
+      where: { id },
+    });
+
+    if (!music) {
+      res.status(404).json({
+        success: false,
+        error: 'Music not found',
+      });
+      return;
+    }
+
+    // Delete like if exists
+    await prisma.musicLike.deleteMany({
+      where: {
+        userId,
+        musicId: id,
+      },
+    });
+
+    // Get updated like count
+    const likeCount = await prisma.musicLike.count({
+      where: { musicId: id },
+    });
+
+    res.json({
+      success: true,
+      likeCount,
+      isLikedByUser: false,
     });
   } catch (error) {
     next(error);

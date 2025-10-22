@@ -23,4 +23,14 @@ class MusicService {
         .map((json) => Music.fromJson(json as Map<String, dynamic>))
         .toList();
   }
+
+  Future<Map<String, dynamic>> likeMusic(String musicId) async {
+    final response = await _apiClient.likeMusic(musicId);
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> unlikeMusic(String musicId) async {
+    final response = await _apiClient.unlikeMusic(musicId);
+    return response.data as Map<String, dynamic>;
+  }
 }

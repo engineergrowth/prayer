@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 import '../../../../core/models/music.dart';
+import '../../../../core/di/injection.dart';
+import '../../data/music_service.dart';
 
-class MusicCard extends StatefulWidget {
+class MusicCard extends ConsumerStatefulWidget {
   final Music music;
 
   const MusicCard({
@@ -11,39 +14,91 @@ class MusicCard extends StatefulWidget {
   });
 
   @override
-  State<MusicCard> createState() => _MusicCardState();
+  ConsumerState<MusicCard> createState() => _MusicCardState();
 }
 
-class _MusicCardState extends State<MusicCard> {
+class _MusicCardState extends ConsumerState<MusicCard> {
   late YoutubePlayerController _controller;
   bool _isPlayerReady = false;
+  late int _likeCount;
+  late bool _isLiked;
+  bool _isLiking = false;
 
   @override
   void initState() {
     super.initState();
+    _likeCount = widget.music.likeCount;
+    _isLiked = widget.music.isLikedByUser;
     _initializePlayer();
   }
 
   void _initializePlayer() {
-    // Extract video ID from YouTube URL
-    final videoId = YoutubePlayer.convertUrlToId(widget.music.youtubeUrl);
+    final videoId = YoutubePlayer.convertUrlToId(widget.music.youtubeUrl) ?? '';
 
-    if (videoId != null) {
-      _controller = YoutubePlayerController(
-        initialVideoId: videoId,
-        flags: const YoutubePlayerFlags(
-          autoPlay: false,
-          mute: false,
-          enableCaption: true,
-          controlsVisibleAtStart: true,
-        ),
-      )..addListener(_listener);
-    }
+    _controller = YoutubePlayerController(
+      initialVideoId: videoId,
+      flags: const YoutubePlayerFlags(
+        autoPlay: false,
+        mute: false,
+      ),
+    )..addListener(_listener);
   }
 
   void _listener() {
-    if (_isPlayerReady && mounted) {
+    if (_isPlayerReady && mounted && !_controller.value.isFullScreen) {
       setState(() {});
+    }
+  }
+
+  Future<void> _toggleLike() async {
+    if (_isLiking) return; // Prevent multiple taps
+
+    setState(() {
+      _isLiking = true;
+      // Optimistic update
+      if (_isLiked) {
+        _likeCount--;
+        _isLiked = false;
+      } else {
+        _likeCount++;
+        _isLiked = true;
+      }
+    });
+
+    try {
+      final musicService = getIt<MusicService>();
+
+      if (_isLiked) {
+        await musicService.likeMusic(widget.music.id);
+      } else {
+        await musicService.unlikeMusic(widget.music.id);
+      }
+    } catch (e) {
+      // Revert on error
+      setState(() {
+        if (_isLiked) {
+          _likeCount--;
+          _isLiked = false;
+        } else {
+          _likeCount++;
+          _isLiked = true;
+        }
+      });
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to ${_isLiked ? "like" : "unlike"} music'),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLiking = false;
+        });
+      }
     }
   }
 
@@ -70,15 +125,8 @@ class _MusicCardState extends State<MusicCard> {
             child: YoutubePlayer(
               controller: _controller,
               showVideoProgressIndicator: true,
-              progressIndicatorColor: Theme.of(context).colorScheme.primary,
-              progressColors: ProgressBarColors(
-                playedColor: Theme.of(context).colorScheme.primary,
-                handleColor: Theme.of(context).colorScheme.primary,
-              ),
               onReady: () {
-                setState(() {
-                  _isPlayerReady = true;
-                });
+                _isPlayerReady = true;
               },
             ),
           ),
@@ -145,6 +193,74 @@ class _MusicCardState extends State<MusicCard> {
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 16),
+
+                // Action row - Like and Share
+                Row(
+                  children: [
+                    // Like button
+                    InkWell(
+                      onTap: _isLiking ? null : _toggleLike,
+                      borderRadius: BorderRadius.circular(20),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _isLiked ? Icons.favorite : Icons.favorite_border,
+                              size: 20,
+                              color: _isLiked
+                                  ? Colors.red
+                                  : Theme.of(context).colorScheme.primary,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              '$_likeCount',
+                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: _isLiked
+                                    ? Colors.red
+                                    : Theme.of(context).colorScheme.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(width: 16),
+
+                    // Share button (placeholder)
+                    InkWell(
+                      onTap: () {
+                        // TODO: Implement share functionality
+                      },
+                      borderRadius: BorderRadius.circular(20),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.share_outlined,
+                              size: 20,
+                              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Share',
+                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],

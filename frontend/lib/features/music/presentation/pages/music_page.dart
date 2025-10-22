@@ -84,16 +84,16 @@ class _MusicPageState extends ConsumerState<MusicPage> {
                   );
                 }
 
-                return SliverPadding(
-                  padding: const EdgeInsets.only(top: 8, bottom: 16),
-                  sliver: SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        final music = musicList[index];
-                        return MusicCard(music: music);
-                      },
-                      childCount: musicList.length,
-                    ),
+                return SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      final music = musicList[index];
+                      return MusicCard(
+                        key: ValueKey(music.id),
+                        music: music,
+                      );
+                    },
+                    childCount: musicList.length,
                   ),
                 );
               },

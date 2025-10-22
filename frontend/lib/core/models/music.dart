@@ -14,6 +14,8 @@ class Music with _$Music {
     int? featuredOrder,
     required DateTime createdAt,
     required DateTime updatedAt,
+    @Default(0) int likeCount,
+    @Default(false) bool isLikedByUser,
   }) = _Music;
 
   factory Music.fromJson(Map<String, dynamic> json) => _$MusicFromJson(json);

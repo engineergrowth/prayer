@@ -197,6 +197,14 @@ class ApiClient {
     });
   }
 
+  Future<Response> likeMusic(String musicId) async {
+    return _dio.post('/music/$musicId/like');
+  }
+
+  Future<Response> unlikeMusic(String musicId) async {
+    return _dio.delete('/music/$musicId/like');
+  }
+
   // Verse Notes endpoints
   Future<Response> getVerseNotes({String? chapterId}) async {
     return _dio.get('/verse-notes', queryParameters: chapterId != null ? {'chapterId': chapterId} : null);

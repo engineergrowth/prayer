@@ -77,6 +77,7 @@ model User {
   reports         PrayerReport[]
   skips           PrayerSkip[]        @relation("SkipperRef")
   verseNotes      VerseNote[]
+  musicLikes      MusicLike[]
 }
 
 model UserProfile {
@@ -260,16 +261,33 @@ model Book {
 }
 
 model Music {
-  id            String   @id @default(uuid())
+  id            String      @id @default(uuid())
   artist        String
   song          String
-  youtubeUrl    String   // YouTube video URL - will be embedded in Flutter app
-  isFeatured    Boolean  @default(false)
-  featuredOrder Int?     // Controls order of featured music (1, 2, 3, etc.)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  youtubeUrl    String      // YouTube video URL - will be embedded in Flutter app
+  isFeatured    Boolean     @default(false)
+  featuredOrder Int?        // Controls order of featured music (1, 2, 3, etc.)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  likes         MusicLike[] // Relation to likes
 
   @@index([isFeatured, featuredOrder])
+  @@index([createdAt])
+}
+
+model MusicLike {
+  id        String   @id @default(uuid())
+  userId    String
+  musicId   String
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  music Music @relation(fields: [musicId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, musicId]) // One like per user per music
+  @@index([musicId])
+  @@index([userId])
+  @@index([createdAt])
 }
 
 model Concert {
