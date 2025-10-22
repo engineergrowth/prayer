@@ -103,3 +103,41 @@ export function requireAdmin(req: AuthenticatedRequest, res: Response, next: Nex
 export function requireChurchAdminOrAdmin(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
   requireRole([Role.CHURCH_ADMIN, Role.ADMIN])(req, res, next);
 }
+
+// Optional authentication - sets req.user if token is present, but doesn't fail if not
+export async function optionalAuth(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const authHeader = req.headers.authorization;
+    const token = authHeader && authHeader.split(' ')[1];
+
+    if (!token) {
+      // No token provided - continue without user
+      next();
+      return;
+    }
+
+    // Verify Firebase ID token
+    const decodedToken = await getFirebaseAuth().verifyIdToken(token);
+
+    // Get user from database
+    const prisma = getPrismaClient();
+    const user = await prisma.user.findUnique({
+      where: { firebaseUid: decodedToken.uid },
+      select: { id: true, email: true, role: true, displayName: true },
+    });
+
+    if (user) {
+      req.user = user;
+    }
+
+    next();
+  } catch (error) {
+    // If token is invalid, just continue without user
+    // (Don't fail the request for public endpoints)
+    next();
+  }
+}

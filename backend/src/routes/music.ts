@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { getPrismaClient } from '../lib/database';
-import { authenticateToken } from '../middleware/auth';
+import { authenticateToken, optionalAuth } from '../middleware/auth';
 import { requireAdmin } from '../middleware/admin';
 
 const router = Router();
@@ -28,7 +28,7 @@ const updateMusicSchema = z.object({
  * @desc Get all music (optionally filter by featured) with like counts
  * @access Public (like status requires auth)
  */
-router.get('/', async (req, res, next) => {
+router.get('/', optionalAuth, async (req, res, next) => {
   try {
     const { featured } = req.query;
     const prisma = getPrismaClient();
