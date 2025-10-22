@@ -17,7 +17,7 @@ class PrayerPage extends ConsumerStatefulWidget {
   ConsumerState<PrayerPage> createState() => _PrayerPageState();
 }
 
-class _PrayerPageState extends ConsumerState<PrayerPage> with WidgetsBindingObserver {
+class _PrayerPageState extends ConsumerState<PrayerPage> {
   final List<PrayerRequest> _requests = [];
   final List<PrayerMessage> _messages = [];
   PrayerTask? _currentTask;
@@ -35,26 +35,13 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with WidgetsBindingObse
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     _loadData();
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _prayerTimeoutTimer?.cancel();
     super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    super.didChangeAppLifecycleState(state);
-    // Reset to home screen when app resumes (navigating back to this tab)
-    if (state == AppLifecycleState.resumed) {
-      setState(() {
-        _showMyRequests = false;
-      });
-    }
   }
 
   Future<void> _loadData() async {
@@ -1220,19 +1207,37 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with WidgetsBindingObse
   }
 
   Widget _buildMyRequestsView() {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('My Requests'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            setState(() {
-              _showMyRequests = false;
-            });
-          },
-        ),
-      ),
-      body: _requests.isEmpty
+    return SafeArea(
+      child: Column(
+        children: [
+          // Clean back button header
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.arrow_back),
+                  onPressed: () {
+                    setState(() {
+                      _showMyRequests = false;
+                    });
+                  },
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'My Requests',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Body content
+          Expanded(
+            child: _requests.isEmpty
           ? Center(
               child: Padding(
                 padding: const EdgeInsets.all(32),
@@ -1339,22 +1344,25 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with WidgetsBindingObse
             ),
           ],
           
-          // Prayer requests
-          ..._requests.map((request) {
-            final messageCount = _messages.where((m) => m.requestId == request.id).length;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: PrayerRequestCard(
-                request: request,
-                messageCount: messageCount,
-                onViewMessages: messageCount > 0 ? () => _showMessagesForRequest(request.id) : null,
-                onDelete: () => _deletePrayerRequest(request.id, request.title),
-              ),
-            );
-          }).toList(),
+              // Prayer requests
+              ..._requests.map((request) {
+                final messageCount = _messages.where((m) => m.requestId == request.id).length;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: PrayerRequestCard(
+                    request: request,
+                    messageCount: messageCount,
+                    onViewMessages: messageCount > 0 ? () => _showMessagesForRequest(request.id) : null,
+                    onDelete: () => _deletePrayerRequest(request.id, request.title),
+                  ),
+                );
+              }).toList(),
+            ],
+          ),
+        ),
+          ),
         ],
       ),
-            ),
     );
   }
   

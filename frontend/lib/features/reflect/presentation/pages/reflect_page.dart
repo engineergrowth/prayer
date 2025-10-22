@@ -12,7 +12,7 @@ class ReflectPage extends StatefulWidget {
   State<ReflectPage> createState() => _ReflectPageState();
 }
 
-class _ReflectPageState extends State<ReflectPage> with WidgetsBindingObserver {
+class _ReflectPageState extends State<ReflectPage> {
   final List<Reflection> _reflections = [];
   bool _isLoading = false;
   bool _showPastReflections = false;
@@ -32,29 +32,14 @@ class _ReflectPageState extends State<ReflectPage> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     _loadReflections();
     _loadReflectionStats();
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _reflectionController.dispose();
     super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    super.didChangeAppLifecycleState(state);
-    // Reset to home screen when app resumes (navigating back to this tab)
-    if (state == AppLifecycleState.resumed) {
-      setState(() {
-        _showPastReflections = false;
-        _showReflectionResult = false;
-        _showDeepDive = false;
-      });
-    }
   }
 
   Future<void> _loadReflectionStats() async {
@@ -694,19 +679,37 @@ class _ReflectPageState extends State<ReflectPage> with WidgetsBindingObserver {
   }
 
   Widget _buildPastReflectionsView() {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Past Reflections'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            setState(() {
-              _showPastReflections = false;
-            });
-          },
-        ),
-      ),
-      body: _reflections.isEmpty
+    return SafeArea(
+      child: Column(
+        children: [
+          // Clean back button header
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.arrow_back),
+                  onPressed: () {
+                    setState(() {
+                      _showPastReflections = false;
+                    });
+                  },
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Past Reflections',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Body content
+          Expanded(
+            child: _reflections.isEmpty
           ? _buildEmptyPastReflections()
           : RefreshIndicator(
               onRefresh: () => _loadReflections(reset: true),
@@ -742,6 +745,9 @@ class _ReflectPageState extends State<ReflectPage> with WidgetsBindingObserver {
                 },
               ),
             ),
+          ),
+        ],
+      ),
     );
   }
 
