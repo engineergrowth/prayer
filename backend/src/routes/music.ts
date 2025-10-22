@@ -69,31 +69,67 @@ router.get('/', optionalAuth, async (req, res, next) => {
     }));
 
     // Sort based on query parameter
+    // Always sort featured first, then by the selected sort method
     switch (sort) {
       case 'trending':
-        // Sort by like count descending (within 72 hour window)
+        // Sort by: featured first, then like count, then creation date
         musicWithLikes.sort((a, b) => {
+          // Featured songs always on top
+          if (a.isFeatured !== b.isFeatured) {
+            return b.isFeatured ? 1 : -1;
+          }
+          // Within featured (or non-featured), sort by featuredOrder if both featured
+          if (a.isFeatured && b.isFeatured && a.featuredOrder !== b.featuredOrder) {
+            const orderA = a.featuredOrder ?? Infinity;
+            const orderB = b.featuredOrder ?? Infinity;
+            return orderA - orderB;
+          }
+          // Then by like count
           if (b.likeCount !== a.likeCount) {
             return b.likeCount - a.likeCount;
           }
+          // Then by creation date
           return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
         });
         break;
       case 'most_liked':
-        // Sort by all-time like count descending
+        // Sort by: featured first, then all-time like count, then creation date
         musicWithLikes.sort((a, b) => {
+          // Featured songs always on top
+          if (a.isFeatured !== b.isFeatured) {
+            return b.isFeatured ? 1 : -1;
+          }
+          // Within featured (or non-featured), sort by featuredOrder if both featured
+          if (a.isFeatured && b.isFeatured && a.featuredOrder !== b.featuredOrder) {
+            const orderA = a.featuredOrder ?? Infinity;
+            const orderB = b.featuredOrder ?? Infinity;
+            return orderA - orderB;
+          }
+          // Then by like count
           if (b.likeCount !== a.likeCount) {
             return b.likeCount - a.likeCount;
           }
+          // Then by creation date
           return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
         });
         break;
       case 'newest':
       default:
-        // Sort by creation date descending
-        musicWithLikes.sort((a, b) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-        );
+        // Sort by: featured first, then creation date
+        musicWithLikes.sort((a, b) => {
+          // Featured songs always on top
+          if (a.isFeatured !== b.isFeatured) {
+            return b.isFeatured ? 1 : -1;
+          }
+          // Within featured (or non-featured), sort by featuredOrder if both featured
+          if (a.isFeatured && b.isFeatured && a.featuredOrder !== b.featuredOrder) {
+            const orderA = a.featuredOrder ?? Infinity;
+            const orderB = b.featuredOrder ?? Infinity;
+            return orderA - orderB;
+          }
+          // Then by creation date
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        });
         break;
     }
 
