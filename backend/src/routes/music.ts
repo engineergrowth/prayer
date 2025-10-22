@@ -140,29 +140,73 @@ router.get('/search', optionalAuth, async (req, res, next) => {
 
     const searchQuery = q.trim();
 
-    // Use trigram similarity search with Prisma raw query
-    // This leverages the GIN indexes we created
-    const music = await prisma.$queryRaw`
-      SELECT
-        m.*,
-        COUNT(DISTINCT ml.id) AS "likeCount",
-        ${userId ? `EXISTS(SELECT 1 FROM "MusicLike" ml2 WHERE ml2."musicId" = m.id AND ml2."userId" = ${userId})` : 'false'} AS "isLikedByUser"
-      FROM "Music" m
-      LEFT JOIN "MusicLike" ml ON ml."musicId" = m.id
-      WHERE
-        m.artist ILIKE ${`%${searchQuery}%`} OR
-        m.song ILIKE ${`%${searchQuery}%`}
-      GROUP BY m.id
-      ORDER BY
-        CASE WHEN ${sort === 'trending'} THEN m."isFeatured" END DESC,
-        CASE WHEN ${sort === 'trending'} THEN m."featuredOrder" END ASC,
-        COUNT(DISTINCT ml.id) DESC,
-        m."createdAt" DESC
-    `;
+    // Use Prisma's contains (ILIKE) - will leverage GIN trigram indexes
+    const music = await prisma.music.findMany({
+      where: {
+        OR: [
+          { artist: { contains: searchQuery, mode: 'insensitive' } },
+          { song: { contains: searchQuery, mode: 'insensitive' } },
+        ],
+      },
+      include: {
+        _count: {
+          select: { likes: true },
+        },
+        ...(userId && {
+          likes: {
+            where: { userId },
+            select: { id: true },
+          },
+        }),
+      },
+    });
+
+    // Transform and sort (same logic as main endpoint)
+    let musicWithLikes = music.map((item) => ({
+      ...item,
+      likeCount: item._count.likes,
+      isLikedByUser: userId ? item.likes.length > 0 : false,
+      _count: undefined,
+      likes: undefined,
+    }));
+
+    // Apply sorting
+    switch (sort) {
+      case 'trending':
+        musicWithLikes.sort((a, b) => {
+          if (a.isFeatured !== b.isFeatured) {
+            return b.isFeatured ? 1 : -1;
+          }
+          if (a.isFeatured && b.isFeatured && a.featuredOrder !== b.featuredOrder) {
+            const orderA = a.featuredOrder ?? Infinity;
+            const orderB = b.featuredOrder ?? Infinity;
+            return orderA - orderB;
+          }
+          if (b.likeCount !== a.likeCount) {
+            return b.likeCount - a.likeCount;
+          }
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        });
+        break;
+      case 'most_liked':
+        musicWithLikes.sort((a, b) => {
+          if (b.likeCount !== a.likeCount) {
+            return b.likeCount - a.likeCount;
+          }
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        });
+        break;
+      case 'newest':
+      default:
+        musicWithLikes.sort((a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
+        break;
+    }
 
     res.json({
       success: true,
-      music,
+      music: musicWithLikes,
     });
   } catch (error) {
     next(error);
