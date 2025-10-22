@@ -351,22 +351,24 @@ class _ReflectPageState extends State<ReflectPage> {
 
                 // Past Reflections link at bottom
                 if (_reflections.isNotEmpty)
-                  TextButton.icon(
-                    onPressed: () {
-                      setState(() {
-                        _showPastReflections = true;
-                      });
-                    },
-                    icon: Icon(
-                      Icons.history,
-                      size: 20,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    label: Text(
-                      'View Past Reflections',
-                      style: TextStyle(
-                        fontSize: 16,
+                  Center(
+                    child: TextButton.icon(
+                      onPressed: () {
+                        setState(() {
+                          _showPastReflections = true;
+                        });
+                      },
+                      icon: Icon(
+                        Icons.history,
+                        size: 20,
                         color: Theme.of(context).colorScheme.primary,
+                      ),
+                      label: Text(
+                        'View Past Reflections',
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
                       ),
                     ),
                   ),
@@ -651,24 +653,26 @@ class _ReflectPageState extends State<ReflectPage> {
 
               // Past Reflections link at bottom
               if (_reflections.isNotEmpty)
-                TextButton.icon(
-                  onPressed: () async {
-                    await _loadReflections(reset: true);
-                    setState(() {
-                      _showReflectionResult = false;
-                      _showPastReflections = true;
-                    });
-                  },
-                  icon: Icon(
-                    Icons.history,
-                    size: 20,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                  label: Text(
-                    'View Past Reflections',
-                    style: TextStyle(
-                      fontSize: 16,
+                Center(
+                  child: TextButton.icon(
+                    onPressed: () async {
+                      await _loadReflections(reset: true);
+                      setState(() {
+                        _showReflectionResult = false;
+                        _showPastReflections = true;
+                      });
+                    },
+                    icon: Icon(
+                      Icons.history,
+                      size: 20,
                       color: Theme.of(context).colorScheme.primary,
+                    ),
+                    label: Text(
+                      'View Past Reflections',
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
                     ),
                   ),
                 ),
