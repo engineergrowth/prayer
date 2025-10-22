@@ -1,0 +1,26 @@
+import '../../../core/network/api_client.dart';
+import '../../../core/models/music.dart';
+
+class MusicService {
+  final ApiClient _apiClient;
+
+  MusicService(this._apiClient);
+
+  Future<List<Music>> getMusic() async {
+    final response = await _apiClient.getMusic();
+    final data = response.data as Map<String, dynamic>;
+    final musicList = data['music'] as List;
+    return musicList
+        .map((json) => Music.fromJson(json as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<List<Music>> getFeaturedMusic() async {
+    final response = await _apiClient.getFeaturedMusic();
+    final data = response.data as Map<String, dynamic>;
+    final musicList = data['music'] as List;
+    return musicList
+        .map((json) => Music.fromJson(json as Map<String, dynamic>))
+        .toList();
+  }
+}

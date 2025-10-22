@@ -275,6 +275,10 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
   List<InlineSpan> _parseContent(String content, BuildContext context) {
     final spans = <InlineSpan>[];
 
+    print('=== PARSING CONTENT ===');
+    print('Content length: ${content.length}');
+    print('First 200 chars: ${content.substring(0, content.length > 200 ? 200 : content.length)}');
+
     // Convert <p> tags to double newlines for paragraph breaks
     content = content.replaceAll('<p>', '\n\n').replaceAll('</p>', '');
 

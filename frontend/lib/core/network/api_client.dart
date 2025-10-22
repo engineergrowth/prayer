@@ -186,6 +186,17 @@ class ApiClient {
     });
   }
 
+  // Music endpoints
+  Future<Response> getMusic() async {
+    return _dio.get('/music');
+  }
+
+  Future<Response> getFeaturedMusic() async {
+    return _dio.get('/music', queryParameters: {
+      'featured': 'true',
+    });
+  }
+
   // Verse Notes endpoints
   Future<Response> getVerseNotes({String? chapterId}) async {
     return _dio.get('/verse-notes', queryParameters: chapterId != null ? {'chapterId': chapterId} : null);
