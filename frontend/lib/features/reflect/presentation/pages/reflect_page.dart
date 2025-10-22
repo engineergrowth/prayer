@@ -12,7 +12,7 @@ class ReflectPage extends StatefulWidget {
   State<ReflectPage> createState() => _ReflectPageState();
 }
 
-class _ReflectPageState extends State<ReflectPage> {
+class _ReflectPageState extends State<ReflectPage> with WidgetsBindingObserver {
   final List<Reflection> _reflections = [];
   bool _isLoading = false;
   bool _showPastReflections = false;
@@ -32,8 +32,29 @@ class _ReflectPageState extends State<ReflectPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadReflections();
     _loadReflectionStats();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _reflectionController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+    // Reset to home screen when app resumes (navigating back to this tab)
+    if (state == AppLifecycleState.resumed) {
+      setState(() {
+        _showPastReflections = false;
+        _showReflectionResult = false;
+        _showDeepDive = false;
+      });
+    }
   }
 
   Future<void> _loadReflectionStats() async {
@@ -50,12 +71,6 @@ class _ReflectPageState extends State<ReflectPage> {
     } catch (e) {
       print('Error loading reflection stats: $e');
     }
-  }
-
-  @override
-  void dispose() {
-    _reflectionController.dispose();
-    super.dispose();
   }
 
   Future<void> _loadReflections({bool reset = false}) async {

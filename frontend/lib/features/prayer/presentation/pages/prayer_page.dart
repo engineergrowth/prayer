@@ -17,7 +17,7 @@ class PrayerPage extends ConsumerStatefulWidget {
   ConsumerState<PrayerPage> createState() => _PrayerPageState();
 }
 
-class _PrayerPageState extends ConsumerState<PrayerPage> {
+class _PrayerPageState extends ConsumerState<PrayerPage> with WidgetsBindingObserver {
   final List<PrayerRequest> _requests = [];
   final List<PrayerMessage> _messages = [];
   PrayerTask? _currentTask;
@@ -35,13 +35,26 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadData();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _prayerTimeoutTimer?.cancel();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+    // Reset to home screen when app resumes (navigating back to this tab)
+    if (state == AppLifecycleState.resumed) {
+      setState(() {
+        _showMyRequests = false;
+      });
+    }
   }
 
   Future<void> _loadData() async {
