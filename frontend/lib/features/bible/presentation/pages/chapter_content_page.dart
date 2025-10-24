@@ -518,35 +518,25 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
     final cleanReference = widget.reference.replaceAll('\n', ' ').trim();
 
     return Scaffold(
+      appBar: AppBar(
+        title: Text(cleanReference),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => context.pop(),
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.text_fields),
+            onPressed: _showFontSizeDialog,
+          ),
+        ],
+      ),
       body: contentAsync.when(
         data: (content) => SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Header with title and font size button
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        cleanReference,
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.text_fields),
-                      onPressed: _showFontSizeDialog,
-                      tooltip: 'Text Size',
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
                 RichText(
                   text: TextSpan(
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
@@ -632,7 +622,7 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
         ),
       ),
       bottomNavigationBar: BottomNavigation(
-        currentIndex: 2, // Bible tab
+        currentIndex: 3, // Bible tab (index 3)
         onTap: (index) {
           context.go('/main?tab=$index');
         },
