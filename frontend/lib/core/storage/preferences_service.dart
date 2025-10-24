@@ -33,6 +33,6 @@ class PreferencesService {
   }
   
   String getBibleTranslation() {
-    return _prefs.getString(_bibleTranslationKey) ?? 'NIV';
+    return _prefs.getString(_bibleTranslationKey) ?? 'BSB';
   }
 }

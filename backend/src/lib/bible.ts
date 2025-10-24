@@ -10,7 +10,7 @@ if (!BIBLE_API_BASE.startsWith('http://') && !BIBLE_API_BASE.startsWith('https:/
 
 // Map old version names to new ones
 const VERSION_MAP: Record<string, string> = {
-  'BSB': 'WEB', // BSB not available, use WEB as replacement (both modern)
+  'BSB': 'BSB', // Now available!
   'WEB': 'WEB',
   'KJV': 'KJV',
   'ASV': 'ASV',
@@ -71,6 +71,7 @@ export async function getAvailableVersions(): Promise<{ abbreviation: string; na
     // Fallback to defaults if API is down
     return [
       { abbreviation: 'WEB', name: 'World English Bible', isDefault: true },
+      { abbreviation: 'BSB', name: 'Berean Standard Bible' },
       { abbreviation: 'KJV', name: 'King James Version' },
       { abbreviation: 'ASV', name: 'American Standard Version' },
     ];
