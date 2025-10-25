@@ -163,7 +163,7 @@ export async function generateDeepDive(
     LIVING IT OUT
     What does this actually look like in real life? Give specific, practical examples. How do you live this truth when life gets hard? When you're at work? With your family? Make it concrete and real.
 
-    GOING DEEPER
+    QUESTIONS FOR REFLECTION
     Ask 2-3 thoughtful questions that help them wrestle with how this applies to their life. Not surface-level - make them think and pray.
 
     CRITICAL - Tone & Style:

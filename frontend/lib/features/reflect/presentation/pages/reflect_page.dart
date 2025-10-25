@@ -565,21 +565,21 @@ class _ReflectPageState extends State<ReflectPage> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: Colors.blue.withOpacity(0.05),
+                    color: Colors.green.withOpacity(0.05),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.blue.withOpacity(0.2)),
+                    border: Border.all(color: Colors.green.withOpacity(0.2)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          Icon(Icons.school, color: Colors.blue[700]),
+                          Icon(Icons.school, color: Colors.green[700]),
                           const SizedBox(width: 8),
                           Text(
                             'Deep Dive Bible Study',
                             style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              color: Colors.blue[700],
+                              color: Colors.green[700],
                               fontWeight: FontWeight.bold,
                             ),
                           ),

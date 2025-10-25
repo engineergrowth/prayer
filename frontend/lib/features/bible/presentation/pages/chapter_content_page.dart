@@ -227,10 +227,10 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: isRejected ? Colors.orange[50] : Colors.blue[50],
+                      color: isRejected ? Colors.orange[50] : Colors.green[50],
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: isRejected ? Colors.orange[200]! : Colors.blue[200]!,
+                        color: isRejected ? Colors.orange[200]! : Colors.green[300]!,
                       ),
                     ),
                     child: Column(
