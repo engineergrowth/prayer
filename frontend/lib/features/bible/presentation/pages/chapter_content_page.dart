@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/bible_provider.dart';
 import '../../providers/verse_notes_provider.dart';
+import '../../../../core/providers/api_provider.dart';
 import '../../../main/presentation/widgets/bottom_navigation.dart';
 
 class ChapterContentPage extends ConsumerStatefulWidget {
@@ -159,11 +160,162 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
               },
             ),
             ListTile(
+              leading: Icon(Icons.question_answer, color: Theme.of(context).colorScheme.primary),
+              title: const Text('Ask a Question'),
+              subtitle: const Text('Get help understanding this verse'),
+              onTap: () {
+                Navigator.pop(context);
+                _showCompanionDialog(verseNumber, verseText);
+              },
+            ),
+            ListTile(
               leading: Icon(Icons.share, color: Theme.of(context).colorScheme.primary),
               title: const Text('Share'),
               subtitle: const Text('Coming soon'),
               enabled: false,
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showCompanionDialog(String verseNumber, String verseText) async {
+    final questionController = TextEditingController();
+    String? aiAnswer;
+    bool isLoading = false;
+    bool isRejected = false;
+
+    showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: Text('Ask about ${widget.reference}:$verseNumber'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.grey[100],
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    verseText.trim().replaceAll('\n', ' '),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                if (aiAnswer == null) ...[
+                  TextField(
+                    controller: questionController,
+                    decoration: const InputDecoration(
+                      hintText: 'What does this verse mean?',
+                      border: OutlineInputBorder(),
+                    ),
+                    maxLines: 3,
+                    maxLength: 500,
+                    enabled: !isLoading,
+                  ),
+                ] else ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: isRejected ? Colors.orange[50] : Colors.blue[50],
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: isRejected ? Colors.orange[200]! : Colors.blue[200]!,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (isRejected)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Row(
+                              children: [
+                                Icon(Icons.info_outline, size: 20, color: Colors.orange[700]),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'Unable to answer',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.orange[900],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        Text(
+                          aiAnswer!,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextButton.icon(
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Ask Another Question'),
+                    onPressed: () {
+                      setState(() {
+                        aiAnswer = null;
+                        isRejected = false;
+                        questionController.clear();
+                      });
+                    },
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: isLoading ? null : () => Navigator.pop(context),
+              child: const Text('Close'),
+            ),
+            if (aiAnswer == null)
+              ElevatedButton(
+                onPressed: isLoading || questionController.text.trim().isEmpty
+                    ? null
+                    : () async {
+                        setState(() => isLoading = true);
+                        try {
+                          final apiClient = ref.read(apiClientProvider);
+                          final response = await apiClient.askBibleCompanion(
+                            verseRef: '${widget.reference}:$verseNumber',
+                            verseText: verseText,
+                            question: questionController.text.trim(),
+                          );
+
+                          final data = response.data as Map<String, dynamic>;
+                          setState(() {
+                            aiAnswer = data['answer'] as String;
+                            isRejected = data['isRejected'] as bool? ?? false;
+                            isLoading = false;
+                          });
+                        } catch (e) {
+                          setState(() => isLoading = false);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Error: ${e.toString()}')),
+                            );
+                          }
+                        }
+                      },
+                child: isLoading
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Ask'),
+              ),
           ],
         ),
       ),

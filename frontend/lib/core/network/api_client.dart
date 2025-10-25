@@ -268,4 +268,17 @@ class ApiClient {
   Future<Response> deleteVerseNote(String id) async {
     return _dio.delete('/verse-notes/$id');
   }
+
+  // Bible Companion endpoints
+  Future<Response> askBibleCompanion({
+    required String verseRef,
+    required String verseText,
+    required String question,
+  }) async {
+    return _dio.post('/bible/companion', data: {
+      'verseRef': verseRef,
+      'verseText': verseText,
+      'question': question,
+    });
+  }
 }

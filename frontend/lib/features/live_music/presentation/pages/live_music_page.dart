@@ -73,7 +73,7 @@ class _LiveMusicPageState extends ConsumerState<LiveMusicPage> with WidgetsBindi
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Live Worship',
+                      'Live Worship Music',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: Theme.of(context).colorScheme.primary,
@@ -81,7 +81,7 @@ class _LiveMusicPageState extends ConsumerState<LiveMusicPage> with WidgetsBindi
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Experience full worship concert videos. Click the YouTube button to visit and subscribe to your favorite artists',
+                      'Watch our favorite live worship videos. Click the YouTube button to visit and subscribe to your favorite artists',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
                       ),

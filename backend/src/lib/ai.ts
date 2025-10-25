@@ -254,3 +254,132 @@ export async function generateDeepDive(
   }
 }
 
+/**
+ * Bible Companion - Answer questions about specific verses
+ * Trinitarian theology with strict rejection of off-topic requests
+ */
+export interface BibleCompanionResponse {
+  answer: string;
+  isRejected: boolean;
+}
+
+export async function generateBibleCompanionResponse(
+  verseRef: string,
+  verseText: string,
+  userQuestion: string
+): Promise<BibleCompanionResponse> {
+  const projectId = 'gen-lang-client-0817718377';
+  const location = 'us-central1';
+  const model = 'gemini-2.5-flash-lite';
+
+  const prompt = `
+    You are a Bible teacher helping someone understand scripture from a Trinitarian Christian perspective (Father, Son, and Holy Spirit).
+
+    Verse: ${verseRef}
+    "${verseText}"
+
+    User Question: "${userQuestion}"
+
+    STRICT RULES - ONLY answer questions about:
+    1. What this specific verse means
+    2. Historical, cultural, or theological context
+    3. How it applies to Christian life today
+    4. Related scripture passages that connect to this verse
+    5. Original language insights (Greek/Hebrew) if relevant
+    6. Who wrote it and why
+
+    THEOLOGICAL FRAMEWORK:
+    - Trinitarian: God exists as Father, Son (Jesus Christ), and Holy Spirit
+    - Christ-centered: Jesus is the Son of God, fully God and fully man
+    - Gospel-focused: Salvation through faith in Jesus Christ
+    - Scripture is inspired by God and authoritative
+    - Non-denominational evangelical perspective
+    - Avoid denominational-specific doctrines
+
+    REJECT these requests (set isRejected: true):
+    - Personal life advice unrelated to this verse
+    - Financial, medical, or legal advice
+    - Prophecy predictions or date-setting
+    - Questions about other religions or atheism
+    - Political opinions or endorsements
+    - Relationship advice not grounded in this verse
+    - Questions completely unrelated to the verse shown
+    - Requests that don't seem like genuine questions
+
+    REJECTION RESPONSE:
+    If the question is off-topic, inappropriate, or you can't understand it, respond with:
+    "I'm sorry, I can't help with that request. I didn't quite understand your question, or it doesn't seem related to understanding ${verseRef}. Please ask a question about what this verse means, its context, or how it applies to your walk with Christ, and I'll do my best to help!"
+
+    ANSWER GUIDELINES if accepted:
+    - 150-250 words maximum
+    - Warm, genuine tone (like a caring pastor/teacher)
+    - Theologically sound and biblically grounded
+    - Practical and encouraging
+    - Use "God," "Jesus," "Christ," "Holy Spirit," "the gospel"
+    - Avoid overly sweet or cheesy phrases
+    - Sound like someone who loves God's Word and wants to help them understand it
+
+    CRITICAL: Return ONLY valid JSON, nothing else. No explanation, no markdown, no extra text.
+
+    Return this exact JSON format:
+    {
+      "answer": "Your answer text (or rejection message)",
+      "isRejected": false
+    }
+
+    Set isRejected to true ONLY if the question is off-topic, inappropriate, or incomprehensible.
+  `;
+
+  const url = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent?key=${process.env.VERTEX_AI_API_KEY}`;
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      contents: [{
+        role: 'user',
+        parts: [{
+          text: prompt
+        }]
+      }],
+      generationConfig: {
+        temperature: 0.7,
+        topK: 40,
+        topP: 0.95,
+        maxOutputTokens: 2048,
+      }
+    })
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Vertex AI API error: ${response.status} ${errorText}`);
+  }
+
+  const data = await response.json() as any;
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+
+  if (!text) {
+    throw new Error('No response text from Vertex AI');
+  }
+
+  console.log('Bible Companion response received:', text.substring(0, 200) + '...');
+
+  try {
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      const parsed = JSON.parse(jsonMatch[0]);
+      return {
+        answer: parsed.answer || `I'm sorry, I can't help with that request. I didn't quite understand your question, or it doesn't seem related to understanding ${verseRef}. Please ask a question about what this verse means, its context, or how it applies to your walk with Christ, and I'll do my best to help!`,
+        isRejected: parsed.isRejected ?? true,
+      };
+    } else {
+      throw new Error('No JSON found in response');
+    }
+  } catch (error) {
+    console.error('Failed to parse Bible Companion response:', error);
+    throw new Error('Invalid response format from Vertex AI');
+  }
+}
