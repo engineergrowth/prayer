@@ -46,7 +46,7 @@ const RATE_LIMITS = {
   REQUESTS: 3,          // Prayer requests: 3 per day
   REFLECTIONS: 3,       // Reflections: 3 per day
   SKIPS: 5,             // Skip prayers: 5 per day
-  BIBLE_COMPANION: 15,  // Bible Companion questions: 15 per day
+  BIBLE_COMPANION: 50,  // Bible Companion questions: 50 per day (for testing)
 };
 
 // Get seconds until midnight (for TTL)
@@ -68,7 +68,8 @@ export async function checkRateLimit(
   try {
     const redis = getRedisClient();
     const key = `ratelimit:${userId}:${action}`;
-    const limit = RATE_LIMITS[action.toUpperCase() as keyof typeof RATE_LIMITS];
+    const limitKey = action.toUpperCase().replace('-', '_') as keyof typeof RATE_LIMITS;
+    const limit = RATE_LIMITS[limitKey];
 
     // Get current count
     const count = await redis.get(key);
