@@ -4,7 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/bible_provider.dart';
 import '../../providers/verse_notes_provider.dart';
-import '../../../../core/providers/api_provider.dart';
+import '../../../../core/di/injection.dart';
+import '../../../../core/network/api_client.dart';
 import '../../../main/presentation/widgets/bottom_navigation.dart';
 
 class ChapterContentPage extends ConsumerStatefulWidget {
@@ -220,6 +221,7 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                     maxLines: 3,
                     maxLength: 500,
                     enabled: !isLoading,
+                    onChanged: (_) => setState(() {}), // Enable button when text changes
                   ),
                 ] else ...[
                   Container(
@@ -286,7 +288,7 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                     : () async {
                         setState(() => isLoading = true);
                         try {
-                          final apiClient = ref.read(apiClientProvider);
+                          final apiClient = getIt<ApiClient>();
                           final response = await apiClient.askBibleCompanion(
                             verseRef: '${widget.reference}:$verseNumber',
                             verseText: verseText,
@@ -295,8 +297,8 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
 
                           final data = response.data as Map<String, dynamic>;
                           setState(() {
-                            aiAnswer = data['answer'] as String;
-                            isRejected = data['isRejected'] as bool? ?? false;
+                            aiAnswer = data['answer'] as String? ?? 'Sorry, I encountered an error trying to answer your question.';
+                            isRejected = data['isRejected'] as bool? ?? true;
                             isLoading = false;
                           });
                         } catch (e) {

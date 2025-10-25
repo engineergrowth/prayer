@@ -83,7 +83,7 @@ router.get('/chapters/:chapterId', authenticateToken, async (req, res, next) => 
 
 /**
  * Bible Companion - Ask questions about specific verses
- * Rate limited to 5 questions per day
+ * Rate limited to 15 questions per day
  */
 const companionSchema = z.object({
   verseRef: z.string().min(1, 'Verse reference is required'),
@@ -95,10 +95,10 @@ router.post('/companion', authenticateToken, async (req, res, next) => {
   try {
     const { verseRef, verseText, question } = companionSchema.parse(req.body);
 
-    // Rate limit: 5 questions per day
-    const allowed = await checkRateLimit(req.user!.id, 'bible-companion', 5);
+    // Rate limit: 15 questions per day
+    const allowed = await checkRateLimit(req.user!.id, 'bible-companion');
     if (!allowed) {
-      throw new ConflictError('Rate limit exceeded: You can ask 5 questions per day');
+      throw new ConflictError('Rate limit exceeded: You can ask 15 questions per day');
     }
 
     // Generate AI response

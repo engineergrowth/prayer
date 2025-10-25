@@ -42,10 +42,11 @@ export async function disconnectRedis(): Promise<void> {
 
 // Rate limiting constants
 const RATE_LIMITS = {
-  PRAYERS: 3,        // Pray for others: 3 per day
-  REQUESTS: 3,       // Prayer requests: 3 per day
-  REFLECTIONS: 3,    // Reflections: 3 per day
-  SKIPS: 5,          // Skip prayers: 5 per day
+  PRAYERS: 3,           // Pray for others: 3 per day
+  REQUESTS: 3,          // Prayer requests: 3 per day
+  REFLECTIONS: 3,       // Reflections: 3 per day
+  SKIPS: 5,             // Skip prayers: 5 per day
+  BIBLE_COMPANION: 15,  // Bible Companion questions: 15 per day
 };
 
 // Get seconds until midnight (for TTL)
@@ -62,7 +63,7 @@ function getSecondsUntilMidnight(): number {
  */
 export async function checkRateLimit(
   userId: string,
-  action: 'prayers' | 'requests' | 'reflections' | 'skips'
+  action: 'prayers' | 'requests' | 'reflections' | 'skips' | 'bible-companion'
 ): Promise<boolean> {
   try {
     const redis = getRedisClient();
@@ -86,7 +87,7 @@ export async function checkRateLimit(
  */
 export async function incrementRateLimit(
   userId: string,
-  action: 'prayers' | 'requests' | 'reflections' | 'skips'
+  action: 'prayers' | 'requests' | 'reflections' | 'skips' | 'bible-companion'
 ): Promise<void> {
   try {
     const redis = getRedisClient();
