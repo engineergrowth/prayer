@@ -5,6 +5,7 @@ import {
   Star,
   Church,
   Music,
+  Video,
   BookOpen,
   Calendar,
   Users as UsersIcon,
@@ -46,6 +47,14 @@ const navigationItems = [
     items: [
       { title: 'Add/Edit Music', url: '/dashboard/music', icon: Edit },
       { title: 'Featured Music', url: '/dashboard/music/featured', icon: Star },
+    ],
+  },
+  {
+    title: 'Live Worship',
+    icon: Video,
+    items: [
+      { title: 'Add/Edit Live Music', url: '/dashboard/live-music', icon: Edit },
+      { title: 'Featured Live Music', url: '/dashboard/live-music/featured', icon: Star },
     ],
   },
   {

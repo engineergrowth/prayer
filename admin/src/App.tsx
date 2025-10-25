@@ -13,6 +13,8 @@ import Sermons from "./pages/Sermons";
 import SermonsFeatured from "./pages/SermonsFeatured";
 import Music from "./pages/Music";
 import MusicFeatured from "./pages/MusicFeatured";
+import LiveMusic from "./pages/LiveMusic";
+import LiveMusicFeatured from "./pages/LiveMusicFeatured";
 import Books from "./pages/Books";
 import BooksFeatured from "./pages/BooksFeatured";
 import Concerts from "./pages/Concerts";
@@ -49,6 +51,8 @@ const App = () => (
               <Route path="sermons/featured" element={<SermonsFeatured />} />
               <Route path="music" element={<Music />} />
               <Route path="music/featured" element={<MusicFeatured />} />
+              <Route path="live-music" element={<LiveMusic />} />
+              <Route path="live-music/featured" element={<LiveMusicFeatured />} />
               <Route path="books" element={<Books />} />
               <Route path="books/featured" element={<BooksFeatured />} />
               <Route path="concerts" element={<Concerts />} />

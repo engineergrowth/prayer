@@ -215,6 +215,35 @@ class ApiClient {
     });
   }
 
+  // Live Music endpoints
+  Future<Response> getLiveMusic({String? sort}) async {
+    return _dio.get('/live-music', queryParameters: {
+      if (sort != null) 'sort': sort,
+    });
+  }
+
+  Future<Response> getFeaturedLiveMusic({String? sort}) async {
+    return _dio.get('/live-music', queryParameters: {
+      'featured': 'true',
+      if (sort != null) 'sort': sort,
+    });
+  }
+
+  Future<Response> likeLiveMusic(String musicId) async {
+    return _dio.post('/live-music/$musicId/like');
+  }
+
+  Future<Response> unlikeLiveMusic(String musicId) async {
+    return _dio.delete('/live-music/$musicId/like');
+  }
+
+  Future<Response> searchLiveMusic(String query, {String? sort}) async {
+    return _dio.get('/live-music/search', queryParameters: {
+      'q': query,
+      if (sort != null) 'sort': sort,
+    });
+  }
+
   // Verse Notes endpoints
   Future<Response> getVerseNotes({String? chapterId}) async {
     return _dio.get('/verse-notes', queryParameters: chapterId != null ? {'chapterId': chapterId} : null);

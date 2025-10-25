@@ -12,6 +12,7 @@ import '../../features/bible/data/bible_service.dart';
 import '../../features/bible/data/verse_notes_service.dart';
 import '../../features/books/data/books_service.dart';
 import '../../features/music/data/music_service.dart';
+import '../../features/live_music/data/live_music_service.dart';
 
 final getIt = GetIt.instance;
 
@@ -61,4 +62,5 @@ dio.options.validateStatus = (status) {
   getIt.registerLazySingleton<VerseNotesService>(() => VerseNotesService(getIt<ApiClient>()));
   getIt.registerLazySingleton<BooksService>(() => BooksService(getIt<ApiClient>()));
   getIt.registerLazySingleton<MusicService>(() => MusicService(getIt<ApiClient>()));
+  getIt.registerLazySingleton<LiveMusicService>(() => LiveMusicService(getIt<ApiClient>()));
 }
