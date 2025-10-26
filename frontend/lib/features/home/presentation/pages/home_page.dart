@@ -75,15 +75,20 @@ class HomePage extends ConsumerWidget {
             );
           }
 
+          // Separate app news (pinned at top) from other content
+          final appNews = items.where((item) => item.type == FeedItemType.appNews).toList();
+          final otherContent = items.where((item) => item.type != FeedItemType.appNews).toList();
+
           return RefreshIndicator(
             onRefresh: () async {
               ref.invalidate(feedProvider);
             },
             child: CustomScrollView(
               slivers: [
+                // Header
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -105,21 +110,75 @@ class HomePage extends ConsumerWidget {
                     ),
                   ),
                 ),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  sliver: SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        final item = items[index];
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
-                          child: _buildFeedCard(context, item),
-                        );
-                      },
-                      childCount: items.length,
+
+                // App News Section (if any)
+                if (appNews.isNotEmpty) ...[
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.campaign,
+                            size: 20,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Announcements',
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    sliver: SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                          final item = appNews[index];
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: AppNewsCard(item: item),
+                          );
+                        },
+                        childCount: appNews.length,
+                      ),
+                    ),
+                  ),
+                ],
+
+                // Other Content Section
+                if (otherContent.isNotEmpty) ...[
+                  if (appNews.isNotEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+                        child: Divider(
+                          thickness: 1,
+                          color: Colors.grey[300],
+                        ),
+                      ),
+                    ),
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    sliver: SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                          final item = otherContent[index];
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: _buildFeedCard(context, item),
+                          );
+                        },
+                        childCount: otherContent.length,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           );
