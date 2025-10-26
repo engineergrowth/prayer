@@ -22,7 +22,7 @@ import { musicRoutes } from './routes/music';
 import { liveMusicRoutes } from './routes/live_music';
 import { concertsRoutes } from './routes/concerts';
 import { verseNotesRoutes } from './routes/verse-notes';
-import feedRoutes from './routes/feed';
+import { feedRoutes } from './routes/feed';
 import { initializeDatabase } from './lib/database';
 import { initializeRedis } from './lib/redis';
 import { initializeFirebase } from './lib/firebase';

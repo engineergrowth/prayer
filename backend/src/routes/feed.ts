@@ -1,11 +1,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { getPrismaClient } from '../lib/database';
 import { authenticateToken } from '../middleware/auth';
 import { requireAdmin } from '../middleware/admin';
+import { ValidationError, NotFoundError } from '../middleware/errorHandler';
+import { getPrismaClient } from '../lib/database';
 
 const router = Router();
-const prisma = getPrismaClient();
 
 // Validation schemas
 const createFeedItemSchema = z.object({
@@ -33,19 +33,21 @@ const updateFeedItemSchema = createFeedItemSchema.partial();
 // GET /api/feed - Get all feed items (public + pinned app news)
 router.get('/', async (req, res, next) => {
   try {
+    const prisma = getPrismaClient();
+
     const feedItems = await prisma.feedItem.findMany({
       orderBy: [
-        { isPinned: 'desc' }, // Pinned items first
-        { publishedAt: 'desc' }, // Then by date
+        { isPinned: 'desc' },
+        { publishedAt: 'desc' },
       ],
       where: {
         publishedAt: {
-          lte: new Date(), // Only show published items
+          lte: new Date(),
         },
       },
     });
 
-    res.json({ feedItems });
+    res.json(feedItems);
   } catch (error) {
     next(error);
   }
@@ -54,6 +56,8 @@ router.get('/', async (req, res, next) => {
 // GET /api/feed/pinned - Get only pinned app news
 router.get('/pinned', async (req, res, next) => {
   try {
+    const prisma = getPrismaClient();
+
     const pinnedItems = await prisma.feedItem.findMany({
       where: {
         isPinned: true,
@@ -65,10 +69,10 @@ router.get('/pinned', async (req, res, next) => {
       orderBy: {
         publishedAt: 'desc',
       },
-      take: 4, // Max 4 pinned items
+      take: 4,
     });
 
-    res.json({ feedItems: pinnedItems });
+    res.json(pinnedItems);
   } catch (error) {
     next(error);
   }
@@ -78,13 +82,14 @@ router.get('/pinned', async (req, res, next) => {
 router.get('/:id', async (req, res, next) => {
   try {
     const { id } = req.params;
+    const prisma = getPrismaClient();
 
     const feedItem = await prisma.feedItem.findUnique({
       where: { id },
     });
 
     if (!feedItem) {
-      return res.status(404).json({ error: 'Feed item not found' });
+      throw new NotFoundError('Feed item not found');
     }
 
     res.json(feedItem);
@@ -96,26 +101,30 @@ router.get('/:id', async (req, res, next) => {
 // POST /api/feed - Create feed item (admin only)
 router.post('/', authenticateToken, requireAdmin, async (req, res, next) => {
   try {
-    const data = createFeedItemSchema.parse(req.body);
+    const validatedData = createFeedItemSchema.parse(req.body);
+    const prisma = getPrismaClient();
 
-    // Convert empty strings to null for URLs
     const feedItem = await prisma.feedItem.create({
       data: {
-        ...data,
-        imageUrl: data.imageUrl || null,
-        youtubeUrl: data.youtubeUrl || null,
-        linkUrl: data.linkUrl || null,
-        instagramUrl: data.instagramUrl || null,
-        twitterUrl: data.twitterUrl || null,
-        tiktokUrl: data.tiktokUrl || null,
-        facebookUrl: data.facebookUrl || null,
-        websiteUrl: data.websiteUrl || null,
-        publishedAt: data.publishedAt ? new Date(data.publishedAt) : new Date(),
+        ...validatedData,
+        imageUrl: validatedData.imageUrl || null,
+        youtubeUrl: validatedData.youtubeUrl || null,
+        linkUrl: validatedData.linkUrl || null,
+        instagramUrl: validatedData.instagramUrl || null,
+        twitterUrl: validatedData.twitterUrl || null,
+        tiktokUrl: validatedData.tiktokUrl || null,
+        facebookUrl: validatedData.facebookUrl || null,
+        websiteUrl: validatedData.websiteUrl || null,
+        publishedAt: validatedData.publishedAt ? new Date(validatedData.publishedAt) : new Date(),
       },
     });
 
-    res.json(feedItem);
+    res.status(201).json(feedItem);
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      next(new ValidationError('Invalid feed item data'));
+      return;
+    }
     next(error);
   }
 });
@@ -124,26 +133,31 @@ router.post('/', authenticateToken, requireAdmin, async (req, res, next) => {
 router.put('/:id', authenticateToken, requireAdmin, async (req, res, next) => {
   try {
     const { id } = req.params;
-    const data = updateFeedItemSchema.parse(req.body);
+    const validatedData = updateFeedItemSchema.parse(req.body);
+    const prisma = getPrismaClient();
+
+    const updateData: any = { ...validatedData };
+    if (validatedData.imageUrl === '') updateData.imageUrl = null;
+    if (validatedData.youtubeUrl === '') updateData.youtubeUrl = null;
+    if (validatedData.linkUrl === '') updateData.linkUrl = null;
+    if (validatedData.instagramUrl === '') updateData.instagramUrl = null;
+    if (validatedData.twitterUrl === '') updateData.twitterUrl = null;
+    if (validatedData.tiktokUrl === '') updateData.tiktokUrl = null;
+    if (validatedData.facebookUrl === '') updateData.facebookUrl = null;
+    if (validatedData.websiteUrl === '') updateData.websiteUrl = null;
+    if (validatedData.publishedAt) updateData.publishedAt = new Date(validatedData.publishedAt);
 
     const feedItem = await prisma.feedItem.update({
       where: { id },
-      data: {
-        ...data,
-        imageUrl: data.imageUrl === '' ? null : data.imageUrl,
-        youtubeUrl: data.youtubeUrl === '' ? null : data.youtubeUrl,
-        linkUrl: data.linkUrl === '' ? null : data.linkUrl,
-        instagramUrl: data.instagramUrl === '' ? null : data.instagramUrl,
-        twitterUrl: data.twitterUrl === '' ? null : data.twitterUrl,
-        tiktokUrl: data.tiktokUrl === '' ? null : data.tiktokUrl,
-        facebookUrl: data.facebookUrl === '' ? null : data.facebookUrl,
-        websiteUrl: data.websiteUrl === '' ? null : data.websiteUrl,
-        publishedAt: data.publishedAt ? new Date(data.publishedAt) : undefined,
-      },
+      data: updateData,
     });
 
     res.json(feedItem);
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      next(new ValidationError('Invalid feed item data'));
+      return;
+    }
     next(error);
   }
 });
@@ -152,15 +166,16 @@ router.put('/:id', authenticateToken, requireAdmin, async (req, res, next) => {
 router.delete('/:id', authenticateToken, requireAdmin, async (req, res, next) => {
   try {
     const { id } = req.params;
+    const prisma = getPrismaClient();
 
     await prisma.feedItem.delete({
       where: { id },
     });
 
-    res.json({ success: true });
+    res.json({ message: 'Feed item deleted successfully' });
   } catch (error) {
     next(error);
   }
 });
 
-export default router;
+export { router as feedRoutes };
