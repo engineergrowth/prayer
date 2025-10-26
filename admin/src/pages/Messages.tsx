@@ -1,6 +1,9 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import {
   Table,
   TableBody,
@@ -17,12 +20,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Trash2, Edit, Plus, Eye } from 'lucide-react';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000';
+import { Plus, Search, Edit, Trash2, MessageSquare, Loader2, Eye } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import axios from 'axios';
+import { useToast } from '@/hooks/use-toast';
+import { getAuthToken } from '@/lib/auth';
 
 interface Message {
   id: string;
@@ -31,6 +33,7 @@ interface Message {
   description: string;
   publishedAt: string | null;
   createdAt: string;
+  updatedAt: string;
   _count?: {
     likes: number;
     comments: number;
@@ -49,35 +52,48 @@ interface Comment {
   };
 }
 
-export default function Messages() {
+const API_URL = import.meta.env.VITE_API_URL;
+
+const Messages = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showCreateDialog, setShowCreateDialog] = useState(false);
-  const [showEditDialog, setShowEditDialog] = useState(false);
-  const [showCommentsDialog, setShowCommentsDialog] = useState(false);
-  const [selectedMessage, setSelectedMessage] = useState<Message | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [commentsDialogOpen, setCommentsDialogOpen] = useState(false);
+  const [selectedItem, setSelectedItem] = useState<string | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
-  const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState({
     title: '',
     youtubeUrl: '',
     description: '',
     publishedAt: '',
   });
+  const [saving, setSaving] = useState(false);
+  const { toast } = useToast();
 
-  useEffect(() => {
-    fetchMessages();
-  }, []);
-
+  // API Functions
   const fetchMessages = async () => {
     try {
-      const token = localStorage.getItem('token');
-      const res = await axios.get(`${API_URL}/admin/messages`, {
-        headers: { Authorization: `Bearer ${token}` },
+      setLoading(true);
+      const token = await getAuthToken();
+      if (!token) {
+        throw new Error('Not authenticated');
+      }
+
+      const response = await axios.get(`${API_URL}/admin/messages`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
       });
-      setMessages(res.data.messages);
-    } catch (error) {
-      console.error('Error fetching messages:', error);
+      setMessages(response.data.messages);
+    } catch (error: any) {
+      console.error('Failed to fetch messages:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to load messages',
+        variant: 'destructive',
+      });
     } finally {
       setLoading(false);
     }
@@ -85,201 +101,321 @@ export default function Messages() {
 
   const fetchComments = async (messageId: string) => {
     try {
-      const token = localStorage.getItem('token');
-      const res = await axios.get(`${API_URL}/admin/messages/${messageId}/comments`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      setComments(res.data.comments);
-    } catch (error) {
-      console.error('Error fetching comments:', error);
-    }
-  };
+      const token = await getAuthToken();
+      if (!token) {
+        throw new Error('Not authenticated');
+      }
 
-  const handleCreate = async () => {
-    setSaving(true);
-    try {
-      const token = localStorage.getItem('token');
-      await axios.post(
-        `${API_URL}/messages`,
-        {
-          ...formData,
-          publishedAt: formData.publishedAt || new Date().toISOString(),
+      const response = await axios.get(`${API_URL}/admin/messages/${messageId}/comments`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
         },
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
-      setShowCreateDialog(false);
-      setFormData({ title: '', youtubeUrl: '', description: '', publishedAt: '' });
-      fetchMessages();
-    } catch (error) {
-      console.error('Error creating message:', error);
-      alert('Failed to create message');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleUpdate = async () => {
-    if (!selectedMessage) return;
-    setSaving(true);
-    try {
-      const token = localStorage.getItem('token');
-      await axios.put(
-        `${API_URL}/messages/${selectedMessage.id}`,
-        formData,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
-      setShowEditDialog(false);
-      setSelectedMessage(null);
-      setFormData({ title: '', youtubeUrl: '', description: '', publishedAt: '' });
-      fetchMessages();
-    } catch (error) {
-      console.error('Error updating message:', error);
-      alert('Failed to update message');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this message?')) return;
-    try {
-      const token = localStorage.getItem('token');
-      await axios.delete(`${API_URL}/messages/${id}`, {
-        headers: { Authorization: `Bearer ${token}` },
       });
-      fetchMessages();
-    } catch (error) {
-      console.error('Error deleting message:', error);
-      alert('Failed to delete message');
+      setComments(response.data.comments);
+    } catch (error: any) {
+      console.error('Failed to fetch comments:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to load comments',
+        variant: 'destructive',
+      });
     }
   };
 
-  const handleOpenEditDialog = (message: Message) => {
-    setSelectedMessage(message);
+  const createMessage = async (messageData: any) => {
+    try {
+      const token = await getAuthToken();
+      if (!token) {
+        throw new Error('Not authenticated');
+      }
+
+      const response = await axios.post(`${API_URL}/messages`, messageData, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      return response.data.message;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to create message');
+    }
+  };
+
+  const updateMessage = async (id: string, messageData: any) => {
+    try {
+      const token = await getAuthToken();
+      if (!token) {
+        throw new Error('Not authenticated');
+      }
+
+      const response = await axios.put(`${API_URL}/messages/${id}`, messageData, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      return response.data.message;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to update message');
+    }
+  };
+
+  const deleteMessage = async (id: string) => {
+    try {
+      const token = await getAuthToken();
+      if (!token) {
+        throw new Error('Not authenticated');
+      }
+
+      await axios.delete(`${API_URL}/messages/${id}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to delete message');
+    }
+  };
+
+  // Load messages on component mount
+  useEffect(() => {
+    fetchMessages();
+  }, []);
+
+  const handleDelete = (id: string) => {
+    setSelectedItem(id);
+    setDeleteDialogOpen(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!selectedItem) return;
+
+    try {
+      await deleteMessage(selectedItem);
+      setMessages(messages.filter(item => item.id !== selectedItem));
+      toast({
+        title: 'Success',
+        description: 'Message deleted successfully',
+      });
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setDeleteDialogOpen(false);
+      setSelectedItem(null);
+    }
+  };
+
+  const handleEdit = (item: Message) => {
     setFormData({
-      title: message.title,
-      youtubeUrl: message.youtubeUrl,
-      description: message.description,
-      publishedAt: message.publishedAt || '',
+      title: item.title,
+      youtubeUrl: item.youtubeUrl,
+      description: item.description,
+      publishedAt: item.publishedAt ? new Date(item.publishedAt).toISOString().slice(0, 16) : '',
     });
-    setShowEditDialog(true);
+    setSelectedItem(item.id);
+    setEditDialogOpen(true);
+  };
+
+  const handleAddNew = () => {
+    setFormData({
+      title: '',
+      youtubeUrl: '',
+      description: '',
+      publishedAt: '',
+    });
+    setSelectedItem(null);
+    setEditDialogOpen(true);
   };
 
   const handleViewComments = async (message: Message) => {
-    setSelectedMessage(message);
+    setSelectedItem(message.id);
     await fetchComments(message.id);
-    setShowCommentsDialog(true);
+    setCommentsDialogOpen(true);
   };
+
+  const handleSave = async () => {
+    if (!formData.title || !formData.youtubeUrl || !formData.description) {
+      toast({
+        title: 'Error',
+        description: 'Please fill in all required fields',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const messageData = {
+        ...formData,
+        publishedAt: formData.publishedAt || new Date().toISOString(),
+      };
+
+      if (selectedItem) {
+        // Update existing message
+        const updatedMessage = await updateMessage(selectedItem, messageData);
+        setMessages(messages.map(item => item.id === selectedItem ? updatedMessage : item));
+        toast({
+          title: 'Success',
+          description: 'Message updated successfully',
+        });
+      } else {
+        // Create new message
+        const newMessage = await createMessage(messageData);
+        setMessages([newMessage, ...messages]);
+        toast({
+          title: 'Success',
+          description: 'Message created successfully',
+        });
+      }
+
+      setEditDialogOpen(false);
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const filteredMessages = messages.filter((item) =>
+    item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    item.description.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   const formatDate = (dateString: string | null) => {
     if (!dateString) return 'Not published';
     return new Date(dateString).toLocaleDateString();
   };
 
-  if (loading) {
-    return <div className="p-8">Loading...</div>;
-  }
-
   return (
-    <div className="p-8">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold">Messages</h1>
-        <Button onClick={() => setShowCreateDialog(true)}>
-          <Plus className="mr-2 h-4 w-4" /> Create Message
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">Messages Management</h1>
+          <p className="text-muted-foreground mt-1">
+            Add pastor messages and video content
+          </p>
+        </div>
+        <Button className="gap-2" onClick={handleAddNew}>
+          <Plus className="h-4 w-4" />
+          Add Message
         </Button>
       </div>
 
-      <div className="border rounded-lg">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Title</TableHead>
-              <TableHead>Description</TableHead>
-              <TableHead>Published</TableHead>
-              <TableHead>Likes</TableHead>
-              <TableHead>Comments</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {messages.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} className="text-center text-muted-foreground">
-                  No messages yet
-                </TableCell>
-              </TableRow>
-            ) : (
-              messages.map((message) => (
-                <TableRow key={message.id}>
-                  <TableCell className="font-medium">{message.title}</TableCell>
-                  <TableCell className="max-w-md truncate">{message.description}</TableCell>
-                  <TableCell>{formatDate(message.publishedAt)}</TableCell>
-                  <TableCell>{message._count?.likes || 0}</TableCell>
-                  <TableCell>{message._count?.comments || 0}</TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex gap-2 justify-end">
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        onClick={() => handleViewComments(message)}
-                      >
-                        <Eye className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        onClick={() => handleOpenEditDialog(message)}
-                      >
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="destructive"
-                        size="icon"
-                        onClick={() => handleDelete(message.id)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
+      <Card className="shadow-elevation-sm">
+        <CardHeader>
+          <div className="flex items-center gap-4">
+            <div className="relative flex-1 max-w-md">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search messages..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {loading ? (
+            <div className="text-center py-12">
+              <Loader2 className="h-12 w-12 text-muted-foreground mx-auto mb-4 animate-spin" />
+              <h3 className="text-lg font-semibold mb-2">Loading messages...</h3>
+            </div>
+          ) : filteredMessages.length === 0 ? (
+            <div className="text-center py-12">
+              <MessageSquare className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <h3 className="text-lg font-semibold mb-2">No messages found</h3>
+              <p className="text-muted-foreground mb-4">
+                {searchQuery ? 'Try adjusting your search' : 'Get started by adding your first message'}
+              </p>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Title</TableHead>
+                  <TableHead>Published</TableHead>
+                  <TableHead>Likes</TableHead>
+                  <TableHead>Comments</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+              </TableHeader>
+              <TableBody>
+                {filteredMessages.map((item) => (
+                  <TableRow key={item.id}>
+                    <TableCell className="font-medium">{item.title}</TableCell>
+                    <TableCell>{formatDate(item.publishedAt)}</TableCell>
+                    <TableCell>{item._count?.likes || 0}</TableCell>
+                    <TableCell>{item._count?.comments || 0}</TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleViewComments(item)}
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleEdit(item)}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleDelete(item.id)}
+                        >
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
 
-      {/* Create Dialog */}
-      <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-        <DialogContent className="max-w-2xl">
+      {/* Edit/Add Dialog */}
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Create Message</DialogTitle>
-            <DialogDescription>Add a new pastor message to the app</DialogDescription>
+            <DialogTitle>{selectedItem ? 'Edit Message' : 'Add New Message'}</DialogTitle>
+            <DialogDescription>
+              Fill in the message details below
+            </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="grid gap-2">
-              <Label htmlFor="title">Title</Label>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="title">Title *</Label>
               <Input
                 id="title"
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                placeholder="Message title"
+                placeholder="Enter message title"
               />
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="youtubeUrl">YouTube URL</Label>
+            <div className="space-y-2">
+              <Label htmlFor="youtubeUrl">YouTube URL *</Label>
               <Input
                 id="youtubeUrl"
                 value={formData.youtubeUrl}
                 onChange={(e) => setFormData({ ...formData, youtubeUrl: e.target.value })}
-                placeholder="https://www.youtube.com/watch?v=..."
+                placeholder="https://youtube.com/watch?v=..."
               />
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="description">Description</Label>
+            <div className="space-y-2">
+              <Label htmlFor="description">Description *</Label>
               <Textarea
                 id="description"
                 value={formData.description}
@@ -288,94 +424,72 @@ export default function Messages() {
                 rows={6}
               />
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="publishedAt">Publish Date (optional)</Label>
+            <div className="space-y-2">
+              <Label htmlFor="publishedAt">Publish Date</Label>
               <Input
                 id="publishedAt"
                 type="datetime-local"
                 value={formData.publishedAt}
                 onChange={(e) => setFormData({ ...formData, publishedAt: e.target.value })}
               />
-              <p className="text-sm text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Leave empty to publish immediately
               </p>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
+            <Button variant="outline" onClick={() => setEditDialogOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={handleCreate} disabled={saving}>
-              {saving ? 'Creating...' : 'Create'}
+            <Button onClick={handleSave} disabled={saving}>
+              {saving ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  {selectedItem ? 'Saving...' : 'Creating...'}
+                </>
+              ) : (
+                selectedItem ? 'Save Changes' : 'Add Message'
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Edit Dialog */}
-      <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
-        <DialogContent className="max-w-2xl">
+      {/* Delete Dialog */}
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle>Edit Message</DialogTitle>
-            <DialogDescription>Update message details</DialogDescription>
+            <DialogTitle>Confirm Deletion</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete this message? This action cannot be undone.
+            </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="grid gap-2">
-              <Label htmlFor="edit-title">Title</Label>
-              <Input
-                id="edit-title"
-                value={formData.title}
-                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="edit-youtubeUrl">YouTube URL</Label>
-              <Input
-                id="edit-youtubeUrl"
-                value={formData.youtubeUrl}
-                onChange={(e) => setFormData({ ...formData, youtubeUrl: e.target.value })}
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="edit-description">Description</Label>
-              <Textarea
-                id="edit-description"
-                value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                rows={6}
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="edit-publishedAt">Publish Date</Label>
-              <Input
-                id="edit-publishedAt"
-                type="datetime-local"
-                value={formData.publishedAt}
-                onChange={(e) => setFormData({ ...formData, publishedAt: e.target.value })}
-              />
-            </div>
-          </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowEditDialog(false)}>
+            <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={handleUpdate} disabled={saving}>
-              {saving ? 'Saving...' : 'Save'}
+            <Button variant="destructive" onClick={confirmDelete}>
+              Delete
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Comments Dialog */}
-      <Dialog open={showCommentsDialog} onOpenChange={setShowCommentsDialog}>
+      <Dialog open={commentsDialogOpen} onOpenChange={setCommentsDialogOpen}>
         <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Comments - {selectedMessage?.title}</DialogTitle>
-            <DialogDescription>All comments (including flagged)</DialogDescription>
+            <DialogTitle>Comments</DialogTitle>
+            <DialogDescription>
+              All comments including flagged ones for moderation review
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             {comments.length === 0 ? (
-              <p className="text-center text-muted-foreground">No comments yet</p>
+              <div className="text-center py-8">
+                <MessageSquare className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
+                <p className="text-muted-foreground">No comments yet</p>
+              </div>
             ) : (
               comments.map((comment) => (
                 <div
@@ -395,19 +509,17 @@ export default function Messages() {
                         {new Date(comment.createdAt).toLocaleString()}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`text-xs px-2 py-1 rounded ${
-                          comment.moderationStatus === 'APPROVED'
-                            ? 'bg-green-100 text-green-800'
-                            : comment.moderationStatus === 'FLAGGED'
-                            ? 'bg-red-100 text-red-800'
-                            : 'bg-yellow-100 text-yellow-800'
-                        }`}
-                      >
-                        {comment.moderationStatus}
-                      </span>
-                    </div>
+                    <Badge
+                      variant={
+                        comment.moderationStatus === 'APPROVED'
+                          ? 'default'
+                          : comment.moderationStatus === 'FLAGGED'
+                          ? 'destructive'
+                          : 'secondary'
+                      }
+                    >
+                      {comment.moderationStatus}
+                    </Badge>
                   </div>
                   <p className="mb-2">{comment.content}</p>
                   {comment.moderationReason && (
@@ -423,4 +535,6 @@ export default function Messages() {
       </Dialog>
     </div>
   );
-}
+};
+
+export default Messages;
