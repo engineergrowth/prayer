@@ -54,6 +54,15 @@ enum ReportStatus {
   DISMISSED
 }
 
+enum FeedItemType {
+  APP_NEWS
+  CHRISTIAN_NEWS
+  MUSIC_RELEASE
+  BOOK_REVIEW
+  CHURCH_HIGHLIGHT
+  PEOPLE_HIGHLIGHT
+}
+
 // --- Models ---
 
 model User {
@@ -356,4 +365,41 @@ model LiveMusicLike {
   @@index([musicId])
   @@index([userId])
   @@index([createdAt])
+}
+
+model FeedItem {
+  id          String       @id @default(uuid())
+  type        FeedItemType
+  title       String
+  subtitle    String?      // Artist name, author, church location, person title
+  description String?      @db.Text
+
+  // Media
+  imageUrl    String?      // News/book/church/person photo
+  youtubeUrl  String?      // Music only
+
+  // Links
+  linkUrl     String?      // External link, website, etc.
+  linkText    String?      // "Read More", "Buy Now", "Visit Website"
+
+  // Social links (for people/church highlights)
+  instagramUrl String?
+  twitterUrl   String?
+  tiktokUrl    String?
+  facebookUrl  String?
+  websiteUrl   String?
+
+  // App news specific
+  iconName    String?      // Material icon name
+
+  // Metadata
+  isFeatured  Boolean      @default(false)
+  isPinned    Boolean      @default(false) // For app news - always show at top
+  publishedAt DateTime     @default(now())
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([type, publishedAt])
+  @@index([isPinned, publishedAt])
+  @@index([isFeatured])
 }

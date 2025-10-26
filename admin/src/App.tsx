@@ -19,6 +19,7 @@ import Books from "./pages/Books";
 import BooksFeatured from "./pages/BooksFeatured";
 import Concerts from "./pages/Concerts";
 import ConcertsFeatured from "./pages/ConcertsFeatured";
+import Feed from "./pages/Feed";
 import Users from "./pages/Users";
 import Review from "./pages/Review";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -57,6 +58,7 @@ const App = () => (
               <Route path="books/featured" element={<BooksFeatured />} />
               <Route path="concerts" element={<Concerts />} />
               <Route path="concerts/featured" element={<ConcertsFeatured />} />
+              <Route path="feed" element={<Feed />} />
               {/* COMMENTED OUT FOR MVP - Will be added post-launch */}
               {/* <Route path="podcasts" element={<Podcasts />} /> */}
               {/* <Route path="podcasts/featured" element={<PodcastsFeatured />} /> */}

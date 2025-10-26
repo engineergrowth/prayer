@@ -12,6 +12,7 @@ import {
   Flag,
   ChevronDown,
   Edit,
+  Rss,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -81,6 +82,7 @@ const navigationItems = [
     ],
   },
   { title: 'Review', url: '/dashboard/review', icon: Flag },
+  { title: 'Feed', url: '/dashboard/feed', icon: Rss },
 ];
 
 export function AppSidebar() {
