@@ -222,7 +222,24 @@ const Feed = () => {
   };
 
   const handleOpenEditDialog = (item: FeedItem) => {
-    setFormData(item);
+    setFormData({
+      type: item.type,
+      title: item.title || '',
+      subtitle: item.subtitle || '',
+      description: item.description || '',
+      imageUrl: item.imageUrl || '',
+      youtubeUrl: item.youtubeUrl || '',
+      linkUrl: item.linkUrl || '',
+      linkText: item.linkText || '',
+      instagramUrl: item.instagramUrl || '',
+      twitterUrl: item.twitterUrl || '',
+      tiktokUrl: item.tiktokUrl || '',
+      facebookUrl: item.facebookUrl || '',
+      websiteUrl: item.websiteUrl || '',
+      iconName: item.iconName || 'celebration',
+      isFeatured: item.isFeatured,
+      isPinned: item.isPinned,
+    });
     setSelectedItem(item.id);
     setEditDialogOpen(true);
   };
