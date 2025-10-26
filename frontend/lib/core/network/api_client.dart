@@ -292,4 +292,13 @@ class ApiClient {
       'featured': 'true',
     });
   }
+
+  // Feed endpoints
+  Future<Response> getFeed() async {
+    return _dio.get('/feed');
+  }
+
+  Future<Response> getPinnedFeed() async {
+    return _dio.get('/feed/pinned');
+  }
 }

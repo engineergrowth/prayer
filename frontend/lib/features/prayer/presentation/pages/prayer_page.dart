@@ -1054,17 +1054,19 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
     }
 
     // Main screen with two buttons
-    return Center(
-      child: Padding(
+    return SafeArea(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // Always show welcome message and heart
-            Icon(
-              Icons.favorite,
-              size: 80,
-              color: Theme.of(context).colorScheme.primary.withOpacity(0.7),
+            const SizedBox(height: 40),
+            // Logo instead of heart icon
+            Image.asset(
+              'assets/images/logo-transparent.png',
+              width: 120,
+              height: 120,
+              fit: BoxFit.contain,
             ),
             const SizedBox(height: 24),
             Text(

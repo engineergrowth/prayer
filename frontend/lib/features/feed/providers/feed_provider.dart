@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/models/feed.dart';
-import '../../../core/network/api_client.dart';
+import '../../../core/providers/auth_provider.dart';
 
 // Provider for all feed items
 final feedProvider = FutureProvider<List<FeedItem>>((ref) async {
   final apiClient = ref.watch(apiClientProvider);
-  final response = await apiClient.get('/feed');
+  final response = await apiClient.getFeed();
 
   if (response.statusCode == 200 && response.data != null) {
     final List<dynamic> items = response.data as List<dynamic>;
@@ -18,7 +18,7 @@ final feedProvider = FutureProvider<List<FeedItem>>((ref) async {
 // Provider for pinned app news only (max 4)
 final pinnedFeedProvider = FutureProvider<List<FeedItem>>((ref) async {
   final apiClient = ref.watch(apiClientProvider);
-  final response = await apiClient.get('/feed/pinned');
+  final response = await apiClient.getPinnedFeed();
 
   if (response.statusCode == 200 && response.data != null) {
     final List<dynamic> items = response.data as List<dynamic>;
