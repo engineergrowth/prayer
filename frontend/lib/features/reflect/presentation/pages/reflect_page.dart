@@ -95,9 +95,11 @@ class _ReflectPageState extends State<ReflectPage> {
     } catch (e) {
       print('Error loading reflections: $e');
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 

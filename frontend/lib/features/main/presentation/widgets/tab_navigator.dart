@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../home/presentation/pages/home_page.dart';
 import '../../../reflect/presentation/pages/reflect_page.dart';
 import '../../../prayer/presentation/pages/prayer_page.dart';
 import '../../../bible/presentation/pages/bible_page.dart';
@@ -22,7 +21,6 @@ class TabNavigator extends StatelessWidget {
     return IndexedStack(
       index: currentIndex,
       children: const [
-        HomePage(),
         ReflectPage(),
         PrayerPage(),
         BiblePage(),

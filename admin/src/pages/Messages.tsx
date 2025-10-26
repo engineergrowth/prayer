@@ -72,7 +72,7 @@ export default function Messages() {
   const fetchMessages = async () => {
     try {
       const token = localStorage.getItem('token');
-      const res = await axios.get(`${API_URL}/api/admin/messages`, {
+      const res = await axios.get(`${API_URL}/admin/messages`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setMessages(res.data.messages);
@@ -86,7 +86,7 @@ export default function Messages() {
   const fetchComments = async (messageId: string) => {
     try {
       const token = localStorage.getItem('token');
-      const res = await axios.get(`${API_URL}/api/admin/messages/${messageId}/comments`, {
+      const res = await axios.get(`${API_URL}/admin/messages/${messageId}/comments`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setComments(res.data.comments);
@@ -100,7 +100,7 @@ export default function Messages() {
     try {
       const token = localStorage.getItem('token');
       await axios.post(
-        `${API_URL}/api/messages`,
+        `${API_URL}/messages`,
         {
           ...formData,
           publishedAt: formData.publishedAt || new Date().toISOString(),
@@ -126,7 +126,7 @@ export default function Messages() {
     try {
       const token = localStorage.getItem('token');
       await axios.put(
-        `${API_URL}/api/messages/${selectedMessage.id}`,
+        `${API_URL}/messages/${selectedMessage.id}`,
         formData,
         {
           headers: { Authorization: `Bearer ${token}` },
@@ -148,7 +148,7 @@ export default function Messages() {
     if (!confirm('Are you sure you want to delete this message?')) return;
     try {
       const token = localStorage.getItem('token');
-      await axios.delete(`${API_URL}/api/messages/${id}`, {
+      await axios.delete(`${API_URL}/messages/${id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       fetchMessages();

@@ -78,9 +78,11 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
     } catch (e) {
       print('Error loading prayer data: $e');
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
