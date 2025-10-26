@@ -400,6 +400,7 @@ model MessageLike {
   @@index([createdAt])
 }
 
+
 model Comment {
   id                String           @id @default(uuid())
   userId            String
