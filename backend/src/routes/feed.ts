@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { prisma } from '../lib/prisma.js';
-import { authenticateToken, requireAdmin } from '../middleware/auth.js';
-import { NotFoundError } from '../lib/errors.js';
+import { getPrismaClient } from '../lib/database';
+import { authenticateToken } from '../middleware/auth';
+import { requireAdmin } from '../middleware/admin';
 
 const router = Router();
+const prisma = getPrismaClient();
 
 // Validation schemas
 const createFeedItemSchema = z.object({
@@ -83,7 +84,7 @@ router.get('/:id', async (req, res, next) => {
     });
 
     if (!feedItem) {
-      throw new NotFoundError('Feed item not found');
+      return res.status(404).json({ error: 'Feed item not found' });
     }
 
     res.json(feedItem);
