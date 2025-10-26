@@ -10,6 +10,7 @@ import {
   Flag,
   ChevronDown,
   Edit,
+  MessageSquare,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -69,6 +70,7 @@ const navigationItems = [
       { title: 'Add/Edit Users', url: '/dashboard/users', icon: Edit },
     ],
   },
+  { title: 'Messages', url: '/dashboard/messages', icon: MessageSquare },
   { title: 'Review', url: '/dashboard/review', icon: Flag },
 ];
 

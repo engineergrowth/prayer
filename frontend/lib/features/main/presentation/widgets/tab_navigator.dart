@@ -4,6 +4,7 @@ import '../../../home/presentation/pages/home_page.dart';
 import '../../../reflect/presentation/pages/reflect_page.dart';
 import '../../../prayer/presentation/pages/prayer_page.dart';
 import '../../../bible/presentation/pages/bible_page.dart';
+import '../../../messages/presentation/pages/messages_page.dart';
 import '../../../explore/presentation/pages/explore_page.dart';
 
 class TabNavigator extends StatelessWidget {
@@ -25,6 +26,7 @@ class TabNavigator extends StatelessWidget {
         ReflectPage(),
         PrayerPage(),
         BiblePage(),
+        MessagesPage(),
         ExplorePage(),
       ],
     );

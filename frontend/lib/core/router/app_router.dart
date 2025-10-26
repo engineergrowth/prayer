@@ -18,6 +18,8 @@ import '../../features/bible101/presentation/pages/bible101_page.dart';
 import '../../features/music/presentation/pages/music_page.dart';
 import '../../features/live_music/presentation/pages/live_music_page.dart';
 import '../../features/concerts/presentation/pages/concerts_page.dart';
+import '../../features/messages/presentation/pages/messages_page.dart';
+import '../../features/messages/presentation/pages/message_detail_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authStateProvider);
@@ -209,6 +211,19 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'concerts',
             builder: (context, state) => const ConcertsPage(),
+          ),
+
+          // Messages routes
+          GoRoute(
+            path: 'messages',
+            builder: (context, state) => const MessagesPage(),
+          ),
+          GoRoute(
+            path: 'messages/:messageId',
+            builder: (context, state) {
+              final messageId = state.pathParameters['messageId']!;
+              return MessageDetailPage(messageId: messageId);
+            },
           ),
         ],
       ),

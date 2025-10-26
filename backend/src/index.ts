@@ -22,6 +22,7 @@ import { musicRoutes } from './routes/music';
 import { liveMusicRoutes } from './routes/live_music';
 import { concertsRoutes } from './routes/concerts';
 import { verseNotesRoutes } from './routes/verse-notes';
+import { messagesRoutes } from './routes/messages';
 import { initializeDatabase } from './lib/database';
 import { initializeRedis } from './lib/redis';
 import { initializeFirebase } from './lib/firebase';
@@ -101,6 +102,7 @@ app.use('/api/music', musicRoutes);
 app.use('/api/live-music', liveMusicRoutes);
 app.use('/api/concerts', concertsRoutes);
 app.use('/api/verse-notes', verseNotesRoutes);
+app.use('/api/messages', messagesRoutes);
 
 // Error handling
 app.use(notFoundHandler);

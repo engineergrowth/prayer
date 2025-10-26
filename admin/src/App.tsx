@@ -18,6 +18,7 @@ import Concerts from "./pages/Concerts";
 import ConcertsFeatured from "./pages/ConcertsFeatured";
 import Users from "./pages/Users";
 import Review from "./pages/Review";
+import Messages from "./pages/Messages";
 import ProtectedRoute from "./components/ProtectedRoute";
 import NotFound from "./pages/NotFound";
 
@@ -53,6 +54,7 @@ const App = () => (
               <Route path="concerts/featured" element={<ConcertsFeatured />} />
               <Route path="users" element={<Users />} />
               <Route path="review" element={<Review />} />
+              <Route path="messages" element={<Messages />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>

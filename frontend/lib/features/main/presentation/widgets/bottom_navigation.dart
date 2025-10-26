@@ -38,6 +38,11 @@ class BottomNavigation extends StatelessWidget {
           label: 'Bible',
         ),
         BottomNavigationBarItem(
+          icon: Icon(Icons.video_library_outlined),
+          activeIcon: Icon(Icons.video_library),
+          label: 'Messages',
+        ),
+        BottomNavigationBarItem(
           icon: Icon(Icons.explore_outlined),
           activeIcon: Icon(Icons.explore),
           label: 'Explore',

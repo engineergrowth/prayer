@@ -456,4 +456,53 @@ router.get('/stats', authenticateToken, requireAdmin, async (req, res, next) => 
   }
 });
 
+// GET /api/admin/messages - Get all messages (admin only)
+router.get('/messages', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const prisma = getPrismaClient();
+
+    const messages = await prisma.message.findMany({
+      orderBy: { createdAt: 'desc' },
+      include: {
+        _count: {
+          select: {
+            likes: true,
+            comments: { where: { moderationStatus: 'APPROVED' } },
+          },
+        },
+      },
+    });
+
+    res.json({ messages });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// GET /api/admin/messages/:id/comments - Get all comments for a message including flagged (admin only)
+router.get('/messages/:id/comments', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const prisma = getPrismaClient();
+
+    const comments = await prisma.comment.findMany({
+      where: { messageId: id },
+      orderBy: { createdAt: 'desc' },
+      include: {
+        user: {
+          select: {
+            id: true,
+            displayName: true,
+            email: true,
+          },
+        },
+      },
+    });
+
+    res.json({ comments });
+  } catch (error) {
+    next(error);
+  }
+});
+
 export { router as adminRoutes };
