@@ -539,7 +539,7 @@ const Feed = () => {
                 <TableRow>
                   <TableHead>Type</TableHead>
                   <TableHead>Title</TableHead>
-                  <TableHead>Subtitle</TableHead>
+                  <TableHead>Description</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Published</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
@@ -554,13 +554,13 @@ const Feed = () => {
                       </Badge>
                     </TableCell>
                     <TableCell className="font-medium">
-                      {item.title}
+                      {item.title || '-'}
                       {item.isPinned && (
                         <Pin className="inline h-3 w-3 ml-1 text-primary" />
                       )}
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {item.subtitle || '-'}
+                    <TableCell className="text-muted-foreground max-w-md truncate">
+                      {item.description || '-'}
                     </TableCell>
                     <TableCell>
                       {item.isFeatured && (

@@ -107,14 +107,19 @@ router.post('/', authenticateToken, requireAdmin, async (req, res, next) => {
     const feedItem = await prisma.feedItem.create({
       data: {
         ...validatedData,
+        title: validatedData.title || null,
+        subtitle: validatedData.subtitle || null,
+        description: validatedData.description || null,
         imageUrl: validatedData.imageUrl || null,
         youtubeUrl: validatedData.youtubeUrl || null,
         linkUrl: validatedData.linkUrl || null,
+        linkText: validatedData.linkText || null,
         instagramUrl: validatedData.instagramUrl || null,
         twitterUrl: validatedData.twitterUrl || null,
         tiktokUrl: validatedData.tiktokUrl || null,
         facebookUrl: validatedData.facebookUrl || null,
         websiteUrl: validatedData.websiteUrl || null,
+        iconName: validatedData.iconName || null,
         publishedAt: validatedData.publishedAt ? new Date(validatedData.publishedAt) : new Date(),
       },
     });
@@ -137,14 +142,19 @@ router.put('/:id', authenticateToken, requireAdmin, async (req, res, next) => {
     const prisma = getPrismaClient();
 
     const updateData: any = { ...validatedData };
+    if (validatedData.title === '') updateData.title = null;
+    if (validatedData.subtitle === '') updateData.subtitle = null;
+    if (validatedData.description === '') updateData.description = null;
     if (validatedData.imageUrl === '') updateData.imageUrl = null;
     if (validatedData.youtubeUrl === '') updateData.youtubeUrl = null;
     if (validatedData.linkUrl === '') updateData.linkUrl = null;
+    if (validatedData.linkText === '') updateData.linkText = null;
     if (validatedData.instagramUrl === '') updateData.instagramUrl = null;
     if (validatedData.twitterUrl === '') updateData.twitterUrl = null;
     if (validatedData.tiktokUrl === '') updateData.tiktokUrl = null;
     if (validatedData.facebookUrl === '') updateData.facebookUrl = null;
     if (validatedData.websiteUrl === '') updateData.websiteUrl = null;
+    if (validatedData.iconName === '') updateData.iconName = null;
     if (validatedData.publishedAt) updateData.publishedAt = new Date(validatedData.publishedAt);
 
     const feedItem = await prisma.feedItem.update({

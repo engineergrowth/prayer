@@ -33,6 +33,7 @@ class AppNewsCard extends StatelessWidget {
     return Stack(
       children: [
         Container(
+          constraints: const BoxConstraints(minHeight: 120),
           margin: const EdgeInsets.only(top: 12),
           decoration: BoxDecoration(
             color: Colors.white,
