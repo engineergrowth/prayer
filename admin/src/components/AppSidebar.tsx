@@ -10,7 +10,6 @@ import {
   Flag,
   ChevronDown,
   Edit,
-  Rss,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -30,7 +29,6 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 
 const navigationItems = [
   { title: 'Home', url: '/dashboard', icon: Home },
-  { title: 'Feed', url: '/dashboard/feed', icon: Rss },
   { title: 'Features', url: '/dashboard/features', icon: Star },
   {
     title: 'Music',

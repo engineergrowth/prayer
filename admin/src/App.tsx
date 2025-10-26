@@ -16,7 +16,6 @@ import Books from "./pages/Books";
 import BooksFeatured from "./pages/BooksFeatured";
 import Concerts from "./pages/Concerts";
 import ConcertsFeatured from "./pages/ConcertsFeatured";
-import Feed from "./pages/Feed";
 import Users from "./pages/Users";
 import Review from "./pages/Review";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -43,7 +42,6 @@ const App = () => (
               }
             >
               <Route index element={<Dashboard />} />
-              <Route path="feed" element={<Feed />} />
               <Route path="features" element={<Features />} />
               <Route path="music" element={<Music />} />
               <Route path="music/featured" element={<MusicFeatured />} />
