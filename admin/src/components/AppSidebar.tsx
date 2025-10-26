@@ -1,9 +1,7 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   Home,
-  Newspaper,
   Star,
-  Church,
   Music,
   Video,
   BookOpen,
@@ -32,16 +30,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 
 const navigationItems = [
   { title: 'Home', url: '/dashboard', icon: Home },
-  { title: 'News', url: '/dashboard/news', icon: Newspaper },
+  { title: 'Feed', url: '/dashboard/feed', icon: Rss },
   { title: 'Features', url: '/dashboard/features', icon: Star },
-  {
-    title: 'Churches',
-    icon: Church,
-    items: [
-      { title: 'Add/Edit Sermons', url: '/dashboard/sermons', icon: Edit },
-      { title: 'Featured Sermons', url: '/dashboard/sermons/featured', icon: Star },
-    ],
-  },
   {
     title: 'Music',
     icon: Music,
@@ -82,7 +72,6 @@ const navigationItems = [
     ],
   },
   { title: 'Review', url: '/dashboard/review', icon: Flag },
-  { title: 'Feed', url: '/dashboard/feed', icon: Rss },
 ];
 
 export function AppSidebar() {

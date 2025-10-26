@@ -7,10 +7,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import Login from "./pages/Login";
 import DashboardLayout from "./components/DashboardLayout";
 import Dashboard from "./pages/Dashboard";
-import News from "./pages/News";
 import Features from "./pages/Features";
-import Sermons from "./pages/Sermons";
-import SermonsFeatured from "./pages/SermonsFeatured";
 import Music from "./pages/Music";
 import MusicFeatured from "./pages/MusicFeatured";
 import LiveMusic from "./pages/LiveMusic";
@@ -46,10 +43,8 @@ const App = () => (
               }
             >
               <Route index element={<Dashboard />} />
-              <Route path="news" element={<News />} />
+              <Route path="feed" element={<Feed />} />
               <Route path="features" element={<Features />} />
-              <Route path="sermons" element={<Sermons />} />
-              <Route path="sermons/featured" element={<SermonsFeatured />} />
               <Route path="music" element={<Music />} />
               <Route path="music/featured" element={<MusicFeatured />} />
               <Route path="live-music" element={<LiveMusic />} />
@@ -58,11 +53,6 @@ const App = () => (
               <Route path="books/featured" element={<BooksFeatured />} />
               <Route path="concerts" element={<Concerts />} />
               <Route path="concerts/featured" element={<ConcertsFeatured />} />
-              <Route path="feed" element={<Feed />} />
-              {/* COMMENTED OUT FOR MVP - Will be added post-launch */}
-              {/* <Route path="podcasts" element={<Podcasts />} /> */}
-              {/* <Route path="podcasts/featured" element={<PodcastsFeatured />} /> */}
-              {/* <Route path="people" element={<People />} /> */}
               <Route path="users" element={<Users />} />
               <Route path="review" element={<Review />} />
             </Route>
