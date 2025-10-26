@@ -43,6 +43,7 @@ dependencies:
   permission_handler: ^11.1.0
   get_it: ^7.6.4
   youtube_player_flutter: ^9.0.3
+  flutter_markdown: ^0.6.18
   
   # Code Generation
   json_annotation: ^4.8.1
@@ -65,12 +66,23 @@ dev_dependencies:
   
   # Testing
   mockito: ^5.4.4
+  
+  # App Icon Generation
+  flutter_launcher_icons: ^0.13.1
 
 flutter:
   uses-material-design: true
-  
+
   assets:
     - assets/images/
     - assets/icons/
+    - assets/bible101.json
     - .env
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/images/logo-transparent.png"
+  min_sdk_android: 21
+  remove_alpha_ios: true
   

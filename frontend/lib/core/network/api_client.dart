@@ -281,4 +281,15 @@ class ApiClient {
       'question': question,
     });
   }
+
+  // Concert endpoints
+  Future<Response> getConcerts() async {
+    return _dio.get('/concerts');
+  }
+
+  Future<Response> getFeaturedConcerts() async {
+    return _dio.get('/concerts', queryParameters: {
+      'featured': 'true',
+    });
+  }
 }
