@@ -47,7 +47,7 @@ router.get('/', async (req, res, next) => {
       },
     });
 
-    res.json(feedItems);
+    res.json({ feedItems });
   } catch (error) {
     next(error);
   }
@@ -72,7 +72,7 @@ router.get('/pinned', async (req, res, next) => {
       take: 4,
     });
 
-    res.json(pinnedItems);
+    res.json({ feedItems: pinnedItems });
   } catch (error) {
     next(error);
   }

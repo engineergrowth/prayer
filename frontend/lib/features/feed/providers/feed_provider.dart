@@ -8,7 +8,8 @@ final feedProvider = FutureProvider<List<FeedItem>>((ref) async {
   final response = await apiClient.getFeed();
 
   if (response.statusCode == 200 && response.data != null) {
-    final List<dynamic> items = response.data as List<dynamic>;
+    final data = response.data as Map<String, dynamic>;
+    final List<dynamic> items = data['feedItems'] as List<dynamic>;
     return items.map((item) => FeedItem.fromJson(item)).toList();
   }
 
@@ -21,7 +22,8 @@ final pinnedFeedProvider = FutureProvider<List<FeedItem>>((ref) async {
   final response = await apiClient.getPinnedFeed();
 
   if (response.statusCode == 200 && response.data != null) {
-    final List<dynamic> items = response.data as List<dynamic>;
+    final data = response.data as Map<String, dynamic>;
+    final List<dynamic> items = data['feedItems'] as List<dynamic>;
     return items.map((item) => FeedItem.fromJson(item)).toList();
   }
 
