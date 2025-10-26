@@ -1,7 +1,8 @@
-import { Router, Request, Response } from 'express';
+import { Router } from 'express';
 import { z } from 'zod';
-import { prisma } from '../lib/prisma';
-import { authenticateToken, requireAdmin } from '../middleware/auth';
+import { getPrismaClient } from '../lib/database';
+import { authenticateToken, optionalAuth } from '../middleware/auth';
+import { requireAdmin } from '../middleware/admin';
 
 const router = Router();
 
@@ -65,14 +66,12 @@ Be strict but fair. Most genuine faith discussions should be APPROVED.`;
 
     if (!response.ok) {
       console.error('Gemini API error:', await response.text());
-      // Default to requiring manual review if AI fails
       return { status: 'FLAGGED', reason: 'Moderation system error - requires manual review' };
     }
 
-    const data = await response.json();
+    const data = await response.json() as any;
     const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
 
-    // Extract JSON from response (handle markdown code blocks)
     const jsonMatch = text.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
       console.error('Failed to parse moderation response:', text);
@@ -86,18 +85,24 @@ Be strict but fair. Most genuine faith discussions should be APPROVED.`;
     };
   } catch (error) {
     console.error('Comment moderation error:', error);
-    // Fail safe - require manual review if anything goes wrong
     return { status: 'FLAGGED', reason: 'Moderation system error - requires manual review' };
   }
 }
 
-// GET /api/messages - List all published messages (public)
-router.get('/', async (req: Request, res: Response) => {
+/**
+ * @route GET /api/messages
+ * @desc Get all published messages with like counts and user like status
+ * @access Public (like status requires auth)
+ */
+router.get('/', optionalAuth, async (req, res, next) => {
   try {
+    const prisma = getPrismaClient();
+    const userId = req.user?.id;
+
     const messages = await prisma.message.findMany({
       where: {
         publishedAt: {
-          lte: new Date(), // Only show published messages
+          lte: new Date(),
         },
       },
       orderBy: { publishedAt: 'desc' },
@@ -108,25 +113,47 @@ router.get('/', async (req: Request, res: Response) => {
             comments: { where: { moderationStatus: 'APPROVED' } },
           },
         },
+        ...(userId && {
+          likes: {
+            where: { userId },
+            select: { id: true },
+          },
+        }),
       },
     });
 
-    res.json({ messages });
+    const messagesWithLikes = messages.map((message) => ({
+      ...message,
+      likeCount: message._count.likes,
+      commentCount: message._count.comments,
+      isLikedByUser: userId ? message.likes.length > 0 : false,
+      _count: undefined,
+      likes: undefined,
+    }));
+
+    res.json({
+      success: true,
+      messages: messagesWithLikes,
+    });
   } catch (error) {
-    console.error('Error fetching messages:', error);
-    res.status(500).json({ error: 'Failed to fetch messages' });
+    next(error);
   }
 });
 
-// GET /api/messages/:id - Get single message with comments (public)
-router.get('/:id', async (req: Request, res: Response) => {
+/**
+ * @route GET /api/messages/:id
+ * @desc Get single message with comments and like status
+ * @access Public (like status requires auth)
+ */
+router.get('/:id', optionalAuth, async (req, res, next) => {
   try {
     const { id } = req.params;
+    const prisma = getPrismaClient();
+    const userId = req.user?.id;
 
     const message = await prisma.message.findUnique({
       where: { id },
       include: {
-        likes: true,
         comments: {
           where: { moderationStatus: 'APPROVED' },
           orderBy: { createdAt: 'asc' },
@@ -145,56 +172,106 @@ router.get('/:id', async (req: Request, res: Response) => {
             comments: { where: { moderationStatus: 'APPROVED' } },
           },
         },
+        ...(userId && {
+          likes: {
+            where: { userId },
+            select: { id: true },
+          },
+        }),
       },
     });
 
     if (!message) {
-      return res.status(404).json({ error: 'Message not found' });
+      res.status(404).json({
+        success: false,
+        error: 'Message not found',
+      });
+      return;
     }
 
-    res.json({ message });
+    const messageWithLikes = {
+      ...message,
+      likeCount: message._count.likes,
+      commentCount: message._count.comments,
+      isLikedByUser: userId ? message.likes.length > 0 : false,
+      _count: undefined,
+      likes: undefined,
+    };
+
+    res.json({
+      success: true,
+      message: messageWithLikes,
+    });
   } catch (error) {
-    console.error('Error fetching message:', error);
-    res.status(500).json({ error: 'Failed to fetch message' });
+    next(error);
   }
 });
 
-// POST /api/messages - Create message (admin only)
-router.post('/', authenticateToken, requireAdmin, async (req: Request, res: Response) => {
+/**
+ * @route POST /api/messages
+ * @desc Create message
+ * @access Admin only
+ */
+router.post('/', authenticateToken, requireAdmin, async (req, res, next) => {
   try {
-    const data = createMessageSchema.parse(req.body);
+    const validatedData = createMessageSchema.parse(req.body);
+    const prisma = getPrismaClient();
 
     const message = await prisma.message.create({
       data: {
-        title: data.title,
-        youtubeUrl: data.youtubeUrl,
-        description: data.description,
-        publishedAt: data.publishedAt ? new Date(data.publishedAt) : new Date(),
+        title: validatedData.title,
+        youtubeUrl: validatedData.youtubeUrl,
+        description: validatedData.description,
+        publishedAt: validatedData.publishedAt ? new Date(validatedData.publishedAt) : new Date(),
       },
     });
 
-    res.status(201).json({ message });
+    res.status(201).json({
+      success: true,
+      message,
+    });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid message data', details: error.errors });
+      res.status(400).json({
+        success: false,
+        error: 'Invalid message data',
+        details: error.errors,
+      });
+      return;
     }
-    console.error('Error creating message:', error);
-    res.status(500).json({ error: 'Failed to create message' });
+    next(error);
   }
 });
 
-// PUT /api/messages/:id - Update message (admin only)
-router.put('/:id', authenticateToken, requireAdmin, async (req: Request, res: Response) => {
+/**
+ * @route PUT /api/messages/:id
+ * @desc Update message
+ * @access Admin only
+ */
+router.put('/:id', authenticateToken, requireAdmin, async (req, res, next) => {
   try {
     const { id } = req.params;
-    const data = updateMessageSchema.parse(req.body);
+    const validatedData = updateMessageSchema.parse(req.body);
+    const prisma = getPrismaClient();
+
+    const existingMessage = await prisma.message.findUnique({
+      where: { id },
+    });
+
+    if (!existingMessage) {
+      res.status(404).json({
+        success: false,
+        error: 'Message not found',
+      });
+      return;
+    }
 
     const updateData: any = {};
-    if (data.title !== undefined) updateData.title = data.title;
-    if (data.youtubeUrl !== undefined) updateData.youtubeUrl = data.youtubeUrl;
-    if (data.description !== undefined) updateData.description = data.description;
-    if (data.publishedAt !== undefined) {
-      updateData.publishedAt = data.publishedAt ? new Date(data.publishedAt) : null;
+    if (validatedData.title !== undefined) updateData.title = validatedData.title;
+    if (validatedData.youtubeUrl !== undefined) updateData.youtubeUrl = validatedData.youtubeUrl;
+    if (validatedData.description !== undefined) updateData.description = validatedData.description;
+    if (validatedData.publishedAt !== undefined) {
+      updateData.publishedAt = validatedData.publishedAt ? new Date(validatedData.publishedAt) : null;
     }
 
     const message = await prisma.message.update({
@@ -202,92 +279,196 @@ router.put('/:id', authenticateToken, requireAdmin, async (req: Request, res: Re
       data: updateData,
     });
 
-    res.json({ message });
+    res.json({
+      success: true,
+      message,
+    });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid message data', details: error.errors });
+      res.status(400).json({
+        success: false,
+        error: 'Invalid message data',
+        details: error.errors,
+      });
+      return;
     }
-    console.error('Error updating message:', error);
-    res.status(500).json({ error: 'Failed to update message' });
+    next(error);
   }
 });
 
-// DELETE /api/messages/:id - Delete message (admin only)
-router.delete('/:id', authenticateToken, requireAdmin, async (req: Request, res: Response) => {
+/**
+ * @route DELETE /api/messages/:id
+ * @desc Delete message
+ * @access Admin only
+ */
+router.delete('/:id', authenticateToken, requireAdmin, async (req, res, next) => {
   try {
     const { id } = req.params;
+    const prisma = getPrismaClient();
+
+    const existingMessage = await prisma.message.findUnique({
+      where: { id },
+    });
+
+    if (!existingMessage) {
+      res.status(404).json({
+        success: false,
+        error: 'Message not found',
+      });
+      return;
+    }
 
     await prisma.message.delete({
       where: { id },
     });
 
-    res.json({ success: true });
+    res.json({
+      success: true,
+      message: 'Message deleted successfully',
+    });
   } catch (error) {
-    console.error('Error deleting message:', error);
-    res.status(500).json({ error: 'Failed to delete message' });
+    next(error);
   }
 });
 
-// POST /api/messages/:id/like - Toggle like on message (authenticated)
-router.post('/:id/like', authenticateToken, async (req: Request, res: Response) => {
+/**
+ * @route POST /api/messages/:id/like
+ * @desc Like a message
+ * @access Authenticated users only
+ */
+router.post('/:id/like', authenticateToken, async (req, res, next) => {
   try {
-    const { id: messageId } = req.params;
-    const userId = req.user!.uid;
+    const { id } = req.params;
+    const userId = req.user!.id;
+    const prisma = getPrismaClient();
 
-    // Check if user already liked this message
+    const message = await prisma.message.findUnique({
+      where: { id },
+    });
+
+    if (!message) {
+      res.status(404).json({
+        success: false,
+        error: 'Message not found',
+      });
+      return;
+    }
+
     const existingLike = await prisma.messageLike.findUnique({
       where: {
         userId_messageId: {
           userId,
-          messageId,
+          messageId: id,
         },
       },
     });
 
     if (existingLike) {
-      // Unlike
-      await prisma.messageLike.delete({
-        where: { id: existingLike.id },
+      res.status(400).json({
+        success: false,
+        error: 'Already liked this message',
       });
-      res.json({ liked: false });
-    } else {
-      // Like
-      await prisma.messageLike.create({
-        data: {
-          userId,
-          messageId,
-        },
-      });
-      res.json({ liked: true });
+      return;
     }
+
+    await prisma.messageLike.create({
+      data: {
+        userId,
+        messageId: id,
+      },
+    });
+
+    const likeCount = await prisma.messageLike.count({
+      where: { messageId: id },
+    });
+
+    res.json({
+      success: true,
+      likeCount,
+      isLikedByUser: true,
+    });
   } catch (error) {
-    console.error('Error toggling message like:', error);
-    res.status(500).json({ error: 'Failed to toggle like' });
+    next(error);
   }
 });
 
-// POST /api/messages/:id/comments - Create comment with AI moderation (authenticated)
-router.post('/:id/comments', authenticateToken, async (req: Request, res: Response) => {
+/**
+ * @route DELETE /api/messages/:id/like
+ * @desc Unlike a message
+ * @access Authenticated users only
+ */
+router.delete('/:id/like', authenticateToken, async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user!.id;
+    const prisma = getPrismaClient();
+
+    const message = await prisma.message.findUnique({
+      where: { id },
+    });
+
+    if (!message) {
+      res.status(404).json({
+        success: false,
+        error: 'Message not found',
+      });
+      return;
+    }
+
+    await prisma.messageLike.deleteMany({
+      where: {
+        userId,
+        messageId: id,
+      },
+    });
+
+    const likeCount = await prisma.messageLike.count({
+      where: { messageId: id },
+    });
+
+    res.json({
+      success: true,
+      likeCount,
+      isLikedByUser: false,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @route POST /api/messages/:id/comments
+ * @desc Create comment with AI moderation
+ * @access Authenticated users only
+ */
+router.post('/:id/comments', authenticateToken, async (req, res, next) => {
   try {
     const { id: messageId } = req.params;
-    const userId = req.user!.uid;
-    const data = createCommentSchema.parse(req.body);
+    const userId = req.user!.id;
+    const validatedData = createCommentSchema.parse(req.body);
+    const prisma = getPrismaClient();
 
     // Check if user is banned from commenting
     const user = await prisma.user.findUnique({
-      where: { firebaseUid: userId },
+      where: { id: userId },
       select: { id: true, canComment: true, commentBanReason: true },
     });
 
     if (!user) {
-      return res.status(404).json({ error: 'User not found' });
+      res.status(404).json({
+        success: false,
+        error: 'User not found',
+      });
+      return;
     }
 
     if (!user.canComment) {
-      return res.status(403).json({
+      res.status(403).json({
+        success: false,
         error: 'Your commenting privileges have been suspended. Contact support for more information.',
         reason: user.commentBanReason,
       });
+      return;
     }
 
     // Fetch recent approved comments for context
@@ -304,7 +485,7 @@ router.post('/:id/comments', authenticateToken, async (req: Request, res: Respon
     const commentContext = recentComments.map((c) => c.content);
 
     // Moderate the comment with AI
-    const moderation = await moderateComment(data.content, commentContext);
+    const moderation = await moderateComment(validatedData.content, commentContext);
 
     // Handle based on moderation result
     if (moderation.status === 'FLAGGED') {
@@ -322,22 +503,25 @@ router.post('/:id/comments', authenticateToken, async (req: Request, res: Respon
         data: {
           userId: user.id,
           messageId,
-          content: data.content,
+          content: validatedData.content,
           moderationStatus: 'FLAGGED',
           moderationReason: moderation.reason,
         },
       });
 
-      return res.status(403).json({
+      res.status(403).json({
+        success: false,
         error: 'Your comment violated our Terms of Service and requires manual review. Your commenting privileges have been suspended.',
       });
+      return;
     }
 
     if (moderation.status === 'REJECTED') {
-      // Just reject, no ban
-      return res.status(400).json({
+      res.status(400).json({
+        success: false,
         error: "Your comment doesn't meet our community guidelines (political content, off-topic, or unclear)",
       });
+      return;
     }
 
     // APPROVED - create and return comment
@@ -345,7 +529,7 @@ router.post('/:id/comments', authenticateToken, async (req: Request, res: Respon
       data: {
         userId: user.id,
         messageId,
-        content: data.content,
+        content: validatedData.content,
         moderationStatus: 'APPROVED',
         moderationReason: moderation.reason,
       },
@@ -359,35 +543,20 @@ router.post('/:id/comments', authenticateToken, async (req: Request, res: Respon
       },
     });
 
-    res.status(201).json({ comment });
+    res.status(201).json({
+      success: true,
+      comment,
+    });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid comment data', details: error.errors });
+      res.status(400).json({
+        success: false,
+        error: 'Invalid comment data',
+        details: error.errors,
+      });
+      return;
     }
-    console.error('Error creating comment:', error);
-    res.status(500).json({ error: 'Failed to create comment' });
-  }
-});
-
-// GET /api/messages/:id/user-like - Check if current user liked message (authenticated)
-router.get('/:id/user-like', authenticateToken, async (req: Request, res: Response) => {
-  try {
-    const { id: messageId } = req.params;
-    const userId = req.user!.uid;
-
-    const like = await prisma.messageLike.findUnique({
-      where: {
-        userId_messageId: {
-          userId,
-          messageId,
-        },
-      },
-    });
-
-    res.json({ liked: !!like });
-  } catch (error) {
-    console.error('Error checking user like:', error);
-    res.status(500).json({ error: 'Failed to check like status' });
+    next(error);
   }
 });
 

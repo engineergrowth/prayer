@@ -293,12 +293,26 @@ class ApiClient {
     });
   }
 
-  // Feed endpoints
-  Future<Response> getFeed() async {
-    return _dio.get('/feed');
+  // Messages endpoints
+  Future<Response> getMessages() async {
+    return _dio.get('/messages');
   }
 
-  Future<Response> getPinnedFeed() async {
-    return _dio.get('/feed/pinned');
+  Future<Response> getMessage(String messageId) async {
+    return _dio.get('/messages/$messageId');
+  }
+
+  Future<Response> likeMessage(String messageId) async {
+    return _dio.post('/messages/$messageId/like');
+  }
+
+  Future<Response> unlikeMessage(String messageId) async {
+    return _dio.delete('/messages/$messageId/like');
+  }
+
+  Future<Response> postComment(String messageId, String content) async {
+    return _dio.post('/messages/$messageId/comments', data: {
+      'content': content,
+    });
   }
 }

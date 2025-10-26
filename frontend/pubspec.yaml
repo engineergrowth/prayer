@@ -44,6 +44,7 @@ dependencies:
   get_it: ^7.6.4
   youtube_player_flutter: ^9.0.3
   flutter_markdown: ^0.6.18
+  timeago: ^3.7.0
   
   # Code Generation
   json_annotation: ^4.8.1

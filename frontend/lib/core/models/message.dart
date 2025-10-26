@@ -69,6 +69,7 @@ class MessageWithDetails with _$MessageWithDetails {
     required String updatedAt,
     required List<MessageComment> comments,
     required MessageCounts counts,
+    bool? isLikedByUser,
   }) = _MessageWithDetails;
 
   factory MessageWithDetails.fromJson(Map<String, dynamic> json) =>

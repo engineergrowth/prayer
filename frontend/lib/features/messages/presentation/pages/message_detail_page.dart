@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 import '../../providers/messages_provider.dart';
-import '../../../../core/providers/dio_provider.dart';
 import '../widgets/comment_list.dart';
 
 class MessageDetailPage extends ConsumerStatefulWidget {
@@ -49,22 +48,33 @@ class _MessageDetailPageState extends ConsumerState<MessageDetailPage> {
   }
 
   Future<void> _toggleLike() async {
-    final dio = ref.read(dioProvider);
+    final service = ref.read(messagesServiceProvider);
+    final wasLiked = _isLiked;
 
+    // Optimistic update
     setState(() {
       _isLiked = !_isLiked;
       _likeCount += _isLiked ? 1 : -1;
     });
 
     try {
-      await toggleMessageLike(dio, widget.messageId);
+      final response = _isLiked
+          ? await service.likeMessage(widget.messageId)
+          : await service.unlikeMessage(widget.messageId);
+
+      // Update with actual count from server
+      if (mounted) {
+        setState(() {
+          _likeCount = response['likeCount'] ?? _likeCount;
+        });
+      }
     } catch (e) {
       // Revert on error
-      setState(() {
-        _isLiked = !_isLiked;
-        _likeCount += _isLiked ? 1 : -1;
-      });
       if (mounted) {
+        setState(() {
+          _isLiked = wasLiked;
+          _likeCount += wasLiked ? 1 : -1;
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Failed to update like')),
         );
@@ -79,11 +89,11 @@ class _MessageDetailPageState extends ConsumerState<MessageDetailPage> {
       _isSubmittingComment = true;
     });
 
-    final dio = ref.read(dioProvider);
+    final service = ref.read(messagesServiceProvider);
     final content = _commentController.text.trim();
 
     try {
-      await postComment(dio, widget.messageId, content);
+      await service.postComment(widget.messageId, content);
       _commentController.clear();
 
       // Refresh the message details to show new comment
@@ -117,20 +127,6 @@ class _MessageDetailPageState extends ConsumerState<MessageDetailPage> {
   @override
   Widget build(BuildContext context) {
     final messageAsync = ref.watch(messageDetailsProvider(widget.messageId));
-    final likeAsync = ref.watch(messageLikeProvider(widget.messageId));
-
-    // Initialize like state when data loads
-    likeAsync.whenData((liked) {
-      if (_isLiked != liked) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) {
-            setState(() {
-              _isLiked = liked;
-            });
-          }
-        });
-      }
-    });
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -147,10 +143,15 @@ class _MessageDetailPageState extends ConsumerState<MessageDetailPage> {
           // Initialize YouTube player
           _initializeYoutubePlayer(message.youtubeUrl);
 
-          // Update like count from server
-          if (_likeCount == 0) {
-            _likeCount = message.counts.likes;
-          }
+          // Initialize state from server on first load
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && _likeCount == 0) {
+              setState(() {
+                _likeCount = message.counts.likes;
+                _isLiked = message.isLikedByUser ?? false;
+              });
+            }
+          });
 
           return Column(
             children: [
