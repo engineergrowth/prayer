@@ -341,14 +341,4 @@ This is a complete faith-based community application with:
 - ✅ **Production-ready Firebase Authentication**
 - ✅ **Ready to launch next week!**
 
-## License
-
-[Your License Here]
-
-## Contact
-
-[Your Contact Info Here]
-
----
-
-**Built with ❤️ for the faith community. Powered by Firebase 🔥**
+r

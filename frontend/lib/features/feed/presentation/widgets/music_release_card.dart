@@ -95,12 +95,13 @@ class _MusicReleaseCardState extends State<MusicReleaseCard> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  widget.item.title,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
+                if (widget.item.title != null)
+                  Text(
+                    widget.item.title!,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                ),
                 if (widget.item.subtitle != null) ...[
                   const SizedBox(height: 4),
                   Text(

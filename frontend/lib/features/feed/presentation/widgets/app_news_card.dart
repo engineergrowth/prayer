@@ -54,9 +54,9 @@ class AppNewsCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (item.title != null && item.title.isNotEmpty) ...[
+                if (item.title != null && item.title!.isNotEmpty) ...[
                   Text(
-                    item.title,
+                    item.title!,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                       letterSpacing: -0.5,

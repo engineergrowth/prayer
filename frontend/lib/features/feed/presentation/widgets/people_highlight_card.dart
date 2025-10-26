@@ -71,12 +71,13 @@ class PeopleHighlightCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        item.title,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
+                      if (item.title != null)
+                        Text(
+                          item.title!,
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ),
                       if (item.subtitle != null) ...[
                         const SizedBox(height: 4),
                         Text(

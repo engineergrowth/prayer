@@ -53,12 +53,13 @@ class ChristianNewsCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  item.title,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
+                if (item.title != null)
+                  Text(
+                    item.title!,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                ),
                 if (item.description != null) ...[
                   const SizedBox(height: 8),
                   Text(

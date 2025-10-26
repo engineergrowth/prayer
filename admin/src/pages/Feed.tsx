@@ -71,7 +71,7 @@ const FEED_TYPE_LABELS = {
 };
 
 const ICON_OPTIONS = [
-  'celebration', 'new_releases', 'update', 'notifications', 'star',
+  'none', 'celebration', 'new_releases', 'update', 'notifications', 'star',
   'trending_up', 'info', 'campaign', 'rocket_launch'
 ];
 
@@ -375,8 +375,8 @@ const Feed = () => {
           <div className="space-y-2">
             <Label>Icon</Label>
             <Select
-              value={formData.iconName || 'celebration'}
-              onValueChange={(value) => setFormData({ ...formData, iconName: value })}
+              value={formData.iconName || 'none'}
+              onValueChange={(value) => setFormData({ ...formData, iconName: value === 'none' ? null : value })}
             >
               <SelectTrigger>
                 <SelectValue />
@@ -384,7 +384,7 @@ const Feed = () => {
               <SelectContent>
                 {ICON_OPTIONS.map((icon) => (
                   <SelectItem key={icon} value={icon}>
-                    {icon}
+                    {icon === 'none' ? 'No Icon' : icon}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -614,7 +614,7 @@ const Feed = () => {
             <Button variant="outline" onClick={() => setEditDialogOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={handleSave} disabled={saving || !formData.title}>
+            <Button onClick={handleSave} disabled={saving}>
               {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {selectedItem ? 'Update' : 'Create'}
             </Button>
