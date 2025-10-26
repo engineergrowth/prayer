@@ -23,7 +23,7 @@ class FeedItem with _$FeedItem {
   const factory FeedItem({
     required String id,
     required FeedItemType type,
-    required String title,
+    String? title,
     String? subtitle,
     String? description,
     // Media

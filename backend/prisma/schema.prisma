@@ -370,7 +370,7 @@ model LiveMusicLike {
 model FeedItem {
   id          String       @id @default(uuid())
   type        FeedItemType
-  title       String
+  title       String?
   subtitle    String?      // Artist name, author, church location, person title
   description String?      @db.Text
 

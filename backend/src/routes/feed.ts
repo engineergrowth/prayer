@@ -10,7 +10,7 @@ const router = Router();
 // Validation schemas
 const createFeedItemSchema = z.object({
   type: z.enum(['APP_NEWS', 'CHRISTIAN_NEWS', 'MUSIC_RELEASE', 'BOOK_REVIEW', 'CHURCH_HIGHLIGHT', 'PEOPLE_HIGHLIGHT']),
-  title: z.string().min(1),
+  title: z.string().optional(),
   subtitle: z.string().optional(),
   description: z.string().optional(),
   imageUrl: z.string().url().optional().or(z.literal('')),

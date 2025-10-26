@@ -39,7 +39,7 @@ type FeedItemType = 'APP_NEWS' | 'CHRISTIAN_NEWS' | 'MUSIC_RELEASE' | 'BOOK_REVI
 interface FeedItem {
   id: string;
   type: FeedItemType;
-  title: string;
+  title?: string | null;
   subtitle?: string | null;
   description?: string | null;
   imageUrl?: string | null;
@@ -257,7 +257,7 @@ const Feed = () => {
   };
 
   const filteredItems = items.filter((item) =>
-    item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (item.title?.toLowerCase() || '').includes(searchQuery.toLowerCase()) ||
     item.type.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
@@ -287,11 +287,11 @@ const Feed = () => {
           </Select>
         </div>
 
-        {/* Title - always required */}
+        {/* Title - optional */}
         <div className="space-y-2">
-          <Label>Title *</Label>
+          <Label>Title</Label>
           <Input
-            value={formData.title}
+            value={formData.title || ''}
             onChange={(e) => setFormData({ ...formData, title: e.target.value })}
             placeholder={
               type === 'MUSIC_RELEASE' ? 'Song name' :
