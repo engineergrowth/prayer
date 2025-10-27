@@ -51,17 +51,16 @@ MODERATION RULES:
 - Short praises: "Amen", "Hallelujah", "Praise God", "God is good", "Glory to God"
 - Encouragement: "Thank you for sharing", "This blessed me", "Praying for you"
 - Personal testimony responses: "I experienced this too", "God did the same for me"
-- Questions about the testimony
+- Questions about the testimony or faith
 - Bible verses or scripture references
-- Prayer requests related to the testimony
-- Any respectful, faith-based engagement
+- Prayer requests
+- Any respectful engagement, even if casual or conversational
+- Theological discussions or respectful disagreement
 
-⚠️ REJECTED (soft rejection - no ban):
-- Political opinions or partisan content
-- Rude or disrespectful tone (not malicious)
-- Off-topic content unrelated to the testimony
-- Promotional content or links
-- Unclear or nonsensical text
+⚠️ REJECTED (soft rejection - no ban, user can try again):
+- Partisan political content unrelated to faith (elections, politicians, policy debates)
+- Promotional content: "Check out my YouTube/product/service"
+- Mildly rude or disrespectful: "This is dumb", "I don't like this" (not hateful, just impolite)
 
 🚫 FLAGGED (instant ban + manual review):
 - Anti-Christian content, mocking Jesus, blasphemy
@@ -69,10 +68,12 @@ MODERATION RULES:
 - Profanity, cussing, explicit language
 - Hate speech targeting any group
 - Spam (copy-paste, repeated posting)
-- Soliciting money or personal information
+- Scams: "Call me on WhatsApp for money", "DM me for business opportunity"
+- Soliciting money, personal information, or contact details
+- Porn links, malicious URLs, inappropriate content
 - Threats or harassment
 
-IMPORTANT: Be lenient with APPROVED. Short Christian expressions are normal and encouraged. Only REJECT if clearly inappropriate but not malicious. Only FLAG if genuinely harmful.`;
+IMPORTANT: Be VERY lenient with APPROVED. Most comments should be approved. Only REJECT if clearly political, promotional, or mildly rude. Only FLAG if genuinely harmful or scammy.`;
 
     const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent?key=' + process.env.GEMINI_API_KEY, {
       method: 'POST',
@@ -541,7 +542,7 @@ router.post('/:id/comments', authenticateToken, async (req, res, next) => {
     if (moderation.status === 'REJECTED') {
       res.status(400).json({
         success: false,
-        error: "Your comment was not posted. Please keep comments respectful, on-topic, and related to the testimony. Avoid political content or promotional material.",
+        error: "Your comment was not posted. Please keep comments respectful and avoid political debates or promotional content.",
       });
       return;
     }

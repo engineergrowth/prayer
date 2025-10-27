@@ -41,6 +41,14 @@ class ExplorePage extends StatelessWidget {
               const SizedBox(height: 16),
               _buildExploreCard(
                 context,
+                icon: Icons.calendar_today_outlined,
+                title: 'Concerts',
+                subtitle: 'Find Christian concerts near you',
+                onTap: () => context.go('/main/concerts'),
+              ),
+              const SizedBox(height: 16),
+              _buildExploreCard(
+                context,
                 icon: Icons.school_outlined,
                 title: 'Bible 101',
                 subtitle: 'Learn the foundations',

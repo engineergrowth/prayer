@@ -8,6 +8,7 @@ import {
   ChevronDown,
   Edit,
   MessageSquare,
+  Calendar,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -34,6 +35,14 @@ const navigationItems = [
     items: [
       { title: 'Add/Edit Books', url: '/dashboard/books', icon: Edit },
       { title: 'Featured Books', url: '/dashboard/books/featured', icon: Star },
+    ],
+  },
+  {
+    title: 'Concerts',
+    icon: Calendar,
+    items: [
+      { title: 'Add/Edit Concerts', url: '/dashboard/concerts', icon: Edit },
+      { title: 'Featured Concerts', url: '/dashboard/concerts/featured', icon: Star },
     ],
   },
   {

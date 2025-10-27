@@ -56,9 +56,9 @@ class ApiClient {
     return _dio.get('/prayer/tasks/next');
   }
   
-  Future<Response> completePrayerMatch(String matchId, {String? testimony}) async {
+  Future<Response> completePrayerMatch(String matchId, {String? message}) async {
     return _dio.post('/prayer/matches/$matchId/complete', data: {
-      if (testimony != null && testimony.isNotEmpty) 'testimony': testimony,
+      if (message != null && message.isNotEmpty) 'message': message,
     });
   }
   
@@ -69,6 +69,10 @@ class ApiClient {
     });
   }
   
+  Future<Response> getPrayerMessages() async {
+    return _dio.get('/prayer/requests/messages');
+  }
+
   Future<Response> getPrayerRequests({int page = 1, int limit = 20, bool mine = false}) async {
     return _dio.get('/prayer/requests', queryParameters: {
       'page': page,

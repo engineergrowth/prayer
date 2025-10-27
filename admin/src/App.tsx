@@ -10,6 +10,8 @@ import Dashboard from "./pages/Dashboard";
 import Features from "./pages/Features";
 import Books from "./pages/Books";
 import BooksFeatured from "./pages/BooksFeatured";
+import Concerts from "./pages/Concerts";
+import ConcertsFeatured from "./pages/ConcertsFeatured";
 import Users from "./pages/Users";
 import Review from "./pages/Review";
 import Messages from "./pages/Messages";
@@ -40,6 +42,8 @@ const App = () => (
               <Route path="features" element={<Features />} />
               <Route path="books" element={<Books />} />
               <Route path="books/featured" element={<BooksFeatured />} />
+              <Route path="concerts" element={<Concerts />} />
+              <Route path="concerts/featured" element={<ConcertsFeatured />} />
               <Route path="users" element={<Users />} />
               <Route path="review" element={<Review />} />
               <Route path="messages" element={<Messages />} />

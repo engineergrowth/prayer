@@ -1,0 +1,383 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { authenticateToken } from '../middleware/auth';
+import { requireAdmin } from '../middleware/admin';
+import { ValidationError, NotFoundError } from '../middleware/errorHandler';
+import { getPrismaClient } from '../lib/database';
+import { uploadConcertImage, deleteConcertImage, listConcertImages, getPresignedUploadUrl, getPresignedDownloadUrl } from '../lib/r2';
+
+const router = Router();
+
+// Validation schemas
+const createConcertSchema = z.object({
+  artist: z.string().min(1, 'Artist is required'),
+  tourName: z.string().optional().nullable(),
+  city: z.string().min(1, 'City is required'),
+  state: z.string().min(1, 'State is required'),
+  country: z.string().min(1, 'Country is required'),
+  ticketUrl: z.string().url('Valid ticket URL is required'),
+  imageUrl: z.string().url('Valid image URL is required').optional().nullable(),
+  date: z.string().datetime('Valid date is required'),
+  isFeatured: z.boolean().optional().default(false),
+  featuredOrder: z.number().int().positive().nullable().optional(),
+});
+
+const updateConcertSchema = createConcertSchema.partial();
+
+/**
+ * @swagger
+ * /api/concerts:
+ *   get:
+ *     summary: Get all concerts
+ *     tags: [Concerts]
+ *     parameters:
+ *       - in: query
+ *         name: featured
+ *         schema:
+ *           type: boolean
+ *         description: Filter by featured concerts
+ *     responses:
+ *       200:
+ *         description: Concerts retrieved successfully
+ */
+router.get('/', async (req, res, next) => {
+  try {
+    const { featured } = req.query;
+    const prisma = getPrismaClient();
+
+    const where = featured === 'true' ? { isFeatured: true } : {};
+
+    const concerts = await prisma.concert.findMany({
+      where,
+      orderBy: [
+        { isFeatured: 'desc' },
+        { date: 'asc' },
+        { createdAt: 'desc' }
+      ],
+    });
+
+    res.json({ concerts });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/concerts/upload:
+ *   post:
+ *     summary: Upload concert image (admin only)
+ *     tags: [Concerts]
+ *     security:
+ *       - bearerAuth: []
+ */
+router.post('/upload', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const contentType = req.headers['content-type'] || 'image/jpeg';
+    const fileName = (req.headers['x-file-name'] as string) || `image-${Date.now()}.jpg`;
+
+    const buffer = req.body as Buffer;
+
+    if (!buffer || buffer.length === 0) {
+      res.status(400).json({ error: 'No file data received' });
+      return;
+    }
+
+    const result = await uploadConcertImage(buffer, fileName, contentType);
+
+    res.json({
+      success: true,
+      key: result.key,
+      publicUrl: result.url
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/concerts/download-url:
+ *   get:
+ *     summary: Get presigned URL for image download
+ *     tags: [Concerts]
+ */
+router.get('/download-url', async (req, res, next) => {
+  try {
+    const { key } = req.query;
+
+    if (!key) {
+      res.status(400).json({ error: 'key is required' });
+      return;
+    }
+
+    const downloadUrl = await getPresignedDownloadUrl(key as string);
+
+    res.json({ downloadUrl });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/concerts/images:
+ *   get:
+ *     summary: List all concert images (admin only)
+ *     tags: [Concerts]
+ *     security:
+ *       - bearerAuth: []
+ */
+router.get('/images', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const images = await listConcertImages();
+    res.json({ images });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/concerts/images:
+ *   delete:
+ *     summary: Delete a concert image (admin only)
+ *     tags: [Concerts]
+ *     security:
+ *       - bearerAuth: []
+ */
+router.delete('/images', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const { key } = req.body;
+
+    if (!key) {
+      res.status(400).json({ error: 'Image key is required' });
+      return;
+    }
+
+    await deleteConcertImage(key);
+    res.json({ message: 'Image deleted successfully' });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/concerts:
+ *   post:
+ *     summary: Create a new concert (admin only)
+ *     tags: [Concerts]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               artist:
+ *                 type: string
+ *               tourName:
+ *                 type: string
+ *               city:
+ *                 type: string
+ *               state:
+ *                 type: string
+ *               country:
+ *                 type: string
+ *               ticketUrl:
+ *                 type: string
+ *               date:
+ *                 type: string
+ *               isFeatured:
+ *                 type: boolean
+ *               featuredOrder:
+ *                 type: number
+ *     responses:
+ *       201:
+ *         description: Concert created successfully
+ *       400:
+ *         description: Validation error
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Admin access required
+ */
+router.post('/', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const validatedData = createConcertSchema.parse(req.body);
+    const prisma = getPrismaClient();
+
+    const concert = await prisma.concert.create({
+      data: {
+        ...validatedData,
+        date: new Date(validatedData.date),
+      },
+    });
+
+    res.status(201).json({ concert });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      next(new ValidationError('Invalid concert data'));
+      return;
+    }
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/concerts/{id}:
+ *   get:
+ *     summary: Get a concert by ID
+ *     tags: [Concerts]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Concert retrieved successfully
+ *       404:
+ *         description: Concert not found
+ */
+router.get('/:id', async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const prisma = getPrismaClient();
+
+    const concert = await prisma.concert.findUnique({
+      where: { id },
+    });
+
+    if (!concert) {
+      throw new NotFoundError('Concert not found');
+    }
+
+    res.json({ concert });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/concerts/{id}:
+ *   put:
+ *     summary: Update a concert (admin only)
+ *     tags: [Concerts]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               artist:
+ *                 type: string
+ *               tourName:
+ *                 type: string
+ *               city:
+ *                 type: string
+ *               state:
+ *                 type: string
+ *               country:
+ *                 type: string
+ *               ticketUrl:
+ *                 type: string
+ *               date:
+ *                 type: string
+ *               isFeatured:
+ *                 type: boolean
+ *               featuredOrder:
+ *                 type: number
+ *     responses:
+ *       200:
+ *         description: Concert updated successfully
+ *       400:
+ *         description: Validation error
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Admin access required
+ *       404:
+ *         description: Concert not found
+ */
+router.put('/:id', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const validatedData = updateConcertSchema.parse(req.body);
+    const prisma = getPrismaClient();
+
+    const updateData: any = { ...validatedData };
+    if (validatedData.date) {
+      updateData.date = new Date(validatedData.date);
+    }
+
+    const concert = await prisma.concert.update({
+      where: { id },
+      data: updateData,
+    });
+
+    res.json({ concert });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      next(new ValidationError('Invalid concert data'));
+      return;
+    }
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/concerts/{id}:
+ *   delete:
+ *     summary: Delete a concert (admin only)
+ *     tags: [Concerts]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Concert deleted successfully
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Admin access required
+ *       404:
+ *         description: Concert not found
+ */
+router.delete('/:id', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const prisma = getPrismaClient();
+
+    await prisma.concert.delete({
+      where: { id },
+    });
+
+    res.json({ message: 'Concert deleted successfully' });
+  } catch (error) {
+    next(error);
+  }
+});
+
+export { router as concertsRoutes };

@@ -13,6 +13,7 @@ import '../../features/bible/presentation/pages/book_chapters_page.dart';
 import '../../features/bible/presentation/pages/chapter_content_page.dart';
 import '../../features/churches/presentation/pages/churches_page.dart';
 import '../../features/books/presentation/pages/books_page.dart';
+import '../../features/concerts/presentation/pages/concerts_page.dart';
 import '../../features/account/presentation/pages/account_page.dart';
 import '../../features/bible101/presentation/pages/bible101_page.dart';
 import '../../features/testimonies/presentation/pages/testimonies_page.dart';
@@ -190,6 +191,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'bible101',
             builder: (context, state) => const Bible101Page(),
+          ),
+
+          // Concerts route
+          GoRoute(
+            path: 'concerts',
+            builder: (context, state) => const ConcertsPage(),
           ),
 
           // Testimonies routes
