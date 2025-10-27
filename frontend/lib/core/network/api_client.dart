@@ -250,4 +250,13 @@ class ApiClient {
       'content': content,
     });
   }
+
+  // Concerts endpoints
+  Future<Response> getConcerts() async {
+    return _dio.get('/concerts');
+  }
+
+  Future<Response> getFeaturedConcerts() async {
+    return _dio.get('/concerts/featured');
+  }
 }
