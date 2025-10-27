@@ -316,7 +316,6 @@ model TestimonyLike {
   @@index([createdAt])
 }
 
-
 model Comment {
   id                String           @id @default(uuid())
   userId            String
