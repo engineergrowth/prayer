@@ -18,9 +18,6 @@ import { churchRoutes } from './routes/churches';
 import { bibleRoutes } from './routes/bible';
 import { adminRoutes } from './routes/admin';
 import { booksRoutes } from './routes/books';
-import { musicRoutes } from './routes/music';
-import { liveMusicRoutes } from './routes/live_music';
-import { concertsRoutes } from './routes/concerts';
 import { verseNotesRoutes } from './routes/verse-notes';
 import { messagesRoutes } from './routes/messages';
 import { initializeDatabase } from './lib/database';
@@ -54,7 +51,6 @@ app.use(pinoHttp({ logger }));
 // Body parsing
 // Raw body for file uploads
 app.use('/api/books/upload', express.raw({ type: '*/*', limit: '10mb' }));
-app.use('/api/concerts/upload', express.raw({ type: '*/*', limit: '10mb' }));
 // JSON for everything else
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
@@ -98,9 +94,6 @@ app.use('/api/churches', churchRoutes);
 app.use('/api/bible', bibleRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/books', booksRoutes);
-app.use('/api/music', musicRoutes);
-app.use('/api/live-music', liveMusicRoutes);
-app.use('/api/concerts', concertsRoutes);
 app.use('/api/verse-notes', verseNotesRoutes);
 app.use('/api/messages', messagesRoutes);
 

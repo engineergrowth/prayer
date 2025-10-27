@@ -15,9 +15,6 @@ import '../../features/churches/presentation/pages/churches_page.dart';
 import '../../features/books/presentation/pages/books_page.dart';
 import '../../features/account/presentation/pages/account_page.dart';
 import '../../features/bible101/presentation/pages/bible101_page.dart';
-import '../../features/music/presentation/pages/music_page.dart';
-import '../../features/live_music/presentation/pages/live_music_page.dart';
-import '../../features/concerts/presentation/pages/concerts_page.dart';
 import '../../features/messages/presentation/pages/messages_page.dart';
 import '../../features/messages/presentation/pages/message_detail_page.dart';
 
@@ -193,24 +190,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'bible101',
             builder: (context, state) => const Bible101Page(),
-          ),
-
-          // Music route
-          GoRoute(
-            path: 'music',
-            builder: (context, state) => const MusicPage(),
-          ),
-
-          // Live Music route
-          GoRoute(
-            path: 'live-music',
-            builder: (context, state) => const LiveMusicPage(),
-          ),
-
-          // Concerts route
-          GoRoute(
-            path: 'concerts',
-            builder: (context, state) => const ConcertsPage(),
           ),
 
           // Messages routes

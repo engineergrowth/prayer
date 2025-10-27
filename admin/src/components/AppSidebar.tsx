@@ -2,10 +2,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import {
   Home,
   Star,
-  Music,
-  Video,
   BookOpen,
-  Calendar,
   Users as UsersIcon,
   Flag,
   ChevronDown,
@@ -32,35 +29,11 @@ const navigationItems = [
   { title: 'Home', url: '/dashboard', icon: Home },
   { title: 'Features', url: '/dashboard/features', icon: Star },
   {
-    title: 'Music',
-    icon: Music,
-    items: [
-      { title: 'Add/Edit Music', url: '/dashboard/music', icon: Edit },
-      { title: 'Featured Music', url: '/dashboard/music/featured', icon: Star },
-    ],
-  },
-  {
-    title: 'Live Worship',
-    icon: Video,
-    items: [
-      { title: 'Add/Edit Live Music', url: '/dashboard/live-music', icon: Edit },
-      { title: 'Featured Live Music', url: '/dashboard/live-music/featured', icon: Star },
-    ],
-  },
-  {
     title: 'Books',
     icon: BookOpen,
     items: [
       { title: 'Add/Edit Books', url: '/dashboard/books', icon: Edit },
       { title: 'Featured Books', url: '/dashboard/books/featured', icon: Star },
-    ],
-  },
-  {
-    title: 'Concerts',
-    icon: Calendar,
-    items: [
-      { title: 'Add/Edit Concerts', url: '/dashboard/concerts', icon: Edit },
-      { title: 'Featured Concerts', url: '/dashboard/concerts/featured', icon: Star },
     ],
   },
   {

@@ -33,34 +33,10 @@ class ExplorePage extends StatelessWidget {
               // Explore options as cards
               _buildExploreCard(
                 context,
-                icon: Icons.music_note_outlined,
-                title: 'Music',
-                subtitle: 'Explore Christian music',
-                onTap: () => context.go('/main/music'),
-              ),
-              const SizedBox(height: 16),
-              _buildExploreCard(
-                context,
-                icon: Icons.music_video_outlined,
-                title: 'Live Worship Music',
-                subtitle: 'Watch our favorite live worship videos',
-                onTap: () => context.go('/main/live-music'),
-              ),
-              const SizedBox(height: 16),
-              _buildExploreCard(
-                context,
                 icon: Icons.menu_book_outlined,
                 title: 'Books',
                 subtitle: 'Recommended reading',
                 onTap: () => context.go('/main/books'),
-              ),
-              const SizedBox(height: 16),
-              _buildExploreCard(
-                context,
-                icon: Icons.calendar_today_outlined,
-                title: 'Concerts',
-                subtitle: 'Find Christian concerts near you',
-                onTap: () => context.go('/main/concerts'),
               ),
               const SizedBox(height: 16),
               _buildExploreCard(

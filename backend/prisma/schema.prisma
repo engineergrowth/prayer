@@ -86,8 +86,6 @@ model User {
   reports         PrayerReport[]
   skips           PrayerSkip[]        @relation("SkipperRef")
   verseNotes      VerseNote[]
-  musicLikes      MusicLike[]
-  liveMusicLikes  LiveMusicLike[]
   messageLikes    MessageLike[]
   comments        Comment[]
 }
@@ -272,56 +270,6 @@ model Book {
   @@index([category])
 }
 
-model Music {
-  id            String      @id @default(uuid())
-  artist        String
-  song          String
-  youtubeUrl    String      // YouTube video URL - will be embedded in Flutter app
-  isFeatured    Boolean     @default(false)
-  featuredOrder Int?        // Controls order of featured music (1, 2, 3, etc.)
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
-  likes         MusicLike[] // Relation to likes
-
-  @@index([isFeatured, featuredOrder])
-  @@index([createdAt])
-  @@index([artist])
-  @@index([song])
-}
-
-model MusicLike {
-  id        String   @id @default(uuid())
-  userId    String
-  musicId   String
-  createdAt DateTime @default(now())
-
-  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  music Music @relation(fields: [musicId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, musicId]) // One like per user per music
-  @@index([musicId])
-  @@index([userId])
-  @@index([createdAt])
-}
-
-model Concert {
-  id            String   @id @default(uuid())
-  artist        String
-  tourName      String?  // Optional tour/show name
-  city          String
-  state         String
-  country       String
-  ticketUrl     String   // URL to purchase tickets
-  imageUrl      String?  // Concert poster/promotional image (optional)
-  date          DateTime @db.Date // Date of the concert (date only, no time)
-  isFeatured    Boolean  @default(false)
-  featuredOrder Int?     // Controls order of featured concerts (1, 2, 3, etc.)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  @@index([isFeatured, featuredOrder])
-  @@index([date])
-}
 
 model VerseNote {
   id            String   @id @default(uuid())
@@ -335,38 +283,6 @@ model VerseNote {
 
   @@index([userId, verseRef])
   @@index([userId, createdAt])
-}
-
-model LiveMusic {
-  id            String          @id @default(uuid())
-  artist        String
-  song          String
-  youtubeUrl    String          // YouTube video URL - will be embedded in Flutter app
-  isFeatured    Boolean         @default(false)
-  featuredOrder Int?            // Controls order of featured music (1, 2, 3, etc.)
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
-  likes         LiveMusicLike[] // Relation to likes
-
-  @@index([isFeatured, featuredOrder])
-  @@index([createdAt])
-  @@index([artist])
-  @@index([song])
-}
-
-model LiveMusicLike {
-  id        String   @id @default(uuid())
-  userId    String
-  musicId   String
-  createdAt DateTime @default(now())
-
-  user  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  music LiveMusic @relation(fields: [musicId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, musicId]) // One like per user per music
-  @@index([musicId])
-  @@index([userId])
-  @@index([createdAt])
 }
 
 model Message {
