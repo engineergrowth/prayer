@@ -19,7 +19,7 @@ import { bibleRoutes } from './routes/bible';
 import { adminRoutes } from './routes/admin';
 import { booksRoutes } from './routes/books';
 import { verseNotesRoutes } from './routes/verse-notes';
-import { messagesRoutes } from './routes/messages';
+import { testimoniesRoutes } from './routes/testimonies';
 import { initializeDatabase } from './lib/database';
 import { initializeRedis } from './lib/redis';
 import { initializeFirebase } from './lib/firebase';
@@ -95,7 +95,7 @@ app.use('/api/bible', bibleRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/books', booksRoutes);
 app.use('/api/verse-notes', verseNotesRoutes);
-app.use('/api/messages', messagesRoutes);
+app.use('/api/testimonies', testimoniesRoutes);
 
 // Error handling
 app.use(notFoundHandler);

@@ -56,9 +56,9 @@ class ApiClient {
     return _dio.get('/prayer/tasks/next');
   }
   
-  Future<Response> completePrayerMatch(String matchId, {String? message}) async {
+  Future<Response> completePrayerMatch(String matchId, {String? testimony}) async {
     return _dio.post('/prayer/matches/$matchId/complete', data: {
-      if (message != null && message.isNotEmpty) 'message': message,
+      if (testimony != null && testimony.isNotEmpty) 'testimony': testimony,
     });
   }
   
@@ -93,8 +93,8 @@ class ApiClient {
     });
   }
   
-  Future<Response> getPrayerMessages() async {
-    return _dio.get('/prayer/requests/messages', queryParameters: {
+  Future<Response> getPrayerTestimonys() async {
+    return _dio.get('/prayer/requests/testimonys', queryParameters: {
       '_t': DateTime.now().millisecondsSinceEpoch, // Cache busting
     });
   }
@@ -224,25 +224,25 @@ class ApiClient {
     });
   }
 
-  // Messages endpoints
-  Future<Response> getMessages() async {
-    return _dio.get('/messages');
+  // Testimonies endpoints
+  Future<Response> getTestimonies() async {
+    return _dio.get('/testimonies');
   }
 
-  Future<Response> getMessage(String messageId) async {
-    return _dio.get('/messages/$messageId');
+  Future<Response> getTestimony(String testimonyId) async {
+    return _dio.get('/testimonies/$testimonyId');
   }
 
-  Future<Response> likeMessage(String messageId) async {
-    return _dio.post('/messages/$messageId/like');
+  Future<Response> likeTestimony(String testimonyId) async {
+    return _dio.post('/testimonies/$testimonyId/like');
   }
 
-  Future<Response> unlikeMessage(String messageId) async {
-    return _dio.delete('/messages/$messageId/like');
+  Future<Response> unlikeTestimony(String testimonyId) async {
+    return _dio.delete('/testimonies/$testimonyId/like');
   }
 
-  Future<Response> postComment(String messageId, String content) async {
-    return _dio.post('/messages/$messageId/comments', data: {
+  Future<Response> postComment(String testimonyId, String content) async {
+    return _dio.post('/testimonies/$testimonyId/comments', data: {
       'content': content,
     });
   }

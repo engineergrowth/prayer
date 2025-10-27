@@ -7,14 +7,14 @@ import { requireAdmin } from '../middleware/admin';
 const router = Router();
 
 // Validation schemas
-const createMessageSchema = z.object({
+const createTestimonySchema = z.object({
   title: z.string().min(1, 'Title is required'),
   youtubeUrl: z.string().url('Must be a valid URL'),
   description: z.string().min(1, 'Description is required'),
   publishedAt: z.string().datetime().optional().nullable(),
 });
 
-const updateMessageSchema = z.object({
+const updateTestimonySchema = z.object({
   title: z.string().min(1).optional(),
   youtubeUrl: z.string().url().optional(),
   description: z.string().min(1).optional(),
@@ -31,26 +31,48 @@ async function moderateComment(
   existingComments: string[]
 ): Promise<{ status: 'APPROVED' | 'REJECTED' | 'FLAGGED'; reason: string }> {
   try {
-    const prompt = `You are a content moderator for a Christian app. Review this comment on a pastor's message video.
+    const prompt = `You are a content moderator for a Christian testimony video platform. Review this comment.
 
-Context - Recent comments from this discussion:
+Context - Recent comments:
 ${existingComments.length > 0 ? existingComments.slice(-5).join('\n') : 'No previous comments'}
 
 New comment to moderate:
 "${content}"
 
-Respond with ONLY a JSON object in this exact format:
+Respond with ONLY a JSON object:
 {
   "status": "APPROVED" | "REJECTED" | "FLAGGED",
   "reason": "brief explanation"
 }
 
-Guidelines:
-- APPROVED: Respectful, on-topic discussion about the message, thoughtful questions, encouragement, constructive engagement
-- REJECTED: Political content, off-topic rambling, incomprehensible text, promotional content (but not malicious)
-- FLAGGED: Hate speech, blasphemy, harassment, spam (repeated posting), personal information sharing, solicitation for money, explicit content, threats
+MODERATION RULES:
 
-Be strict but fair. Most genuine faith discussions should be APPROVED.`;
+✅ APPROVED (default for most comments):
+- Short praises: "Amen", "Hallelujah", "Praise God", "God is good", "Glory to God"
+- Encouragement: "Thank you for sharing", "This blessed me", "Praying for you"
+- Personal testimony responses: "I experienced this too", "God did the same for me"
+- Questions about the testimony
+- Bible verses or scripture references
+- Prayer requests related to the testimony
+- Any respectful, faith-based engagement
+
+⚠️ REJECTED (soft rejection - no ban):
+- Political opinions or partisan content
+- Rude or disrespectful tone (not malicious)
+- Off-topic content unrelated to the testimony
+- Promotional content or links
+- Unclear or nonsensical text
+
+🚫 FLAGGED (instant ban + manual review):
+- Anti-Christian content, mocking Jesus, blasphemy
+- Trolling or intentionally provocative attacks on faith
+- Profanity, cussing, explicit language
+- Hate speech targeting any group
+- Spam (copy-paste, repeated posting)
+- Soliciting money or personal information
+- Threats or harassment
+
+IMPORTANT: Be lenient with APPROVED. Short Christian expressions are normal and encouraged. Only REJECT if clearly inappropriate but not malicious. Only FLAG if genuinely harmful.`;
 
     const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent?key=' + process.env.GEMINI_API_KEY, {
       method: 'POST',
@@ -90,8 +112,8 @@ Be strict but fair. Most genuine faith discussions should be APPROVED.`;
 }
 
 /**
- * @route GET /api/messages
- * @desc Get all published messages with like counts and user like status
+ * @route GET /api/testimonies
+ * @desc Get all published testimonies with like counts and user like status
  * @access Public (like status requires auth)
  */
 router.get('/', optionalAuth, async (req, res, next) => {
@@ -99,7 +121,7 @@ router.get('/', optionalAuth, async (req, res, next) => {
     const prisma = getPrismaClient();
     const userId = req.user?.id;
 
-    const messages = await prisma.message.findMany({
+    const testimonies = await prisma.testimony.findMany({
       where: {
         publishedAt: {
           lte: new Date(),
@@ -122,18 +144,18 @@ router.get('/', optionalAuth, async (req, res, next) => {
       },
     });
 
-    const messagesWithLikes = messages.map((message) => ({
-      ...message,
-      likeCount: message._count.likes,
-      commentCount: message._count.comments,
-      isLikedByUser: userId ? message.likes.length > 0 : false,
+    const testimoniesWithLikes = testimonies.map((testimony) => ({
+      ...testimony,
+      likeCount: testimony._count.likes,
+      commentCount: testimony._count.comments,
+      isLikedByUser: userId ? testimony.likes.length > 0 : false,
       _count: undefined,
       likes: undefined,
     }));
 
     res.json({
       success: true,
-      messages: messagesWithLikes,
+      testimonies: testimoniesWithLikes,
     });
   } catch (error) {
     next(error);
@@ -141,8 +163,8 @@ router.get('/', optionalAuth, async (req, res, next) => {
 });
 
 /**
- * @route GET /api/messages/:id
- * @desc Get single message with comments and like status
+ * @route GET /api/testimonies/:id
+ * @desc Get single testimony with comments and like status
  * @access Public (like status requires auth)
  */
 router.get('/:id', optionalAuth, async (req, res, next) => {
@@ -151,7 +173,7 @@ router.get('/:id', optionalAuth, async (req, res, next) => {
     const prisma = getPrismaClient();
     const userId = req.user?.id;
 
-    const message = await prisma.message.findUnique({
+    const testimony = await prisma.testimony.findUnique({
       where: { id },
       include: {
         comments: {
@@ -181,26 +203,26 @@ router.get('/:id', optionalAuth, async (req, res, next) => {
       },
     });
 
-    if (!message) {
+    if (!testimony) {
       res.status(404).json({
         success: false,
-        error: 'Message not found',
+        error: 'Testimony not found',
       });
       return;
     }
 
-    const messageWithLikes = {
-      ...message,
-      likeCount: message._count.likes,
-      commentCount: message._count.comments,
-      isLikedByUser: userId ? message.likes.length > 0 : false,
+    const testimonyWithLikes = {
+      ...testimony,
+      likeCount: testimony._count.likes,
+      commentCount: testimony._count.comments,
+      isLikedByUser: userId ? testimony.likes.length > 0 : false,
       _count: undefined,
       likes: undefined,
     };
 
     res.json({
       success: true,
-      message: messageWithLikes,
+      testimony: testimonyWithLikes,
     });
   } catch (error) {
     next(error);
@@ -208,16 +230,16 @@ router.get('/:id', optionalAuth, async (req, res, next) => {
 });
 
 /**
- * @route POST /api/messages
- * @desc Create message
+ * @route POST /api/testimonies
+ * @desc Create testimony
  * @access Admin only
  */
 router.post('/', authenticateToken, requireAdmin, async (req, res, next) => {
   try {
-    const validatedData = createMessageSchema.parse(req.body);
+    const validatedData = createTestimonySchema.parse(req.body);
     const prisma = getPrismaClient();
 
-    const message = await prisma.message.create({
+    const testimony = await prisma.testimony.create({
       data: {
         title: validatedData.title,
         youtubeUrl: validatedData.youtubeUrl,
@@ -228,13 +250,13 @@ router.post('/', authenticateToken, requireAdmin, async (req, res, next) => {
 
     res.status(201).json({
       success: true,
-      message,
+      testimony,
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
       res.status(400).json({
         success: false,
-        error: 'Invalid message data',
+        error: 'Invalid testimony data',
         details: error.errors,
       });
       return;
@@ -244,24 +266,24 @@ router.post('/', authenticateToken, requireAdmin, async (req, res, next) => {
 });
 
 /**
- * @route PUT /api/messages/:id
- * @desc Update message
+ * @route PUT /api/testimonies/:id
+ * @desc Update testimony
  * @access Admin only
  */
 router.put('/:id', authenticateToken, requireAdmin, async (req, res, next) => {
   try {
     const { id } = req.params;
-    const validatedData = updateMessageSchema.parse(req.body);
+    const validatedData = updateTestimonySchema.parse(req.body);
     const prisma = getPrismaClient();
 
-    const existingMessage = await prisma.message.findUnique({
+    const existingTestimony = await prisma.testimony.findUnique({
       where: { id },
     });
 
-    if (!existingMessage) {
+    if (!existingTestimony) {
       res.status(404).json({
         success: false,
-        error: 'Message not found',
+        error: 'Testimony not found',
       });
       return;
     }
@@ -274,20 +296,20 @@ router.put('/:id', authenticateToken, requireAdmin, async (req, res, next) => {
       updateData.publishedAt = validatedData.publishedAt ? new Date(validatedData.publishedAt) : null;
     }
 
-    const message = await prisma.message.update({
+    const testimony = await prisma.testimony.update({
       where: { id },
       data: updateData,
     });
 
     res.json({
       success: true,
-      message,
+      testimony,
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
       res.status(400).json({
         success: false,
-        error: 'Invalid message data',
+        error: 'Invalid testimony data',
         details: error.errors,
       });
       return;
@@ -297,8 +319,8 @@ router.put('/:id', authenticateToken, requireAdmin, async (req, res, next) => {
 });
 
 /**
- * @route DELETE /api/messages/:id
- * @desc Delete message
+ * @route DELETE /api/testimonies/:id
+ * @desc Delete testimony
  * @access Admin only
  */
 router.delete('/:id', authenticateToken, requireAdmin, async (req, res, next) => {
@@ -306,25 +328,25 @@ router.delete('/:id', authenticateToken, requireAdmin, async (req, res, next) =>
     const { id } = req.params;
     const prisma = getPrismaClient();
 
-    const existingMessage = await prisma.message.findUnique({
+    const existingTestimony = await prisma.testimony.findUnique({
       where: { id },
     });
 
-    if (!existingMessage) {
+    if (!existingTestimony) {
       res.status(404).json({
         success: false,
-        error: 'Message not found',
+        error: 'Testimony not found',
       });
       return;
     }
 
-    await prisma.message.delete({
+    await prisma.testimony.delete({
       where: { id },
     });
 
     res.json({
       success: true,
-      message: 'Message deleted successfully',
+      message: 'Testimony deleted successfully',
     });
   } catch (error) {
     next(error);
@@ -332,8 +354,8 @@ router.delete('/:id', authenticateToken, requireAdmin, async (req, res, next) =>
 });
 
 /**
- * @route POST /api/messages/:id/like
- * @desc Like a message
+ * @route POST /api/testimonies/:id/like
+ * @desc Like a testimony
  * @access Authenticated users only
  */
 router.post('/:id/like', authenticateToken, async (req, res, next) => {
@@ -342,23 +364,23 @@ router.post('/:id/like', authenticateToken, async (req, res, next) => {
     const userId = req.user!.id;
     const prisma = getPrismaClient();
 
-    const message = await prisma.message.findUnique({
+    const testimony = await prisma.testimony.findUnique({
       where: { id },
     });
 
-    if (!message) {
+    if (!testimony) {
       res.status(404).json({
         success: false,
-        error: 'Message not found',
+        error: 'Testimony not found',
       });
       return;
     }
 
-    const existingLike = await prisma.messageLike.findUnique({
+    const existingLike = await prisma.testimonyLike.findUnique({
       where: {
-        userId_messageId: {
+        userId_testimonyId: {
           userId,
-          messageId: id,
+          testimonyId: id,
         },
       },
     });
@@ -366,20 +388,20 @@ router.post('/:id/like', authenticateToken, async (req, res, next) => {
     if (existingLike) {
       res.status(400).json({
         success: false,
-        error: 'Already liked this message',
+        error: 'Already liked this testimony',
       });
       return;
     }
 
-    await prisma.messageLike.create({
+    await prisma.testimonyLike.create({
       data: {
         userId,
-        messageId: id,
+        testimonyId: id,
       },
     });
 
-    const likeCount = await prisma.messageLike.count({
-      where: { messageId: id },
+    const likeCount = await prisma.testimonyLike.count({
+      where: { testimonyId: id },
     });
 
     res.json({
@@ -393,8 +415,8 @@ router.post('/:id/like', authenticateToken, async (req, res, next) => {
 });
 
 /**
- * @route DELETE /api/messages/:id/like
- * @desc Unlike a message
+ * @route DELETE /api/testimonies/:id/like
+ * @desc Unlike a testimony
  * @access Authenticated users only
  */
 router.delete('/:id/like', authenticateToken, async (req, res, next) => {
@@ -403,27 +425,27 @@ router.delete('/:id/like', authenticateToken, async (req, res, next) => {
     const userId = req.user!.id;
     const prisma = getPrismaClient();
 
-    const message = await prisma.message.findUnique({
+    const testimony = await prisma.testimony.findUnique({
       where: { id },
     });
 
-    if (!message) {
+    if (!testimony) {
       res.status(404).json({
         success: false,
-        error: 'Message not found',
+        error: 'Testimony not found',
       });
       return;
     }
 
-    await prisma.messageLike.deleteMany({
+    await prisma.testimonyLike.deleteMany({
       where: {
         userId,
-        messageId: id,
+        testimonyId: id,
       },
     });
 
-    const likeCount = await prisma.messageLike.count({
-      where: { messageId: id },
+    const likeCount = await prisma.testimonyLike.count({
+      where: { testimonyId: id },
     });
 
     res.json({
@@ -437,13 +459,13 @@ router.delete('/:id/like', authenticateToken, async (req, res, next) => {
 });
 
 /**
- * @route POST /api/messages/:id/comments
+ * @route POST /api/testimonies/:id/comments
  * @desc Create comment with AI moderation
  * @access Authenticated users only
  */
 router.post('/:id/comments', authenticateToken, async (req, res, next) => {
   try {
-    const { id: messageId } = req.params;
+    const { id: testimonyId } = req.params;
     const userId = req.user!.id;
     const validatedData = createCommentSchema.parse(req.body);
     const prisma = getPrismaClient();
@@ -474,7 +496,7 @@ router.post('/:id/comments', authenticateToken, async (req, res, next) => {
     // Fetch recent approved comments for context
     const recentComments = await prisma.comment.findMany({
       where: {
-        messageId,
+        testimonyId,
         moderationStatus: 'APPROVED',
       },
       orderBy: { createdAt: 'desc' },
@@ -494,7 +516,7 @@ router.post('/:id/comments', authenticateToken, async (req, res, next) => {
         where: { id: user.id },
         data: {
           canComment: false,
-          commentBanReason: `Automated moderation flagged for: ${moderation.reason}`,
+          commentBanReason: `Flagged: ${moderation.reason}`,
           commentBannedAt: new Date(),
         },
       });
@@ -502,7 +524,7 @@ router.post('/:id/comments', authenticateToken, async (req, res, next) => {
       await prisma.comment.create({
         data: {
           userId: user.id,
-          messageId,
+          testimonyId,
           content: validatedData.content,
           moderationStatus: 'FLAGGED',
           moderationReason: moderation.reason,
@@ -511,7 +533,7 @@ router.post('/:id/comments', authenticateToken, async (req, res, next) => {
 
       res.status(403).json({
         success: false,
-        error: 'Your comment violated our Terms of Service and requires manual review. Your commenting privileges have been suspended.',
+        error: 'Your comment has been flagged and your commenting privileges have been temporarily suspended. Our team will review this. Contact support if you believe this was a mistake.',
       });
       return;
     }
@@ -519,7 +541,7 @@ router.post('/:id/comments', authenticateToken, async (req, res, next) => {
     if (moderation.status === 'REJECTED') {
       res.status(400).json({
         success: false,
-        error: "Your comment doesn't meet our community guidelines (political content, off-topic, or unclear)",
+        error: "Your comment was not posted. Please keep comments respectful, on-topic, and related to the testimony. Avoid political content or promotional material.",
       });
       return;
     }
@@ -528,7 +550,7 @@ router.post('/:id/comments', authenticateToken, async (req, res, next) => {
     const comment = await prisma.comment.create({
       data: {
         userId: user.id,
-        messageId,
+        testimonyId,
         content: validatedData.content,
         moderationStatus: 'APPROVED',
         moderationReason: moderation.reason,
@@ -560,4 +582,4 @@ router.post('/:id/comments', authenticateToken, async (req, res, next) => {
   }
 });
 
-export { router as messagesRoutes };
+export { router as testimoniesRoutes };

@@ -15,8 +15,8 @@ import '../../features/churches/presentation/pages/churches_page.dart';
 import '../../features/books/presentation/pages/books_page.dart';
 import '../../features/account/presentation/pages/account_page.dart';
 import '../../features/bible101/presentation/pages/bible101_page.dart';
-import '../../features/messages/presentation/pages/messages_page.dart';
-import '../../features/messages/presentation/pages/message_detail_page.dart';
+import '../../features/testimonies/presentation/pages/testimonies_page.dart';
+import '../../features/testimonies/presentation/pages/testimony_detail_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authStateProvider);
@@ -192,16 +192,16 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const Bible101Page(),
           ),
 
-          // Messages routes
+          // Testimonies routes
           GoRoute(
-            path: 'messages',
-            builder: (context, state) => const MessagesPage(),
+            path: 'testimonies',
+            builder: (context, state) => const TestimoniesPage(),
           ),
           GoRoute(
-            path: 'messages/:messageId',
+            path: 'testimonies/:testimonyId',
             builder: (context, state) {
-              final messageId = state.pathParameters['messageId']!;
-              return MessageDetailPage(messageId: messageId);
+              final testimonyId = state.pathParameters['testimonyId']!;
+              return TestimonyDetailPage(testimonyId: testimonyId);
             },
           ),
         ],

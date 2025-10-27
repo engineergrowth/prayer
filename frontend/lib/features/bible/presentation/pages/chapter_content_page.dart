@@ -100,13 +100,21 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
 
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (context) => Container(
-        padding: const EdgeInsets.symmetric(vertical: 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+      builder: (context) => DraggableScrollableSheet(
+        initialChildSize: 0.4,
+        minChildSize: 0.2,
+        maxChildSize: 0.9,
+        expand: false,
+        builder: (context, scrollController) => SingleChildScrollView(
+          controller: scrollController,
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
           children: [
             if (existingNoteText != null) ...[
               Padding(
@@ -176,6 +184,8 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
               enabled: false,
             ),
           ],
+            ),
+          ),
         ),
       ),
     );

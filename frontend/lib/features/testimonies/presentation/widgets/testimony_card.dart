@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
-import '../../../../core/models/message.dart';
+import '../../../../core/models/testimony.dart';
 
-class MessageCard extends StatelessWidget {
-  final Message message;
+class TestimonyCard extends StatelessWidget {
+  final Testimony testimony;
   final VoidCallback onTap;
 
-  const MessageCard({
+  const TestimonyCard({
     super.key,
-    required this.message,
+    required this.testimony,
     required this.onTap,
   });
 
@@ -31,7 +31,7 @@ class MessageCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final thumbnailUrl = _getYoutubeThumbnail(message.youtubeUrl);
+    final thumbnailUrl = _getYoutubeThumbnail(testimony.youtubeUrl);
 
     return GestureDetector(
       onTap: onTap,
@@ -108,7 +108,7 @@ class MessageCard extends StatelessWidget {
                 children: [
                   // Title
                   Text(
-                    message.title,
+                    testimony.title,
                     style: const TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
@@ -121,7 +121,7 @@ class MessageCard extends StatelessWidget {
 
                   // Description
                   Text(
-                    message.description,
+                    testimony.description,
                     style: TextStyle(
                       fontSize: 14,
                       color: Colors.grey[700],
@@ -142,7 +142,7 @@ class MessageCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        '${message.counts?.likes ?? 0}',
+                        '${testimony.counts?.likes ?? 0}',
                         style: TextStyle(
                           fontSize: 14,
                           color: Colors.grey[600],
@@ -156,7 +156,7 @@ class MessageCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        '${message.counts?.comments ?? 0}',
+                        '${testimony.counts?.comments ?? 0}',
                         style: TextStyle(
                           fontSize: 14,
                           color: Colors.grey[600],

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../../../core/models/message.dart';
+import '../../../../core/models/testimony.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
 class CommentList extends StatelessWidget {
-  final List<MessageComment> comments;
+  final List<TestimonyComment> comments;
 
   const CommentList({
     super.key,

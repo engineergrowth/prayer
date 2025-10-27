@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../providers/messages_provider.dart';
-import '../widgets/message_card.dart';
+import '../../providers/testimonies_provider.dart';
+import '../widgets/testimony_card.dart';
 
-class MessagesPage extends ConsumerWidget {
-  const MessagesPage({super.key});
+class TestimoniesPage extends ConsumerWidget {
+  const TestimoniesPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final messagesAsync = ref.watch(messagesProvider);
+    final testimoniesAsync = ref.watch(testimoniesProvider);
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -24,7 +24,7 @@ class MessagesPage extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Messages',
+                    'Testimonies',
                     style: TextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.bold,
@@ -33,7 +33,7 @@ class MessagesPage extends ConsumerWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Watch messages from pastors and join the discussion',
+                    'Watch powerful testimonies and join the discussion',
                     style: TextStyle(
                       fontSize: 16,
                       color: Colors.grey[600],
@@ -43,11 +43,11 @@ class MessagesPage extends ConsumerWidget {
               ),
             ),
 
-            // Messages list
+            // Testimonies list
             Expanded(
-              child: messagesAsync.when(
-                data: (messages) {
-                  if (messages.isEmpty) {
+              child: testimoniesAsync.when(
+                data: (testimonies) {
+                  if (testimonies.isEmpty) {
                     return Center(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -59,7 +59,7 @@ class MessagesPage extends ConsumerWidget {
                           ),
                           const SizedBox(height: 16),
                           Text(
-                            'No messages yet',
+                            'No testimonies yet',
                             style: TextStyle(
                               fontSize: 18,
                               color: Colors.grey[600],
@@ -72,19 +72,19 @@ class MessagesPage extends ConsumerWidget {
 
                   return RefreshIndicator(
                     onRefresh: () async {
-                      ref.invalidate(messagesProvider);
+                      ref.invalidate(testimoniesProvider);
                     },
                     child: ListView.builder(
                       padding: const EdgeInsets.symmetric(horizontal: 20),
-                      itemCount: messages.length,
+                      itemCount: testimonies.length,
                       itemBuilder: (context, index) {
-                        final message = messages[index];
+                        final testimony = testimonies[index];
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 16),
-                          child: MessageCard(
-                            message: message,
+                          child: TestimonyCard(
+                            testimony: testimony,
                             onTap: () {
-                              context.push('/main/messages/${message.id}');
+                              context.push('/main/testimonies/${testimony.id}');
                             },
                           ),
                         );
@@ -106,7 +106,7 @@ class MessagesPage extends ConsumerWidget {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'Failed to load messages',
+                        'Failed to load testimonies',
                         style: TextStyle(
                           fontSize: 18,
                           color: Colors.grey[600],
@@ -115,7 +115,7 @@ class MessagesPage extends ConsumerWidget {
                       const SizedBox(height: 8),
                       TextButton(
                         onPressed: () {
-                          ref.invalidate(messagesProvider);
+                          ref.invalidate(testimoniesProvider);
                         },
                         child: const Text('Retry'),
                       ),

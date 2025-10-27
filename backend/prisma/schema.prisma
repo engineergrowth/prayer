@@ -86,7 +86,7 @@ model User {
   reports         PrayerReport[]
   skips           PrayerSkip[]        @relation("SkipperRef")
   verseNotes      VerseNote[]
-  messageLikes    MessageLike[]
+  testimonyLikes  TestimonyLike[]
   comments        Comment[]
 }
 
@@ -285,33 +285,33 @@ model VerseNote {
   @@index([userId, createdAt])
 }
 
-model Message {
+model Testimony {
   id          String        @id @default(uuid())
   title       String
   youtubeUrl  String
-  description String        @db.Text // Paragraph about pastor and what message is about
+  description String        @db.Text // Paragraph about the testimony
   publishedAt DateTime?     // Nullable for scheduling
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
-  likes       MessageLike[]
+  likes       TestimonyLike[]
   comments    Comment[]
 
   @@index([publishedAt])
   @@index([createdAt])
 }
 
-model MessageLike {
-  id        String   @id @default(uuid())
-  userId    String
-  messageId String
-  createdAt DateTime @default(now())
+model TestimonyLike {
+  id          String   @id @default(uuid())
+  userId      String
+  testimonyId String
+  createdAt   DateTime @default(now())
 
-  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  testimony Testimony @relation(fields: [testimonyId], references: [id], onDelete: Cascade)
 
-  @@unique([userId, messageId]) // One like per user per message
-  @@index([messageId])
+  @@unique([userId, testimonyId]) // One like per user per testimony
+  @@index([testimonyId])
   @@index([userId])
   @@index([createdAt])
 }
@@ -320,17 +320,17 @@ model MessageLike {
 model Comment {
   id                String           @id @default(uuid())
   userId            String
-  messageId         String
+  testimonyId       String
   content           String           @db.Text
   moderationStatus  ModerationStatus @default(APPROVED)
   moderationReason  String?          // Why it was rejected/flagged
   createdAt         DateTime         @default(now())
   updatedAt         DateTime         @updatedAt
 
-  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  testimony Testimony @relation(fields: [testimonyId], references: [id], onDelete: Cascade)
 
-  @@index([messageId, moderationStatus, createdAt])
+  @@index([testimonyId, moderationStatus, createdAt])
   @@index([userId])
   @@index([moderationStatus])
 }

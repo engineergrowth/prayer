@@ -35,7 +35,7 @@ class BottomNavigation extends StatelessWidget {
         BottomNavigationBarItem(
           icon: Icon(Icons.video_library_outlined),
           activeIcon: Icon(Icons.video_library),
-          label: 'Messages',
+          label: 'Testimonies',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.explore_outlined),

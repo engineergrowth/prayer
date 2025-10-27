@@ -1,22 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
-import '../../providers/messages_provider.dart';
+import '../../providers/testimonies_provider.dart';
 import '../widgets/comment_list.dart';
 
-class MessageDetailPage extends ConsumerStatefulWidget {
-  final String messageId;
+class TestimonyDetailPage extends ConsumerStatefulWidget {
+  final String testimonyId;
 
-  const MessageDetailPage({
+  const TestimonyDetailPage({
     super.key,
-    required this.messageId,
+    required this.testimonyId,
   });
 
   @override
-  ConsumerState<MessageDetailPage> createState() => _MessageDetailPageState();
+  ConsumerState<TestimonyDetailPage> createState() => _TestimonyDetailPageState();
 }
 
-class _MessageDetailPageState extends ConsumerState<MessageDetailPage> {
+class _TestimonyDetailPageState extends ConsumerState<TestimonyDetailPage> {
   YoutubePlayerController? _youtubeController;
   final TextEditingController _commentController = TextEditingController();
   bool _isLiked = false;
@@ -48,7 +48,7 @@ class _MessageDetailPageState extends ConsumerState<MessageDetailPage> {
   }
 
   Future<void> _toggleLike() async {
-    final service = ref.read(messagesServiceProvider);
+    final service = ref.read(testimoniesServiceProvider);
     final wasLiked = _isLiked;
 
     // Optimistic update
@@ -59,8 +59,8 @@ class _MessageDetailPageState extends ConsumerState<MessageDetailPage> {
 
     try {
       final response = _isLiked
-          ? await service.likeMessage(widget.messageId)
-          : await service.unlikeMessage(widget.messageId);
+          ? await service.likeTestimony(widget.testimonyId)
+          : await service.unlikeTestimony(widget.testimonyId);
 
       // Update with actual count from server
       if (mounted) {
@@ -89,15 +89,15 @@ class _MessageDetailPageState extends ConsumerState<MessageDetailPage> {
       _isSubmittingComment = true;
     });
 
-    final service = ref.read(messagesServiceProvider);
+    final service = ref.read(testimoniesServiceProvider);
     final content = _commentController.text.trim();
 
     try {
-      await service.postComment(widget.messageId, content);
+      await service.postComment(widget.testimonyId, content);
       _commentController.clear();
 
-      // Refresh the message details to show new comment
-      ref.invalidate(messageDetailsProvider(widget.messageId));
+      // Refresh the testimony details to show new comment
+      ref.invalidate(testimonyDetailsProvider(widget.testimonyId));
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -126,7 +126,7 @@ class _MessageDetailPageState extends ConsumerState<MessageDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    final messageAsync = ref.watch(messageDetailsProvider(widget.messageId));
+    final testimonyAsync = ref.watch(testimonyDetailsProvider(widget.testimonyId));
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -138,17 +138,17 @@ class _MessageDetailPageState extends ConsumerState<MessageDetailPage> {
           onPressed: () => Navigator.pop(context),
         ),
       ),
-      body: messageAsync.when(
-        data: (message) {
+      body: testimonyAsync.when(
+        data: (testimony) {
           // Initialize YouTube player
-          _initializeYoutubePlayer(message.youtubeUrl);
+          _initializeYoutubePlayer(testimony.youtubeUrl);
 
           // Initialize state from server on first load
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted && _likeCount == 0) {
               setState(() {
-                _likeCount = message.counts.likes;
-                _isLiked = message.isLikedByUser ?? false;
+                _likeCount = testimony.counts.likes;
+                _isLiked = testimony.isLikedByUser ?? false;
               });
             }
           });
@@ -173,7 +173,7 @@ class _MessageDetailPageState extends ConsumerState<MessageDetailPage> {
                   children: [
                     // Title
                     Text(
-                      message.title,
+                      testimony.title,
                       style: const TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
@@ -207,7 +207,7 @@ class _MessageDetailPageState extends ConsumerState<MessageDetailPage> {
 
                     // Description
                     Text(
-                      message.description,
+                      testimony.description,
                       style: TextStyle(
                         fontSize: 15,
                         color: Colors.grey[700],
@@ -218,7 +218,7 @@ class _MessageDetailPageState extends ConsumerState<MessageDetailPage> {
 
                     // Comments section header
                     Text(
-                      'Comments (${message.comments.length})',
+                      'Comments (${testimony.comments.length})',
                       style: const TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
@@ -267,7 +267,7 @@ class _MessageDetailPageState extends ConsumerState<MessageDetailPage> {
                     const SizedBox(height: 16),
 
                     // Comments list
-                    CommentList(comments: message.comments),
+                    CommentList(comments: testimony.comments),
                   ],
                 ),
               ),
@@ -288,7 +288,7 @@ class _MessageDetailPageState extends ConsumerState<MessageDetailPage> {
               ),
               const SizedBox(height: 16),
               Text(
-                'Failed to load message',
+                'Failed to load testimony',
                 style: TextStyle(
                   fontSize: 18,
                   color: Colors.grey[600],
@@ -297,7 +297,7 @@ class _MessageDetailPageState extends ConsumerState<MessageDetailPage> {
               const SizedBox(height: 8),
               TextButton(
                 onPressed: () {
-                  ref.invalidate(messageDetailsProvider(widget.messageId));
+                  ref.invalidate(testimonyDetailsProvider(widget.testimonyId));
                 },
                 child: const Text('Retry'),
               ),

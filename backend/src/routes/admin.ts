@@ -457,11 +457,11 @@ router.get('/stats', authenticateToken, requireAdmin, async (req, res, next) => 
 });
 
 // GET /api/admin/messages - Get all messages (admin only)
-router.get('/messages', authenticateToken, requireAdmin, async (req, res, next) => {
+router.get('/testimonies', authenticateToken, requireAdmin, async (req, res, next) => {
   try {
     const prisma = getPrismaClient();
 
-    const messages = await prisma.message.findMany({
+    const testimonies = await prisma.testimony.findMany({
       orderBy: { createdAt: 'desc' },
       include: {
         _count: {
@@ -473,20 +473,20 @@ router.get('/messages', authenticateToken, requireAdmin, async (req, res, next) 
       },
     });
 
-    res.json({ messages });
+    res.json({ testimonies });
   } catch (error) {
     next(error);
   }
 });
 
-// GET /api/admin/messages/:id/comments - Get all comments for a message including flagged (admin only)
-router.get('/messages/:id/comments', authenticateToken, requireAdmin, async (req, res, next) => {
+// GET /api/admin/testimonies/:id/comments - Get all comments for a testimony including flagged (admin only)
+router.get('/testimonies/:id/comments', authenticateToken, requireAdmin, async (req, res, next) => {
   try {
     const { id } = req.params;
     const prisma = getPrismaClient();
 
     const comments = await prisma.comment.findMany({
-      where: { messageId: id },
+      where: { testimonyId: id },
       orderBy: { createdAt: 'desc' },
       include: {
         user: {
