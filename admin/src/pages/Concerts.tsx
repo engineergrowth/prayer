@@ -19,6 +19,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Plus, Search, Edit, Trash2, Calendar, Loader2, Upload, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import axios from 'axios';
@@ -43,6 +50,25 @@ interface Concert {
 
 const API_URL = import.meta.env.VITE_API_URL;
 
+const COUNTRIES = [
+  { code: 'US', name: 'United States' },
+  { code: 'CA', name: 'Canada' },
+  { code: 'GB', name: 'United Kingdom' },
+  { code: 'AU', name: 'Australia' },
+  { code: 'MX', name: 'Mexico' },
+  { code: 'DE', name: 'Germany' },
+  { code: 'FR', name: 'France' },
+  { code: 'IT', name: 'Italy' },
+  { code: 'ES', name: 'Spain' },
+  { code: 'NL', name: 'Netherlands' },
+  { code: 'BR', name: 'Brazil' },
+  { code: 'AR', name: 'Argentina' },
+  { code: 'IN', name: 'India' },
+  { code: 'JP', name: 'Japan' },
+  { code: 'KR', name: 'South Korea' },
+  { code: 'ZA', name: 'South Africa' },
+];
+
 const Concerts = () => {
   const [concerts, setConcerts] = useState<Concert[]>([]);
   const [loading, setLoading] = useState(true);
@@ -55,7 +81,7 @@ const Concerts = () => {
     tourName: '',
     city: '',
     state: '',
-    country: '',
+    country: 'US',
     ticketUrl: '',
     imageUrl: '',
     date: '',
@@ -66,6 +92,10 @@ const Concerts = () => {
   const [isUploading, setIsUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
+  const [artistSuggestions, setArtistSuggestions] = useState<string[]>([]);
+  const [tourSuggestions, setTourSuggestions] = useState<string[]>([]);
+  const [showArtistSuggestions, setShowArtistSuggestions] = useState(false);
+  const [showTourSuggestions, setShowTourSuggestions] = useState(false);
   const { toast } = useToast();
 
   // API Functions
@@ -144,6 +174,42 @@ const Concerts = () => {
     fetchConcerts();
   }, []);
 
+  // Generate suggestions from existing concerts
+  useEffect(() => {
+    const artists = [...new Set(concerts.map(c => c.artist))].sort();
+    const tours = [...new Set(concerts.map(c => c.tourName).filter(Boolean) as string[])].sort();
+    setArtistSuggestions(artists);
+    setTourSuggestions(tours);
+  }, [concerts]);
+
+  const handleArtistInputChange = (value: string) => {
+    setFormData({ ...formData, artist: value });
+    setShowArtistSuggestions(value.length > 0);
+  };
+
+  const handleTourInputChange = (value: string) => {
+    setFormData({ ...formData, tourName: value });
+    setShowTourSuggestions(value.length > 0);
+  };
+
+  const selectArtist = (artist: string) => {
+    setFormData({ ...formData, artist });
+    setShowArtistSuggestions(false);
+  };
+
+  const selectTour = (tour: string) => {
+    setFormData({ ...formData, tourName: tour });
+    setShowTourSuggestions(false);
+  };
+
+  const filteredArtists = artistSuggestions.filter(a =>
+    a.toLowerCase().includes(formData.artist.toLowerCase())
+  ).slice(0, 5);
+
+  const filteredTours = tourSuggestions.filter(t =>
+    t.toLowerCase().includes(formData.tourName.toLowerCase())
+  ).slice(0, 5);
+
   const handleDelete = (id: string) => {
     setSelectedItem(id);
     setDeleteDialogOpen(true);
@@ -195,7 +261,7 @@ const Concerts = () => {
       tourName: '',
       city: '',
       state: '',
-      country: '',
+      country: 'US',
       ticketUrl: '',
       imageUrl: '',
       date: '',
@@ -204,6 +270,8 @@ const Concerts = () => {
     setImagePreview(null);
     setImageFile(null);
     setSelectedItem(null);
+    setShowArtistSuggestions(false);
+    setShowTourSuggestions(false);
     setEditDialogOpen(true);
   };
 
@@ -263,10 +331,21 @@ const Concerts = () => {
   };
 
   const handleSave = async () => {
-    if (!formData.artist || !formData.city || !formData.state || !formData.country || !formData.ticketUrl || !formData.date) {
+    // Validate required fields
+    if (!formData.artist || !formData.city || !formData.country || !formData.ticketUrl || !formData.date) {
       toast({
         title: 'Error',
         description: 'Please fill in all required fields',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    // State is required only for US
+    if (formData.country === 'US' && !formData.state) {
+      toast({
+        title: 'Error',
+        description: 'State is required for US concerts',
         variant: 'destructive',
       });
       return;
@@ -278,7 +357,7 @@ const Concerts = () => {
         artist: formData.artist,
         tourName: formData.tourName || null,
         city: formData.city,
-        state: formData.state,
+        state: formData.state || null,
         country: formData.country,
         ticketUrl: formData.ticketUrl,
         imageUrl: formData.imageUrl || null,
@@ -393,7 +472,7 @@ const Concerts = () => {
                     <TableCell className="font-medium">{item.artist}</TableCell>
                     <TableCell>{item.tourName || '-'}</TableCell>
                     <TableCell>
-                      {item.city}, {item.state}, {item.country}
+                      {item.city}{item.state ? `, ${item.state}` : ''}, {item.country}
                     </TableCell>
                     <TableCell>{formatDate(item.date)}</TableCell>
                     <TableCell>
@@ -441,21 +520,73 @@ const Concerts = () => {
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label htmlFor="artist">Artist *</Label>
-              <Input
-                id="artist"
-                value={formData.artist}
-                onChange={(e) => setFormData({ ...formData, artist: e.target.value })}
-                placeholder="Enter artist name"
-              />
+              <div className="relative">
+                <Input
+                  id="artist"
+                  value={formData.artist}
+                  onChange={(e) => handleArtistInputChange(e.target.value)}
+                  onBlur={() => setTimeout(() => setShowArtistSuggestions(false), 200)}
+                  onFocus={() => formData.artist && setShowArtistSuggestions(true)}
+                  placeholder="Enter artist name"
+                />
+                {showArtistSuggestions && filteredArtists.length > 0 && (
+                  <div className="absolute z-10 w-full mt-1 bg-white border rounded-md shadow-lg max-h-40 overflow-y-auto">
+                    {filteredArtists.map((artist, idx) => (
+                      <div
+                        key={idx}
+                        className="px-3 py-2 hover:bg-gray-100 cursor-pointer"
+                        onClick={() => selectArtist(artist)}
+                      >
+                        {artist}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
             <div className="space-y-2">
               <Label htmlFor="tourName">Tour/Show Name (Optional)</Label>
-              <Input
-                id="tourName"
-                value={formData.tourName}
-                onChange={(e) => setFormData({ ...formData, tourName: e.target.value })}
-                placeholder="Enter tour or show name"
-              />
+              <div className="relative">
+                <Input
+                  id="tourName"
+                  value={formData.tourName}
+                  onChange={(e) => handleTourInputChange(e.target.value)}
+                  onBlur={() => setTimeout(() => setShowTourSuggestions(false), 200)}
+                  onFocus={() => formData.tourName && setShowTourSuggestions(true)}
+                  placeholder="Enter tour or show name"
+                />
+                {showTourSuggestions && filteredTours.length > 0 && (
+                  <div className="absolute z-10 w-full mt-1 bg-white border rounded-md shadow-lg max-h-40 overflow-y-auto">
+                    {filteredTours.map((tour, idx) => (
+                      <div
+                        key={idx}
+                        className="px-3 py-2 hover:bg-gray-100 cursor-pointer"
+                        onClick={() => selectTour(tour)}
+                      >
+                        {tour}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="country">Country *</Label>
+              <Select
+                value={formData.country}
+                onValueChange={(value) => setFormData({ ...formData, country: value, state: value !== 'US' ? '' : formData.state })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select country" />
+                </SelectTrigger>
+                <SelectContent>
+                  {COUNTRIES.map((country) => (
+                    <SelectItem key={country.code} value={country.code}>
+                      {country.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
@@ -467,24 +598,17 @@ const Concerts = () => {
                   placeholder="City"
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="state">State *</Label>
-                <Input
-                  id="state"
-                  value={formData.state}
-                  onChange={(e) => setFormData({ ...formData, state: e.target.value })}
-                  placeholder="State"
-                />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="country">Country *</Label>
-              <Input
-                id="country"
-                value={formData.country}
-                onChange={(e) => setFormData({ ...formData, country: e.target.value })}
-                placeholder="Country"
-              />
+              {formData.country === 'US' && (
+                <div className="space-y-2">
+                  <Label htmlFor="state">State *</Label>
+                  <Input
+                    id="state"
+                    value={formData.state}
+                    onChange={(e) => setFormData({ ...formData, state: e.target.value })}
+                    placeholder="State (e.g., CA, NY)"
+                  />
+                </div>
+              )}
             </div>
             <div className="space-y-2">
               <Label htmlFor="image">Concert Poster Image (Optional)</Label>

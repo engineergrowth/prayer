@@ -272,11 +272,11 @@ model Book {
 
 model Concert {
   id            String   @id @default(uuid())
-  artist        String
-  tourName      String?  // Optional tour/show name
+  artist        String   // Artist name (autocomplete from existing)
+  tourName      String?  // Optional tour/show name (autocomplete from existing)
   city          String
-  state         String
-  country       String
+  state         String?  // Optional for international concerts
+  country       String   // ISO country code (US, CA, UK, etc.)
   ticketUrl     String   // URL to purchase tickets
   imageUrl      String?  // Concert poster/promotional image (optional)
   date          DateTime @db.Date // Date of the concert (date only, no time)
@@ -287,6 +287,8 @@ model Concert {
 
   @@index([isFeatured, featuredOrder])
   @@index([date])
+  @@index([artist])
+  @@index([country])
 }
 
 model VerseNote {

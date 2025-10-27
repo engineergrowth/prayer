@@ -13,8 +13,8 @@ const createConcertSchema = z.object({
   artist: z.string().min(1, 'Artist is required'),
   tourName: z.string().optional().nullable(),
   city: z.string().min(1, 'City is required'),
-  state: z.string().min(1, 'State is required'),
-  country: z.string().min(1, 'Country is required'),
+  state: z.string().optional().nullable(), // Optional for international
+  country: z.string().min(2, 'Country code is required'), // ISO code
   ticketUrl: z.string().url('Valid ticket URL is required'),
   imageUrl: z.string().url('Valid image URL is required').optional().nullable(),
   date: z.string().datetime('Valid date is required'),
