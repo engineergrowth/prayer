@@ -455,16 +455,18 @@ export async function generateBibleExplore(
 
     CRITICAL: Return ONLY valid JSON, nothing else. No explanation, no markdown, no extra text.
 
-    Return this exact JSON format:
+    You MUST return this exact JSON format with BOTH fields:
     {
       "translations": {
-        "current": { "version": "${userTranslation}", "text": "full verse text" },
+        "current": { "version": "${userTranslation}", "text": "full verse text in ${userTranslation}" },
         "others": [
-          ${alternateTranslations.map(v => `{ "version": "${v}", "text": "full verse text" }`).join(',\n          ')}
+          ${alternateTranslations.map(v => `{ "version": "${v}", "text": "full verse text in ${v}" }`).join(',\n          ')}
         ]
       },
-      "explanation": "Your 150-250 word answer, broken into 2-3 short paragraphs separated by \\n\\n"
+      "explanation": "Your 150-250 word Bible study exploration, broken into 2-3 short paragraphs separated by \\n\\n. This field is REQUIRED."
     }
+    
+    IMPORTANT: The "explanation" field is REQUIRED and must contain your Bible study content. Do not omit it.
   `;
 
   const url = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent?key=${process.env.VERTEX_AI_API_KEY}`;
@@ -502,12 +504,19 @@ export async function generateBibleExplore(
     throw new Error('No response text from Vertex AI');
   }
 
-  console.log('Bible Explore response received:', text.substring(0, 200) + '...');
+  console.log('Bible Explore response received:', text.substring(0, 500) + '...');
 
   try {
     const jsonMatch = text.match(/\{[\s\S]*\}/);
     if (jsonMatch) {
       const parsed = JSON.parse(jsonMatch[0]);
+      console.log('Parsed explore data - has explanation:', !!parsed.explanation);
+      console.log('Parsed explore data - has translations:', !!parsed.translations);
+      
+      if (!parsed.explanation) {
+        console.error('WARNING: No explanation in parsed response. Full parsed object:', JSON.stringify(parsed, null, 2));
+      }
+      
       return {
         translations: parsed.translations,
         explanation: parsed.explanation || 'Unable to generate explanation for this verse.',

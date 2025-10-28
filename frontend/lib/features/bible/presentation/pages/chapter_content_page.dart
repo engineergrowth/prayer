@@ -569,8 +569,8 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
               borderRadius: BorderRadius.circular(20),
             ),
             insetPadding: isSmallScreen 
-              ? const EdgeInsets.all(16.0)
-              : const EdgeInsets.symmetric(horizontal: 40.0, vertical: 24.0),
+              ? const EdgeInsets.all(10.0)
+              : const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.all(28.0),
@@ -730,6 +730,8 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
   }
 
   Widget _buildExploreContent(BuildContext context, Map<String, dynamic> data) {
+    final isSmallScreen = MediaQuery.of(context).size.width < 600;
+    
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -797,7 +799,7 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
           const SizedBox(height: 12),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(20),
+            padding: EdgeInsets.all(isSmallScreen ? 16 : 24),
             decoration: BoxDecoration(
               color: const Color(0xFFF8FAF9),
               borderRadius: BorderRadius.circular(12),
