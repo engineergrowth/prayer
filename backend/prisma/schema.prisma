@@ -188,13 +188,6 @@ model VerseOfDay {
   createdAt DateTime @default(now())
 }
 
-model BiblePassageCache {
-  id        String   @id @default(uuid())
-  reference String   @unique
-  text      String
-  createdAt DateTime @default(now())
-}
-
 model PrayerSkip {
   id                String   @id @default(uuid())
   requestId         String

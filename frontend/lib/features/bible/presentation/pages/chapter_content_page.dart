@@ -611,17 +611,23 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                   // Verse text
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF9FAFB),
+                      color: Theme.of(context).colorScheme.primary.withOpacity(0.05),
                       borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                        width: 1.5,
+                      ),
                     ),
                     child: Text(
                       verseText.trim().replaceAll('\n', ' '),
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         fontStyle: FontStyle.italic,
-                        color: const Color(0xFF6B7280),
-                        height: 1.5,
+                        color: const Color(0xFF374151),
+                        height: 1.6,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
