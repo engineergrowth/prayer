@@ -47,7 +47,7 @@ const RATE_LIMITS = {
   REFLECTIONS: 20,      // Reflections: 20 per day
   SKIPS: 5,             // Skip prayers: 5 per day
   BIBLE_COMPANION: 50,  // Bible Companion questions: 50 per day (for testing)
-  BIBLE_EXPLORE: 10,    // Bible Explore: 10 per day
+  BIBLE_EXPLORE: 100,   // Bible Explore: 100 per day
 };
 
 // Get seconds until midnight (for TTL)

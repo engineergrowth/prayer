@@ -4,7 +4,7 @@ import { getBibleBooks, getBookChapters, getChapterContent, getAvailableVersions
 import { authenticateToken } from '../middleware/auth';
 import { getPrismaClient } from '../lib/database';
 import { generateBibleCompanionResponse, generateBibleExplore } from '../lib/ai';
-import { checkRateLimit, incrementRateLimit } from '../lib/redis';
+import { checkRateLimit, incrementRateLimit, getRedisClient } from '../lib/redis';
 import { ConflictError } from '../middleware/errorHandler';
 
 const router = Router();
@@ -137,6 +137,26 @@ const exploreSchema = z.object({
 });
 
 /**
+ * Get Bible Explore limits
+ */
+router.get('/explore/limits', authenticateToken, async (req, res, next) => {
+  try {
+    const redis = getRedisClient();
+    const key = `ratelimit:${req.user!.id}:bible-explore`;
+    const count = await redis.get(key);
+    const used = count ? parseInt(count) : 0;
+    const remaining = 100 - used;
+
+    res.json({
+      remaining,
+      limit: 100,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
  * Get alternate translations based on user's current translation
  */
 function getAlternateTranslations(currentTranslation: string): string[] {
@@ -148,10 +168,10 @@ router.post('/explore', authenticateToken, async (req, res, next) => {
   try {
     const { verseRef, verseText } = exploreSchema.parse(req.body);
 
-    // Rate limit: 10 explores per day
+    // Rate limit: 100 explores per day
     const allowed = await checkRateLimit(req.user!.id, 'bible-explore');
     if (!allowed) {
-      throw new ConflictError('Rate limit exceeded: You can explore 10 verses per day');
+      throw new ConflictError('Rate limit exceeded: You can explore 100 verses per day');
     }
 
     // Get user's Bible version

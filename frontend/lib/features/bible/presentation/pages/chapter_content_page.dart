@@ -401,14 +401,10 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: isRejected
-                        ? Colors.orange[50]
-                        : Theme.of(context).colorScheme.primary.withOpacity(0.05),
+                      color: Theme.of(context).colorScheme.primary.withOpacity(0.05),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: isRejected
-                          ? Colors.orange[200]!
-                          : Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                        color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
                       ),
                     ),
                     child: Column(
@@ -419,18 +415,14 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                             Icon(
                               isRejected ? Icons.info_outline : Icons.lightbulb,
                               size: 20,
-                              color: isRejected
-                                ? Colors.orange[700]
-                                : Theme.of(context).colorScheme.primary,
+                              color: Theme.of(context).colorScheme.primary,
                             ),
                             const SizedBox(width: 8),
                             Text(
                               isRejected ? 'Unable to answer' : 'Biblical Insight',
                               style: Theme.of(context).textTheme.titleSmall?.copyWith(
                                 fontWeight: FontWeight.bold,
-                                color: isRejected
-                                  ? Colors.orange[900]
-                                  : Theme.of(context).colorScheme.primary,
+                                color: Theme.of(context).colorScheme.primary,
                               ),
                             ),
                           ],
@@ -540,19 +532,52 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
   void _showExploreDialog(String verseNumber, String verseText) async {
     Map<String, dynamic>? exploreData;
     bool isLoading = false;
+    int exploresRemaining = 100;
+    bool isLoadingLimits = true;
 
     showDialog(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setState) => Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Container(
-            constraints: const BoxConstraints(maxWidth: 700),
-            width: MediaQuery.of(context).size.width * 0.9,
-            padding: const EdgeInsets.all(28.0),
-            child: SingleChildScrollView(
+        builder: (context, setState) {
+          final isSmallScreen = MediaQuery.of(context).size.width < 600;
+          
+          // Load explore limits on first build
+          if (isLoadingLimits) {
+            Future.microtask(() async {
+              try {
+                final apiClient = getIt<ApiClient>();
+                final response = await apiClient.getBibleExploreLimits();
+                final data = response.data as Map<String, dynamic>;
+                if (context.mounted) {
+                  setState(() {
+                    exploresRemaining = data['remaining'] as int;
+                    isLoadingLimits = false;
+                  });
+                }
+              } catch (e) {
+                if (context.mounted) {
+                  setState(() {
+                    isLoadingLimits = false;
+                  });
+                }
+              }
+            });
+          }
+          
+          return Dialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            insetPadding: isSmallScreen 
+              ? const EdgeInsets.all(16.0)
+              : const EdgeInsets.symmetric(horizontal: 40.0, vertical: 24.0),
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 900),
+              width: isSmallScreen 
+                ? double.infinity 
+                : MediaQuery.of(context).size.width * 0.85,
+              padding: const EdgeInsets.all(28.0),
+              child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -606,10 +631,29 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                   const SizedBox(height: 20),
 
                   if (exploreData == null) ...[
+                    // Show remaining explores count
+                    if (!isLoadingLimits) ...[
+                      Center(
+                        child: Text(
+                          exploresRemaining > 0 
+                            ? 'You can explore $exploresRemaining more ${exploresRemaining == 1 ? "verse" : "verses"} today'
+                            : 'You\'ve reached your daily limit of 100 explores',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: exploresRemaining > 0 
+                              ? const Color(0xFF6B7280)
+                              : Theme.of(context).colorScheme.primary,
+                            fontWeight: exploresRemaining > 0 ? FontWeight.normal : FontWeight.w600,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                    
                     // Initial state - show explore button
                     Center(
                       child: ElevatedButton(
-                        onPressed: isLoading
+                        onPressed: (isLoading || exploresRemaining <= 0)
                             ? null
                             : () async {
                           setState(() => isLoading = true);
@@ -623,13 +667,22 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                             final data = response.data as Map<String, dynamic>;
                             setState(() {
                               exploreData = data;
+                              exploresRemaining = exploresRemaining - 1;
                               isLoading = false;
                             });
                           } catch (e) {
                             setState(() => isLoading = false);
                             if (context.mounted) {
+                              final errorMessage = e.toString().contains('409') || e.toString().contains('Conflict')
+                                ? 'You\'ve reached your daily limit of 100 explores. Come back tomorrow!'
+                                : 'Error: ${e.toString()}';
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Error: ${e.toString()}')),
+                                SnackBar(
+                                  content: Text(errorMessage),
+                                  backgroundColor: errorMessage.contains('limit') 
+                                    ? Theme.of(context).colorScheme.primary 
+                                    : null,
+                                ),
                               );
                             }
                           }
@@ -673,7 +726,8 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
               ),
             ),
           ),
-        ),
+          );
+        },
       ),
     );
   }

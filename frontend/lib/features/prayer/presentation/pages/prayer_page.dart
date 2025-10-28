@@ -331,9 +331,9 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
     if (!_hasAvailableRequests) {
       print('No available requests, showing message');
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No prayer requests available at this time.'),
-          backgroundColor: Colors.orange,
+        SnackBar(
+          content: const Text('No prayer requests available at this time.'),
+          backgroundColor: Theme.of(context).colorScheme.primary,
         ),
       );
       return;
@@ -414,9 +414,9 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
           await _loadAllLimits();
           
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('You have reached your daily skip limit of 5. Please try again tomorrow.'),
-              backgroundColor: Colors.orange,
+            SnackBar(
+              content: const Text('You have reached your daily skip limit of 5. Please try again tomorrow.'),
+              backgroundColor: Theme.of(context).colorScheme.primary,
             ),
           );
           
@@ -467,8 +467,8 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Thank you for reporting. We\'ll review this request.'),
-              backgroundColor: Colors.orange,
+              content: const Text('Thank you for reporting. We\'ll review this request.'),
+              backgroundColor: Theme.of(context).colorScheme.primary,
             ),
           );
         }
@@ -970,10 +970,10 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
       // Show a message to the user
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Prayer session timed out. The request has been returned to the queue.'),
-            backgroundColor: Colors.orange,
-            duration: Duration(seconds: 3),
+          SnackBar(
+            content: const Text('Prayer session timed out. The request has been returned to the queue.'),
+            backgroundColor: Theme.of(context).colorScheme.primary,
+            duration: const Duration(seconds: 3),
           ),
         );
       }

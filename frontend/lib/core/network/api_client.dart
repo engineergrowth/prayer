@@ -205,6 +205,10 @@ class ApiClient {
     });
   }
 
+  Future<Response> getBibleExploreLimits() async {
+    return _dio.get('/bible/explore/limits');
+  }
+
   // Testimonies endpoints
   Future<Response> getTestimonies() async {
     return _dio.get('/testimonies');
