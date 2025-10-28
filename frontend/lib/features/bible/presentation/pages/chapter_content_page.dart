@@ -1130,10 +1130,36 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
     print('Content length: ${content.length}');
     print('First 200 chars: ${content.substring(0, content.length > 200 ? 200 : content.length)}');
 
-    // Convert <p> tags to double newlines for paragraph breaks
-    content = content.replaceAll('<p>', '\n\n').replaceAll('</p>', '');
+    // Parse HTML tags from USFM parser
+    // Replace with markers we can handle
+    content = content
+        // Major sections (Psalms BOOK I, II, etc.)
+        .replaceAll(RegExp(r'<h1 class="major-section">(.*?)</h1>', dotAll: true), '##MAJORSECTION##\$1##/MAJORSECTION##')
+        // Major references (Psalms 1—41)
+        .replaceAll(RegExp(r'<p class="major-ref"><em>(.*?)</em></p>', dotAll: true), '##MAJORREF##\$1##/MAJORREF##')
+        // Regular headings
+        .replaceAll(RegExp(r'<h2>(.*?)</h2>', dotAll: true), '##MAINTITLE##\$1##/MAINTITLE##')
+        .replaceAll(RegExp(r'<h3>(.*?)</h3>', dotAll: true), '##SUBTITLE##\$1##/SUBTITLE##')
+        // Psalm descriptive titles
+        .replaceAll(RegExp(r'<p class="psalm-title"><em>(.*?)</em></p>', dotAll: true), '##PSALMTITLE##\$1##/PSALMTITLE##')
+        // Cross references
+        .replaceAll(RegExp(r'<p class="cross-ref"><em>(.*?)</em></p>', dotAll: true), '##XREF##\$1##/XREF##')
+        // Poetry - preserve structure
+        .replaceAll(RegExp(r'<div class="poetry">(.*?)</div>', dotAll: true), '##POETRY##\$1##/POETRY##')
+        .replaceAll(RegExp(r'<div class="poetry-right">(.*?)</div>', dotAll: true), '##POETRYRIGHT##\$1##/POETRYRIGHT##')
+        .replaceAll(RegExp(r'<div class="acrostic">(.*?)</div>', dotAll: true), '##ACROSTIC##\$1##/ACROSTIC##')
+        .replaceAll(RegExp(r'<div class="poetry-break"></div>'), '##POETRYBREAK##')
+        // Lists
+        .replaceAll(RegExp(r'<ul class="bible-list">(.*?)</ul>', dotAll: true), '##LIST##\$1##/LIST##')
+        .replaceAll(RegExp(r'<li>(.*?)</li>', dotAll: true), '##LISTITEM##\$1##/LISTITEM##')
+        // Clean up remaining HTML
+        .replaceAll('<p>', '\n\n')
+        .replaceAll('</p>', '')
+        .replaceAll('<div class="blank-line"></div>', '\n')
+        .replaceAll(RegExp(r'<div[^>]*>'), '')
+        .replaceAll('</div>', '');
 
-    final combinedRegex = RegExp(r'##(MAINTITLE|XREF|TITLE)##(.*?)##/\1##');
+    final combinedRegex = RegExp(r'##(MAJORSECTION|MAJORREF|MAINTITLE|SUBTITLE|PSALMTITLE|XREF|POETRY|POETRYRIGHT|POETRYBREAK|ACROSTIC|LIST|LISTITEM|TITLE)##(.*?)##/\1##');
 
     // Debug: Check for title markers
     final matches = combinedRegex.allMatches(content);
@@ -1155,19 +1181,119 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
       final type = match.group(1) ?? '';
       final text = match.group(2) ?? '';
 
-      // Style based on type - skip MAINTITLE and TITLE to avoid headers
-      if (type == 'MAINTITLE' || type == 'TITLE') {
-        // Skip titles - we already have the reference in the AppBar
-        continue;
-      } else if (type == 'XREF') {
+      // Style based on type
+      if (type == 'MAJORSECTION') {
+        // Major sections like "BOOK I" in Psalms
+        spans.add(TextSpan(
+          text: '\n\n$text\n',
+          style: TextStyle(
+            fontSize: _fontSize + 6,
+            fontWeight: FontWeight.bold,
+            color: Theme.of(context).colorScheme.primary,
+            height: 1.8,
+            letterSpacing: 1.5,
+          ),
+        ));
+      } else if (type == 'MAJORREF') {
+        // Major references like "Psalms 1—41"
         spans.add(TextSpan(
           text: '$text\n',
           style: TextStyle(
-            fontSize: _fontSize - 4,
+            fontSize: _fontSize - 2,
             fontStyle: FontStyle.italic,
-            color: Colors.grey[600],
+            color: Theme.of(context).colorScheme.primary.withOpacity(0.7),
+            height: 1.4,
           ),
         ));
+      } else if (type == 'MAINTITLE') {
+        // Main section heading (e.g., "The Creation")
+        spans.add(TextSpan(
+          text: '\n$text\n',
+          style: TextStyle(
+            fontSize: _fontSize + 4,
+            fontWeight: FontWeight.bold,
+            color: Theme.of(context).colorScheme.primary,
+            height: 1.6,
+          ),
+        ));
+      } else if (type == 'SUBTITLE') {
+        // Subheading (e.g., "The First Day")
+        spans.add(TextSpan(
+          text: '\n$text\n',
+          style: TextStyle(
+            fontSize: _fontSize + 2,
+            fontWeight: FontWeight.w600,
+            color: Theme.of(context).colorScheme.primary.withOpacity(0.8),
+            height: 1.5,
+          ),
+        ));
+      } else if (type == 'PSALMTITLE') {
+        // Psalm descriptive titles (e.g., "A Psalm of David")
+        spans.add(TextSpan(
+          text: '$text\n',
+          style: TextStyle(
+            fontSize: _fontSize - 2,
+            fontStyle: FontStyle.italic,
+            color: Colors.grey[700],
+            height: 1.4,
+          ),
+        ));
+      } else if (type == 'XREF') {
+        // Cross references
+        spans.add(TextSpan(
+          text: '$text\n',
+          style: TextStyle(
+            fontSize: _fontSize - 3,
+            fontStyle: FontStyle.italic,
+            color: Colors.grey[600],
+            height: 1.4,
+          ),
+        ));
+      } else if (type == 'POETRY' || type == 'POETRYRIGHT' || type == 'ACROSTIC') {
+        // Poetry sections - parse verses within poetry
+        final poetrySpans = _parseVerses(text, context);
+        if (type == 'POETRYRIGHT') {
+          // Right-aligned poetry like "Selah"
+          spans.add(TextSpan(
+            text: '\n',
+            style: TextStyle(fontSize: _fontSize * 0.5),
+          ));
+          spans.addAll(poetrySpans);
+          spans.add(TextSpan(
+            text: '\n',
+            style: TextStyle(fontSize: _fontSize * 0.5),
+          ));
+        } else {
+          spans.addAll(poetrySpans);
+        }
+      } else if (type == 'POETRYBREAK') {
+        // Blank line in poetry
+        spans.add(TextSpan(
+          text: '\n',
+          style: TextStyle(fontSize: _fontSize * 0.8),
+        ));
+      } else if (type == 'LIST') {
+        // List - parse verses within list items
+        spans.add(TextSpan(
+          text: '\n',
+          style: TextStyle(fontSize: _fontSize * 0.5),
+        ));
+        spans.addAll(_parseVerses(text, context));
+      } else if (type == 'LISTITEM') {
+        // Individual list item
+        final listItemSpans = _parseVerses(text, context);
+        spans.add(TextSpan(
+          text: '  • ',
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.primary,
+            fontSize: _fontSize,
+          ),
+        ));
+        spans.addAll(listItemSpans);
+        spans.add(TextSpan(text: '\n'));
+      } else if (type == 'TITLE') {
+        // Skip old TITLE format
+        continue;
       }
 
       lastIndex = match.end;
