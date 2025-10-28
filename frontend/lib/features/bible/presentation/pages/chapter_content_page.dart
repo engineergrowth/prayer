@@ -722,81 +722,43 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
           ],
         ],
 
-        // Word Insights
-        if (data['wordInsights'] != null && (data['wordInsights'] as List).isNotEmpty) ...[
-          _buildExploreSection(
-            context,
-            'Word Insights',
-            Icons.school,
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var word in data['wordInsights'])
-                  _buildWordInsight(context, word),
-              ],
-            ),
+        // Main Explanation
+        if (data['explanation'] != null) ...[
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Icon(
+                Icons.menu_book,
+                size: 18,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Understanding This Verse',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
+            ],
           ),
-        ],
-
-        // Context
-        if (data['context'] != null) ...[
-          _buildExploreSection(
-            context,
-            'Context',
-            Icons.history_edu,
-            Text(
-              data['context'],
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: const Color(0xFF374151),
-                height: 1.6,
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAF9),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
               ),
             ),
-          ),
-        ],
-
-        // Theological Reflection
-        if (data['theological'] != null) ...[
-          _buildExploreSection(
-            context,
-            'Theological Reflection',
-            Icons.auto_awesome,
-            Text(
-              data['theological'],
+            child: Text(
+              data['explanation'],
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: const Color(0xFF374151),
-                height: 1.6,
-              ),
-            ),
-          ),
-        ],
-
-        // Christ Connection
-        if (data['christConnection'] != null) ...[
-          _buildExploreSection(
-            context,
-            'Christ Connection',
-            Icons.favorite,
-            Text(
-              data['christConnection'],
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: const Color(0xFF374151),
-                height: 1.6,
-              ),
-            ),
-          ),
-        ],
-
-        // Application
-        if (data['application'] != null) ...[
-          _buildExploreSection(
-            context,
-            'Application',
-            Icons.lightbulb_outline,
-            Text(
-              data['application'],
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: const Color(0xFF374151),
-                height: 1.6,
+                height: 1.7,
+                fontSize: 15,
               ),
             ),
           ),
@@ -901,41 +863,6 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: const Color(0xFF6B7280),
               height: 1.5,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildWordInsight(BuildContext context, Map<String, dynamic> word) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFAFAFA),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Keyword as header
-          Text(
-            word['keyword'] ?? '',
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: Theme.of(context).colorScheme.primary,
-              fontSize: 15,
-            ),
-          ),
-          const SizedBox(height: 10),
-          // Natural flowing explanation
-          Text(
-            word['explanation'] ?? '',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: const Color(0xFF374151),
-              height: 1.6,
             ),
           ),
         ],

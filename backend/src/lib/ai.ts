@@ -275,14 +275,7 @@ export interface BibleExploreResponse {
       text: string;
     }>;
   };
-  wordInsights?: Array<{
-    keyword: string;
-    explanation: string;
-  }>;
-  context?: string;
-  theological?: string;
-  christConnection?: string;
-  application?: string;
+  explanation: string;
 }
 
 export async function generateBibleCompanionResponse(
@@ -428,87 +421,52 @@ export async function generateBibleExplore(
 
     User is currently using the ${userTranslation} translation.
 
-    Create a comprehensive, digestible study guide with these OPTIONAL sections. Only include sections where you have legitimate, scholarly content. DO NOT force content if you don't have meaningful insight:
+    Your task: Help them deeply understand this verse. Write ONE rich, flowing explanation (300-400 words) that naturally covers:
+
+    1. What the verse means in plain language
+    2. Who's speaking and what's happening (context)
+    3. Key words and their Hebrew/Greek origins (when insightful)
+       - Example: "The word 'covenant' here is the Hebrew berith, meaning..."
+       - Only mention when it adds real insight, not just to check a box
+    4. How this connects to the bigger biblical story and redemptive history
+    5. How this points to Jesus and the gospel (always)
+    6. What this teaches believers about walking with God
+
+    Write like a warm, knowledgeable Bible teacher explaining this verse to someone eager to understand. Let the explanation flow naturally - don't force section breaks or structured lists. Weave in original language insights where they illuminate meaning, not as separate definitions.
 
     TRANSLATIONS
-    Provide this verse in these specific translations:
-    - User's current translation: ${userTranslation}
-    - Alternate translations: ${alternateTranslations.join(', ')}
-    
-    Return in this format:
-    {
-      "current": { "version": "${userTranslation}", "text": "full verse text in ${userTranslation}" },
-      "others": [
-        ${alternateTranslations.map(v => `{ "version": "${v}", "text": "full verse text in ${v}" }`).join(',\n        ')}
-      ]
-    }
-
-    WORD INSIGHTS (1-5 KEY WORDS)
-    Pick 1 to 5 of the most theologically significant or commonly misunderstood words from this verse. For each word, write a natural, flowing explanation that includes:
-    - The keyword/phrase (as it appears in the verse)
-    - The original Hebrew/Greek word in transliteration
-    - Where it comes from: "In Hebrew, this comes from..." or "The Greek word here is..."
-    - What it MEANS in context - insights about significance, not dry definitions
-    - 1-2 brief examples of where else this appears in Scripture
-    
-    Write each insight as a flowing paragraph that sounds like a Bible teacher explaining something interesting, not a dictionary entry. Example style:
-    "The word 'covenant' here is the Hebrew *berith*, which comes from a root meaning 'to cut.' In ancient times, covenants were sealed by cutting an animal in half. This wasn't just a promise—it was a blood oath. You see this same word in Genesis 15 when God makes His covenant with Abraham, and in Exodus 24 at Mount Sinai. The insight? God's promises aren't casual—they're bound by His very nature."
-    
-    Keep it "scholarly-lite" - warm, accessible, insightful.
-
-    CONTEXT
-    Explain who's speaking, what's happening in the passage, and how this fits into the larger biblical narrative and redemptive history. Keep it concise and clear.
-
-    THEOLOGICAL REFLECTION
-    Speak confidently within Trinitarian orthodoxy. Explain what this passage reveals about God's character, His redemptive plan, and how it connects to the gospel. Example: "This passage reveals God's desire for restored fellowship through sacrifice—ultimately fulfilled in Christ's offering."
-
-    CHRIST CONNECTION
-    Always tie the passage to Jesus and the gospel narrative, not abstract moralism. Example: "Through Christ, we now experience the peace this offering foreshadowed."
-
-    APPLICATION
-    Provide practical, informational insight on how this truth applies to daily Christian life. Keep it educational and broad, not personal advice. Focus on what this passage teaches believers about walking with God. DO NOT include prayer language or reflection questions - this is purely informational study material.
-
-    CRITICAL GUIDELINES:
-    - ONLY include sections where you have real, meaningful content
-    - If you can't provide legitimate insight for a section, SKIP IT (make it null in the JSON)
-    - Be digestible - this should feel rich but not overwhelming
-    - Write in a warm, accessible tone like a contemporary Bible teacher
-    - Sound confident in Trinitarian orthodoxy but avoid theological jargon
-    - Use "God," "Jesus," "Christ," "Holy Spirit," "the gospel"
-    - No overly sweet or cheesy language
-    - For word insights: pick the MOST important words, not just any words
-    - DO NOT include prayers, prayer language, or reflection questions
-    - Keep it informational and educational, like a study guide
+    Also provide this verse in these translations:
+    - User's current: ${userTranslation}
+    - Alternates: ${alternateTranslations.join(', ')}
 
     THEOLOGICAL FRAMEWORK:
     - Trinitarian: Father, Son (Jesus Christ), Holy Spirit
     - Christ-centered and gospel-focused
+    - Salvation through faith in Jesus alone
     - Scripture is inspired and authoritative
-    - Evangelical, non-denominational perspective
+    - Evangelical, non-denominational
+    - Teach sound doctrine naturally without theological jargon
+
+    TONE:
+    - Warm and accessible like a contemporary Bible teacher
+    - Sound confident but humble
+    - Use "God," "Jesus," "Christ," "Holy Spirit," "the gospel"
+    - No cheesy or overly emotional language
+    - Informational and educational, not devotional
+    - NO prayers or reflection questions
 
     CRITICAL: Return ONLY valid JSON, nothing else. No explanation, no markdown, no extra text.
 
-    Return this exact JSON format (all fields optional except those with data):
+    Return this exact JSON format:
     {
       "translations": {
-        "current": { "version": "${userTranslation}", "text": "verse text" },
+        "current": { "version": "${userTranslation}", "text": "full verse text" },
         "others": [
-          ${alternateTranslations.map(v => `{ "version": "${v}", "text": "verse text" }`).join(',\n          ')}
+          ${alternateTranslations.map(v => `{ "version": "${v}", "text": "full verse text" }`).join(',\n          ')}
         ]
       },
-      "wordInsights": [
-        {
-          "keyword": "word or phrase from verse",
-          "explanation": "Natural flowing paragraph explaining the Hebrew/Greek origin, what it means, and where else it appears. Written like a Bible teacher, not a dictionary."
-        }
-      ],
-      "context": "Who's speaking, what's happening, redemptive history connection",
-      "theological": "Theological insight within Trinitarian orthodoxy",
-      "christConnection": "How this connects to Jesus and the gospel",
-      "application": "Practical, educational application for daily Christian life"
+      "explanation": "Your 300-400 word flowing explanation that naturally weaves together meaning, context, original language insights, redemptive history, Christ connection, and application. Write as one cohesive teaching, not separate sections."
     }
-
-    Remember: It's better to skip a section (return null/undefined) than to force weak content.
   `;
 
   const url = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent?key=${process.env.VERTEX_AI_API_KEY}`;
@@ -554,11 +512,7 @@ export async function generateBibleExplore(
       const parsed = JSON.parse(jsonMatch[0]);
       return {
         translations: parsed.translations,
-        wordInsights: parsed.wordInsights,
-        context: parsed.context,
-        theological: parsed.theological,
-        christConnection: parsed.christConnection,
-        application: parsed.application,
+        explanation: parsed.explanation || 'Unable to generate explanation for this verse.',
       };
     } else {
       throw new Error('No JSON found in response');
