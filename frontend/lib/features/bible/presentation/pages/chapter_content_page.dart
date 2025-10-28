@@ -920,61 +920,24 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Text(
-                word['word'] ?? '',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF111827),
-                ),
-              ),
-              const SizedBox(width: 8),
-              if (word['original'] != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    word['original'],
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          if (word['pronunciation'] != null) ...[
-            const SizedBox(height: 6),
-            Text(
-              '/${word['pronunciation']}/',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: const Color(0xFF9CA3AF),
-                fontStyle: FontStyle.italic,
-              ),
-            ),
-          ],
-          const SizedBox(height: 8),
+          // Keyword as header
           Text(
-            word['definition'] ?? '',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: const Color(0xFF374151),
-              height: 1.5,
+            word['keyword'] ?? '',
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: Theme.of(context).colorScheme.primary,
+              fontSize: 15,
             ),
           ),
-          if (word['otherUses'] != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              word['otherUses'],
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: const Color(0xFF6B7280),
-                height: 1.5,
-              ),
+          const SizedBox(height: 10),
+          // Natural flowing explanation
+          Text(
+            word['explanation'] ?? '',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: const Color(0xFF374151),
+              height: 1.6,
             ),
-          ],
+          ),
         ],
       ),
     );

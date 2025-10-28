@@ -276,11 +276,8 @@ export interface BibleExploreResponse {
     }>;
   };
   wordInsights?: Array<{
-    word: string;
-    original: string;
-    pronunciation: string;
-    definition: string;
-    otherUses: string;
+    keyword: string;
+    explanation: string;
   }>;
   context?: string;
   theological?: string;
@@ -447,13 +444,17 @@ export async function generateBibleExplore(
     }
 
     WORD INSIGHTS (1-5 KEY WORDS)
-    Pick 1 to 5 of the most theologically significant or commonly misunderstood words from this verse. For each word provide:
-    - The English word from the verse
-    - Original Hebrew/Greek word (in English transliteration)
-    - Simple pronunciation guide
-    - Clear, concise definition
-    - 1-2 examples of how this word is used elsewhere in Scripture (just brief references, not full commentary)
-    Keep it "scholarly-lite" - accessible but insightful. This is informational, not devotional.
+    Pick 1 to 5 of the most theologically significant or commonly misunderstood words from this verse. For each word, write a natural, flowing explanation that includes:
+    - The keyword/phrase (as it appears in the verse)
+    - The original Hebrew/Greek word in transliteration
+    - Where it comes from: "In Hebrew, this comes from..." or "The Greek word here is..."
+    - What it MEANS in context - insights about significance, not dry definitions
+    - 1-2 brief examples of where else this appears in Scripture
+    
+    Write each insight as a flowing paragraph that sounds like a Bible teacher explaining something interesting, not a dictionary entry. Example style:
+    "The word 'covenant' here is the Hebrew *berith*, which comes from a root meaning 'to cut.' In ancient times, covenants were sealed by cutting an animal in half. This wasn't just a promise—it was a blood oath. You see this same word in Genesis 15 when God makes His covenant with Abraham, and in Exodus 24 at Mount Sinai. The insight? God's promises aren't casual—they're bound by His very nature."
+    
+    Keep it "scholarly-lite" - warm, accessible, insightful.
 
     CONTEXT
     Explain who's speaking, what's happening in the passage, and how this fits into the larger biblical narrative and redemptive history. Keep it concise and clear.
@@ -497,11 +498,8 @@ export async function generateBibleExplore(
       },
       "wordInsights": [
         {
-          "word": "English word",
-          "original": "Greek/Hebrew transliteration",
-          "pronunciation": "phonetic guide",
-          "definition": "clear definition",
-          "otherUses": "1-2 brief examples"
+          "keyword": "word or phrase from verse",
+          "explanation": "Natural flowing paragraph explaining the Hebrew/Greek origin, what it means, and where else it appears. Written like a Bible teacher, not a dictionary."
         }
       ],
       "context": "Who's speaking, what's happening, redemptive history connection",
