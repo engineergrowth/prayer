@@ -27,35 +27,68 @@ class _ConcertsPageState extends ConsumerState<ConcertsPage> {
 
     return Scaffold(
       key: _scaffoldKey,
-      body: RefreshIndicator(
-        onRefresh: () => _refreshConcerts(ref),
-        child: CustomScrollView(
-          slivers: [
-            // Header
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Upcoming Concerts',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.primary,
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: () => _refreshConcerts(ref),
+          child: CustomScrollView(
+            slivers: [
+              // Premium header
+              SliverToBoxAdapter(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border(
+                      bottom: BorderSide(
+                        color: const Color(0xFFE5E7EB),
+                        width: 1,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'See your favorite Christian artists live',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                  ),
+                  child: Row(
+                    children: [
+                      // Back button in circular green container
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                          shape: BoxShape.circle,
+                        ),
+                        child: IconButton(
+                          icon: Icon(
+                            Icons.arrow_back,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          onPressed: () => context.go('/main?tab=4'),
+                        ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 16),
+                      // Title and subtitle
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Upcoming Concerts',
+                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: Theme.of(context).colorScheme.primary,
+                                letterSpacing: -0.5,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'See your favorite Christian artists live',
+                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: const Color(0xFF6B7280),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
 
             // Concerts list
             concertsAsync.when(
@@ -151,6 +184,7 @@ class _ConcertsPageState extends ConsumerState<ConcertsPage> {
               ),
             ),
           ],
+        ),
         ),
       ),
       bottomNavigationBar: BottomNavigation(

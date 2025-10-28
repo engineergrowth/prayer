@@ -1072,14 +1072,15 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
       );
     }
 
-    // Main screen with premium styling
+    // Main screen with premium styling - vertically centered
     return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            const SizedBox(height: 24),
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
             // Community icon with gradient circle
             Container(
               width: 100,
@@ -1313,7 +1314,8 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                   ),
                 ),
               ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1323,25 +1325,56 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
     return SafeArea(
       child: Column(
         children: [
-          // Clean back button header
-          Padding(
-            padding: const EdgeInsets.all(16),
+          // Premium header matching Reflect's "Your Journey" style
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border(
+                bottom: BorderSide(
+                  color: const Color(0xFFE5E7EB),
+                  width: 1,
+                ),
+              ),
+            ),
             child: Row(
               children: [
-                IconButton(
-                  icon: const Icon(Icons.arrow_back),
-                  onPressed: () {
-                    setState(() {
-                      _showMyRequests = false;
-                    });
-                  },
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'My Requests',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
+                Container(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: IconButton(
+                    icon: const Icon(Icons.arrow_back, size: 20),
+                    onPressed: () {
+                      setState(() {
+                        _showMyRequests = false;
+                      });
+                    },
                     color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'My Prayer Requests',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: Theme.of(context).colorScheme.primary,
+                          letterSpacing: -0.5,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Supported by our community',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: const Color(0xFF6B7280),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],

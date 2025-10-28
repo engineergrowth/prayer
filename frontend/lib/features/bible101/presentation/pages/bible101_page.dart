@@ -247,28 +247,87 @@ class _Bible101PageState extends ConsumerState<Bible101Page> {
     final progress = ref.watch(bible101ProgressProvider);
 
     return Scaffold(
-      body: bible101Async.when(
-        data: (data) {
-          if (_currentLessonId == null) {
-            return const Center(child: CircularProgressIndicator());
-          }
+      body: SafeArea(
+        child: bible101Async.when(
+          data: (data) {
+            if (_currentLessonId == null) {
+              return const Center(child: CircularProgressIndicator());
+            }
 
-          final currentLesson = _findLesson(data.sections, _currentLessonId!);
-          final currentSection = _findSectionForLesson(data.sections, _currentLessonId!);
+            final currentLesson = _findLesson(data.sections, _currentLessonId!);
+            final currentSection = _findSectionForLesson(data.sections, _currentLessonId!);
 
-          if (currentLesson == null || currentSection == null) {
-            return const Center(child: Text('Lesson not found'));
-          }
+            if (currentLesson == null || currentSection == null) {
+              return const Center(child: Text('Lesson not found'));
+            }
 
-          final isCompleted = progress.completedLessonIds.contains(_currentLessonId!);
-          final nextLesson = _getNextLesson(data.sections, _currentLessonId!);
+            final isCompleted = progress.completedLessonIds.contains(_currentLessonId!);
+            final nextLesson = _getNextLesson(data.sections, _currentLessonId!);
 
-          return CustomScrollView(
-            slivers: [
-              // Section picker button
-              SliverToBoxAdapter(
-                child: Container(
-                  margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            return CustomScrollView(
+              slivers: [
+                // Premium header
+                SliverToBoxAdapter(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: Border(
+                        bottom: BorderSide(
+                          color: const Color(0xFFE5E7EB),
+                          width: 1,
+                        ),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        // Back button in circular green container
+                        Container(
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                            shape: BoxShape.circle,
+                          ),
+                          child: IconButton(
+                            icon: Icon(
+                              Icons.arrow_back,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                            onPressed: () => context.go('/main?tab=4'),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        // Title and subtitle
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Bible 101',
+                                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: Theme.of(context).colorScheme.primary,
+                                  letterSpacing: -0.5,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Learn the foundations of faith',
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  color: const Color(0xFF6B7280),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // Section picker button
+                SliverToBoxAdapter(
+                  child: Container(
+                    margin: const EdgeInsets.fromLTRB(20, 16, 20, 0),
                   child: Material(
                     color: Colors.transparent,
                     child: InkWell(
@@ -326,7 +385,7 @@ class _Bible101PageState extends ConsumerState<Bible101Page> {
               // Lesson content
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.all(16.0),
+                  padding: const EdgeInsets.all(20.0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -390,7 +449,7 @@ class _Bible101PageState extends ConsumerState<Bible101Page> {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     Padding(
-                      padding: const EdgeInsets.all(16.0),
+                      padding: const EdgeInsets.all(20.0),
                       child: Column(
                         children: [
                           // Mark complete button
@@ -500,10 +559,10 @@ class _Bible101PageState extends ConsumerState<Bible101Page> {
                 ),
               ),
             ],
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => Center(
+            );
+          },
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, stack) => Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -527,6 +586,7 @@ class _Bible101PageState extends ConsumerState<Bible101Page> {
               ),
             ],
           ),
+        ),
         ),
       ),
       bottomNavigationBar: BottomNavigation(

@@ -44,7 +44,7 @@ export async function disconnectRedis(): Promise<void> {
 const RATE_LIMITS = {
   PRAYERS: 3,           // Pray for others: 3 per day
   REQUESTS: 3,          // Prayer requests: 3 per day
-  REFLECTIONS: 3,       // Reflections: 3 per day
+  REFLECTIONS: 20,      // Reflections: 20 per day
   SKIPS: 5,             // Skip prayers: 5 per day
   BIBLE_COMPANION: 50,  // Bible Companion questions: 50 per day (for testing)
 };

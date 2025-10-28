@@ -79,7 +79,7 @@ class _ReflectionCardState extends State<ReflectionCard> {
                     child: Padding(
                       padding: const EdgeInsets.all(4),
                       child: Icon(
-                        Icons.more_horiz,
+                        Icons.close,
                         size: 20,
                         color: const Color(0xFF9CA3AF),
                       ),

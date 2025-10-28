@@ -76,31 +76,76 @@ class _BooksPageState extends ConsumerState<BooksPage> {
 
     return Scaffold(
       key: _scaffoldKey,
-      body: RefreshIndicator(
-        onRefresh: () => _refreshBooks(ref),
-        child: CustomScrollView(
-          slivers: [
-            // Compact header
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-                child: Text(
-                  'Recommended Books',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).colorScheme.primary,
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: () => _refreshBooks(ref),
+          child: CustomScrollView(
+            slivers: [
+              // Premium header
+              SliverToBoxAdapter(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border(
+                      bottom: BorderSide(
+                        color: const Color(0xFFE5E7EB),
+                        width: 1,
+                      ),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      // Back button in circular green container
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                          shape: BoxShape.circle,
+                        ),
+                        child: IconButton(
+                          icon: Icon(
+                            Icons.arrow_back,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          onPressed: () => context.go('/main?tab=4'),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      // Title and subtitle
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Recommended Books',
+                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: Theme.of(context).colorScheme.primary,
+                                letterSpacing: -0.5,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Grow your faith through reading',
+                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: const Color(0xFF6B7280),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ),
 
             // Category filter tags
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                 child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: 10,
+                  runSpacing: 10,
                   children: _categories.map((category) {
                     final isSelected = category == _selectedCategory;
                     return GestureDetector(
@@ -110,16 +155,16 @@ class _BooksPageState extends ConsumerState<BooksPage> {
                             });
                           },
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                             decoration: BoxDecoration(
                               color: isSelected
                                   ? Theme.of(context).colorScheme.primary
-                                  : Theme.of(context).colorScheme.surface,
-                              borderRadius: BorderRadius.circular(16),
+                                  : Colors.white,
+                              borderRadius: BorderRadius.circular(20),
                               border: Border.all(
                                 color: isSelected
                                     ? Theme.of(context).colorScheme.primary
-                                    : Theme.of(context).colorScheme.outline.withOpacity(0.3),
+                                    : const Color(0xFFE5E7EB),
                                 width: 1,
                               ),
                             ),
@@ -128,8 +173,9 @@ class _BooksPageState extends ConsumerState<BooksPage> {
                               style: Theme.of(context).textTheme.labelMedium?.copyWith(
                                 color: isSelected
                                     ? Colors.white
-                                    : Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-                                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                                    : const Color(0xFF6B7280),
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
                               ),
                             ),
                           ),
@@ -179,7 +225,7 @@ class _BooksPageState extends ConsumerState<BooksPage> {
                 }
 
                 return SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                   sliver: SliverList(
                     delegate: SliverChildBuilderDelegate(
                       (context, index) {
@@ -252,6 +298,7 @@ class _BooksPageState extends ConsumerState<BooksPage> {
               ),
             ),
           ],
+        ),
         ),
       ),
       bottomNavigationBar: BottomNavigation(

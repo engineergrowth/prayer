@@ -164,7 +164,7 @@ export async function generateDeepDive(
     What does this actually look like in real life? Give specific, practical examples. How do you live this truth when life gets hard? When you're at work? With your family? Make it concrete and real.
 
     QUESTIONS FOR REFLECTION
-    Ask 2-3 thoughtful questions that help them wrestle with how this applies to their life. Not surface-level - make them think and pray.
+    Ask exactly 3 thoughtful questions that help them wrestle with how this applies to their life. Not surface-level - make them think and pray. Put each question on its own line.
 
     CRITICAL - Tone & Style:
     - Write like a contemporary worship pastor who loves teaching the Bible (think Seacoast Church or Brandon Lake vibes)

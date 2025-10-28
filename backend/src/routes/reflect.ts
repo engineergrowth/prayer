@@ -81,10 +81,10 @@ router.post('/entries', authenticateToken, async (req, res, next) => {
     const { text } = createReflectionSchema.parse(req.body);
     const prisma = getPrismaClient();
 
-    // Check Redis rate limit: 3 reflections per day per user
+    // Check Redis rate limit: 20 reflections per day per user
     const allowed = await checkRateLimit(req.user!.id, 'reflections');
     if (!allowed) {
-      throw new ConflictError('Rate limit exceeded: You can only create 3 reflections per day');
+      throw new ConflictError('Rate limit exceeded: You can only create 20 reflections per day');
     }
 
     // Create reflection
@@ -115,7 +115,7 @@ router.post('/entries', authenticateToken, async (req, res, next) => {
     // Calculate remaining reflections from Redis
     const redis = getRedisClient();
     const count = await redis.get(`ratelimit:${req.user!.id}:reflections`);
-    const remainingReflections = 3 - parseInt(count || '0');
+    const remainingReflections = 20 - parseInt(count || '0');
 
     res.status(201).json({
       reflection: {
@@ -251,7 +251,7 @@ router.get('/stats', authenticateToken, async (req, res, next) => {
       },
     });
 
-    const remainingReflections = Math.max(0, 3 - todayReflectionCount);
+    const remainingReflections = Math.max(0, 20 - todayReflectionCount);
 
     res.json({
       remainingReflections,

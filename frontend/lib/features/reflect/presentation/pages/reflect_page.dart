@@ -240,10 +240,12 @@ class _ReflectPageState extends State<ReflectPage> {
 
   Widget _buildMainReflectionView() {
     return SafeArea(
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
+      child: Center(
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 const SizedBox(height: 24),
 
@@ -449,7 +451,8 @@ class _ReflectPageState extends State<ReflectPage> {
             ),
           ),
         ),
-      );
+      ),
+    );
   }
 
   Widget _buildReflectionResultView() {
@@ -539,7 +542,7 @@ class _ReflectPageState extends State<ReflectPage> {
                       _currentReflection?.text ?? '',
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         height: 1.6,
-                        color: const Color(0xFF4B5563),
+                        color: const Color(0xFF374151),
                       ),
                     ),
                   ],
@@ -547,18 +550,11 @@ class _ReflectPageState extends State<ReflectPage> {
               ),
               const SizedBox(height: 24),
 
-              // AI Response - Premium gradient card
+              // AI Response - Premium card with readable background
               Container(
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      Theme.of(context).colorScheme.primary.withOpacity(0.05),
-                      Colors.white,
-                    ],
-                  ),
+                  color: const Color(0xFFF8FAF9),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
@@ -642,7 +638,7 @@ class _ReflectPageState extends State<ReflectPage> {
                                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                                   fontStyle: FontStyle.italic,
                                   height: 1.6,
-                                  color: const Color(0xFF374151),
+                                  color: const Color(0xFF4B5563),
                                 ),
                               ),
                             ],
@@ -657,7 +653,7 @@ class _ReflectPageState extends State<ReflectPage> {
                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                           height: 1.7,
                           fontSize: 16,
-                          color: const Color(0xFF1F2937),
+                          color: const Color(0xFF4B5563),
                         ),
                       ),
                     ],

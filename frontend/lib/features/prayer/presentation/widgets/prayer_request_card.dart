@@ -74,10 +74,17 @@ class PrayerRequestCard extends StatelessWidget {
                 // Only show delete icon for non-CLOSED requests
                 if (onDelete != null && request.status != 'CLOSED') ...[
                   const SizedBox(width: 8),
-                  IconButton(
-                    icon: const Icon(Icons.delete_outline, size: 20),
-                    onPressed: onDelete,
-                    color: Theme.of(context).colorScheme.primary,
+                  InkWell(
+                    onTap: onDelete,
+                    borderRadius: BorderRadius.circular(6),
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Icon(
+                        Icons.close,
+                        size: 20,
+                        color: const Color(0xFF9CA3AF),
+                      ),
+                    ),
                   ),
                 ],
               ],

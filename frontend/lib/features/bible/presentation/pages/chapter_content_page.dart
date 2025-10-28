@@ -101,91 +101,200 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) => DraggableScrollableSheet(
-        initialChildSize: 0.4,
-        minChildSize: 0.2,
-        maxChildSize: 0.9,
-        expand: false,
-        builder: (context, scrollController) => SingleChildScrollView(
-          controller: scrollController,
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (existingNoteText != null) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Text(
-                  '${widget.reference}:$verseNumber',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
+            // Premium header
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(
+                    Icons.menu_book,
                     color: Theme.of(context).colorScheme.primary,
+                    size: 20,
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.grey[100],
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                const SizedBox(width: 12),
+                Expanded(
                   child: Text(
-                    existingNoteText,
-                    style: Theme.of(context).textTheme.bodyMedium,
+                    '${widget.reference}:$verseNumber',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
                   ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+
+            // Verse preview or existing note
+            if (existingNoteText != null) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primary.withOpacity(0.05),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.note,
+                          size: 16,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Your Note',
+                          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                            color: Theme.of(context).colorScheme.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      existingNoteText,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: const Color(0xFF374151),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ] else ...[
-              Padding(
-                padding: const EdgeInsets.all(24),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF9FAFB),
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 child: Text(
                   verseText.trim().replaceAll('\n', ' '),
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.grey[700],
+                    color: const Color(0xFF6B7280),
                     fontStyle: FontStyle.italic,
+                    height: 1.5,
                   ),
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
-            const Divider(height: 16),
-            ListTile(
-              leading: Icon(
-                hasNote ? Icons.edit_note : Icons.note_add,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-              title: Text(hasNote ? 'Edit Note' : 'Add Note'),
+
+            const SizedBox(height: 24),
+
+            // Premium action buttons
+            _buildActionButton(
+              context: context,
+              icon: hasNote ? Icons.edit_note : Icons.note_add,
+              title: hasNote ? 'Edit Note' : 'Add Note',
+              subtitle: hasNote ? 'Update your thoughts' : 'Capture your insights',
               onTap: () {
                 Navigator.pop(context);
                 _showNoteDialog(verseNumber, verseText);
               },
             ),
-            ListTile(
-              leading: Icon(Icons.question_answer, color: Theme.of(context).colorScheme.primary),
-              title: const Text('Ask a Question'),
-              subtitle: const Text('Get help understanding this verse'),
+            const SizedBox(height: 12),
+            _buildActionButton(
+              context: context,
+              icon: Icons.question_answer,
+              title: 'Ask a Question',
+              subtitle: 'Get help understanding this verse',
               onTap: () {
                 Navigator.pop(context);
                 _showCompanionDialog(verseNumber, verseText);
               },
             ),
-            ListTile(
-              leading: Icon(Icons.share, color: Theme.of(context).colorScheme.primary),
-              title: const Text('Share'),
-              subtitle: const Text('Coming soon'),
-              enabled: false,
+            const SizedBox(height: 24),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActionButton({
+    required BuildContext context,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: const Color(0xFFE5E7EB),
+          ),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                icon,
+                color: Theme.of(context).colorScheme.primary,
+                size: 22,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF111827),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: const Color(0xFF6B7280),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.arrow_forward_ios,
+              size: 16,
+              color: const Color(0xFF9CA3AF),
             ),
           ],
-            ),
-          ),
         ),
       ),
     );
@@ -200,80 +309,157 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
     showDialog(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
-          title: Text('Ask about ${widget.reference}:$verseNumber'),
-          content: SingleChildScrollView(
+        builder: (context, setState) => Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Container(
+            padding: const EdgeInsets.all(28.0),
+            child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Premium header
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(
+                        Icons.question_answer,
+                        color: Theme.of(context).colorScheme.primary,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        '${widget.reference}:$verseNumber',
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                // Verse text
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.grey[100],
-                    borderRadius: BorderRadius.circular(8),
+                    color: const Color(0xFFF9FAFB),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
                     verseText.trim().replaceAll('\n', ' '),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       fontStyle: FontStyle.italic,
+                      color: const Color(0xFF6B7280),
+                      height: 1.5,
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 20),
                 if (aiAnswer == null) ...[
                   TextField(
                     controller: questionController,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       hintText: 'What does this verse mean?',
-                      border: OutlineInputBorder(),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(
+                          color: Theme.of(context).colorScheme.primary,
+                          width: 2,
+                        ),
+                      ),
+                      filled: true,
+                      fillColor: Colors.white,
+                      contentPadding: const EdgeInsets.all(16),
                     ),
                     maxLines: 3,
                     maxLength: 500,
                     enabled: !isLoading,
-                    onChanged: (_) => setState(() {}), // Enable button when text changes
+                    autofocus: true,
+                    onChanged: (_) => setState(() {}),
                   ),
                 ] else ...[
                   Container(
-                    padding: const EdgeInsets.all(12),
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: isRejected ? Colors.orange[50] : Colors.green[50],
-                      borderRadius: BorderRadius.circular(8),
+                      color: isRejected
+                        ? Colors.orange[50]
+                        : Theme.of(context).colorScheme.primary.withOpacity(0.05),
+                      borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: isRejected ? Colors.orange[200]! : Colors.green[300]!,
+                        color: isRejected
+                          ? Colors.orange[200]!
+                          : Theme.of(context).colorScheme.primary.withOpacity(0.2),
                       ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (isRejected)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: Row(
-                              children: [
-                                Icon(Icons.info_outline, size: 20, color: Colors.orange[700]),
-                                const SizedBox(width: 8),
-                                Text(
-                                  'Unable to answer',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.orange[900],
-                                  ),
-                                ),
-                              ],
+                        Row(
+                          children: [
+                            Icon(
+                              isRejected ? Icons.info_outline : Icons.lightbulb,
+                              size: 20,
+                              color: isRejected
+                                ? Colors.orange[700]
+                                : Theme.of(context).colorScheme.primary,
                             ),
-                          ),
+                            const SizedBox(width: 8),
+                            Text(
+                              isRejected ? 'Unable to answer' : 'Biblical Insight',
+                              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: isRejected
+                                  ? Colors.orange[900]
+                                  : Theme.of(context).colorScheme.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
                         Text(
                           aiAnswer!,
-                          style: Theme.of(context).textTheme.bodyMedium,
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: const Color(0xFF374151),
+                            height: 1.6,
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  TextButton.icon(
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('Ask Another Question'),
+                  const SizedBox(height: 20),
+                  OutlinedButton.icon(
+                    icon: Icon(Icons.refresh, color: Theme.of(context).colorScheme.primary),
+                    label: Text(
+                      'Ask Another Question',
+                      style: TextStyle(color: Theme.of(context).colorScheme.primary),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                      side: BorderSide(color: Theme.of(context).colorScheme.primary),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
                     onPressed: () {
                       setState(() {
                         aiAnswer = null;
@@ -283,19 +469,24 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                     },
                   ),
                 ],
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: isLoading ? null : () => Navigator.pop(context),
-              child: const Text('Close'),
-            ),
-            if (aiAnswer == null)
-              ElevatedButton(
-                onPressed: isLoading || questionController.text.trim().isEmpty
-                    ? null
-                    : () async {
+                const SizedBox(height: 24),
+                // Action buttons
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: isLoading ? null : () => Navigator.pop(context),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                      ),
+                      child: const Text('Close'),
+                    ),
+                    if (aiAnswer == null) ...[
+                      const SizedBox(width: 12),
+                      ElevatedButton(
+                        onPressed: isLoading || questionController.text.trim().isEmpty
+                            ? null
+                            : () async {
                         setState(() => isLoading = true);
                         try {
                           final apiClient = getIt<ApiClient>();
@@ -320,15 +511,27 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                           }
                         }
                       },
-                child: isLoading
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Ask'),
-              ),
-          ],
+                        style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: isLoading
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              )
+                            : const Text('Ask'),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+            ),
+          ),
         ),
       ),
     );
@@ -353,85 +556,153 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
 
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Note for ${widget.reference}:$verseNumber'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.grey[100],
-                  borderRadius: BorderRadius.circular(8),
+      builder: (context) => Dialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Container(
+          padding: const EdgeInsets.all(28.0),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Premium header
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(
+                        Icons.note_add,
+                        color: Theme.of(context).colorScheme.primary,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        '${widget.reference}:$verseNumber',
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                child: Text(
-                  verseText.trim(),
-                  style: TextStyle(
-                    fontStyle: FontStyle.italic,
-                    color: Colors.grey[800],
-                    fontSize: 14,
+                const SizedBox(height: 20),
+                // Verse text
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF9FAFB),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    verseText.trim(),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontStyle: FontStyle.italic,
+                      color: const Color(0xFF6B7280),
+                      height: 1.5,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: noteController,
-                decoration: const InputDecoration(
-                  hintText: 'Write your note here...',
-                  border: OutlineInputBorder(),
+                const SizedBox(height: 20),
+                // Note input
+                TextField(
+                  controller: noteController,
+                  decoration: InputDecoration(
+                    hintText: 'Write your note here...',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                        color: Theme.of(context).colorScheme.primary,
+                        width: 2,
+                      ),
+                    ),
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: const EdgeInsets.all(16),
+                  ),
+                  maxLines: 5,
+                  autofocus: true,
                 ),
-                maxLines: 5,
-                autofocus: true,
-              ),
-            ],
+                const SizedBox(height: 24),
+                // Action buttons
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                      ),
+                      child: const Text('Cancel'),
+                    ),
+                    const SizedBox(width: 12),
+                    ElevatedButton(
+                      onPressed: () async {
+                        final noteText = noteController.text.trim();
+                        if (noteText.isEmpty) {
+                          Navigator.pop(context);
+                          return;
+                        }
+
+                        try {
+                          // Save note to backend
+                          final service = ref.read(verseNotesServiceProvider);
+                          await service.createOrUpdateNote(
+                            verseRef: '${widget.reference}:$verseNumber',
+                            verseText: verseText.trim(),
+                            note: noteText,
+                          );
+
+                          if (context.mounted) {
+                            Navigator.pop(context);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Note saved successfully!')),
+                            );
+                            // Refresh notes for this chapter
+                            ref.invalidate(chapterNotesProvider(widget.chapterId));
+                            // Reload notes to update highlighting
+                            _loadNotes();
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            Navigator.pop(context);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Error saving note: $e')),
+                            );
+                          }
+                        }
+                      },
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: const Text('Save'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final noteText = noteController.text.trim();
-              if (noteText.isEmpty) {
-                Navigator.pop(context);
-                return;
-              }
-
-              try {
-                // Save note to backend
-                final service = ref.read(verseNotesServiceProvider);
-                await service.createOrUpdateNote(
-                  verseRef: '${widget.reference}:$verseNumber',
-                  verseText: verseText.trim(),
-                  note: noteText,
-                );
-
-                if (context.mounted) {
-                  Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Note saved successfully!')),
-                  );
-                  // Refresh notes for this chapter
-                  ref.invalidate(chapterNotesProvider(widget.chapterId));
-                  // Reload notes to update highlighting
-                  _loadNotes();
-                }
-              } catch (e) {
-                if (context.mounted) {
-                  Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Error saving note: $e')),
-                  );
-                }
-              }
-            },
-            child: const Text('Save'),
-          ),
-        ],
       ),
     );
   }
@@ -682,20 +953,81 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
     final cleanReference = widget.reference.replaceAll('\n', ' ').trim();
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(cleanReference),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.pop(),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.text_fields),
-            onPressed: _showFontSizeDialog,
-          ),
-        ],
-      ),
-      body: contentAsync.when(
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Premium header matching Reflect's "Your Journey" style
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: Border(
+                  bottom: BorderSide(
+                    color: const Color(0xFFE5E7EB),
+                    width: 1,
+                  ),
+                ),
+              ),
+              child: Row(
+                children: [
+                  // Back button in circular green container
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: IconButton(
+                      icon: Icon(
+                        Icons.arrow_back,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      onPressed: () => context.pop(),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  // Title and subtitle
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          cleanReference,
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: Theme.of(context).colorScheme.primary,
+                            letterSpacing: -0.5,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Tap any verse to interact',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: const Color(0xFF6B7280),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Font size button
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: IconButton(
+                      icon: Icon(
+                        Icons.text_fields,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      onPressed: _showFontSizeDialog,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // Content
+            Expanded(
+              child: contentAsync.when(
         data: (content) => SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Column(
@@ -783,6 +1115,10 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
               ),
             ],
           ),
+        ),
+              ),
+            ),
+          ],
         ),
       ),
       bottomNavigationBar: BottomNavigation(

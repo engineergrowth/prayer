@@ -5,19 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/auth_provider.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
-import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/main/presentation/pages/main_page.dart';
 import '../../features/main/presentation/pages/splash_page.dart';
 import '../../features/bible/presentation/pages/bible_page.dart';
 import '../../features/bible/presentation/pages/book_chapters_page.dart';
 import '../../features/bible/presentation/pages/chapter_content_page.dart';
-import '../../features/churches/presentation/pages/churches_page.dart';
 import '../../features/books/presentation/pages/books_page.dart';
 import '../../features/concerts/presentation/pages/concerts_page.dart';
 import '../../features/account/presentation/pages/account_page.dart';
 import '../../features/bible101/presentation/pages/bible101_page.dart';
-import '../../features/testimonies/presentation/pages/testimonies_page.dart';
-import '../../features/testimonies/presentation/pages/testimony_detail_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authStateProvider);
@@ -38,11 +34,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             return '/auth/login';
           }
           
-          // If logged in but onboarding not complete, redirect to onboarding
-          if (isLoggedIn && !isOnboardingComplete && state.uri.path != '/onboarding') {
-            print('Redirecting to onboarding');
-            return '/onboarding';
-          }
+          // Skip onboarding check for now
+          // if (isLoggedIn && !isOnboardingComplete && state.uri.path != '/onboarding') {
+          //   print('Redirecting to onboarding');
+          //   return '/onboarding';
+          // }
           
           // If logged in and on auth pages, redirect to main
           if (isLoggedIn && state.uri.path.startsWith('/auth')) {
@@ -77,13 +73,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/splash',
         builder: (context, state) => const SplashPage(),
       ),
-      
-      // Onboarding
-      GoRoute(
-        path: '/onboarding',
-        builder: (context, state) => const OnboardingPage(),
-      ),
-      
+
       // Authentication routes
       GoRoute(
         path: '/auth/login',
@@ -169,12 +159,6 @@ final routerProvider = Provider<GoRouter>((ref) {
             },
           ),
 
-          // Churches route
-          GoRoute(
-            path: 'churches',
-            builder: (context, state) => const ChurchesPage(),
-          ),
-          
           // Books route
           GoRoute(
             path: 'books',
@@ -197,19 +181,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'concerts',
             builder: (context, state) => const ConcertsPage(),
-          ),
-
-          // Testimonies routes
-          GoRoute(
-            path: 'testimonies',
-            builder: (context, state) => const TestimoniesPage(),
-          ),
-          GoRoute(
-            path: 'testimonies/:testimonyId',
-            builder: (context, state) {
-              final testimonyId = state.pathParameters['testimonyId']!;
-              return TestimonyDetailPage(testimonyId: testimonyId);
-            },
           ),
         ],
       ),
