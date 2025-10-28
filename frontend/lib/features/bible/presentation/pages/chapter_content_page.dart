@@ -549,7 +549,8 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
             borderRadius: BorderRadius.circular(20),
           ),
           child: Container(
-            constraints: const BoxConstraints(maxWidth: 600),
+            constraints: const BoxConstraints(maxWidth: 700),
+            width: MediaQuery.of(context).size.width * 0.9,
             padding: const EdgeInsets.all(28.0),
             child: SingleChildScrollView(
               child: Column(
@@ -755,20 +756,7 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var paragraph in (data['explanation'] as String).split('\n\n'))
-                  if (paragraph.trim().isNotEmpty) ...[
-                    Text(
-                      paragraph.trim(),
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: const Color(0xFF374151),
-                        height: 1.7,
-                        fontSize: 15,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-              ],
+              children: _buildParagraphs(context, data['explanation'] as String),
             ),
           ),
         ],
@@ -805,6 +793,33 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
         ),
       ],
     );
+  }
+
+  List<Widget> _buildParagraphs(BuildContext context, String text) {
+    // Handle both actual newlines and escaped newlines from API
+    final normalized = text.replaceAll('\\n\\n', '\n\n');
+    final paragraphs = normalized.split('\n\n').where((p) => p.trim().isNotEmpty).toList();
+    final widgets = <Widget>[];
+    
+    for (int i = 0; i < paragraphs.length; i++) {
+      widgets.add(
+        Text(
+          paragraphs[i].trim(),
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: const Color(0xFF374151),
+            height: 1.7,
+            fontSize: 15,
+          ),
+        ),
+      );
+      
+      // Add spacing between paragraphs, but not after the last one
+      if (i < paragraphs.length - 1) {
+        widgets.add(const SizedBox(height: 20));
+      }
+    }
+    
+    return widgets;
   }
 
   Widget _buildExploreSection(BuildContext context, String title, IconData icon, Widget content) {
