@@ -265,10 +265,15 @@ export interface BibleCompanionResponse {
 }
 
 export interface BibleExploreResponse {
-  alternativeTranslations?: {
-    bsb: string;
-    kjv: string;
-    web: string;
+  translations?: {
+    current: {
+      version: string;
+      text: string;
+    };
+    others: Array<{
+      version: string;
+      text: string;
+    }>;
   };
   wordInsights?: Array<{
     word: string;
@@ -411,7 +416,8 @@ export async function generateBibleCompanionResponse(
 export async function generateBibleExplore(
   verseRef: string,
   verseText: string,
-  userTranslation: string
+  userTranslation: string,
+  alternateTranslations: string[]
 ): Promise<BibleExploreResponse> {
   const projectId = 'gen-lang-client-0817718377';
   const location = 'us-central1';
@@ -427,8 +433,18 @@ export async function generateBibleExplore(
 
     Create a comprehensive, digestible study guide with these OPTIONAL sections. Only include sections where you have legitimate, scholarly content. DO NOT force content if you don't have meaningful insight:
 
-    ALTERNATIVE TRANSLATIONS
-    Provide this verse in all 3 translations: BSB (Berean Standard Bible), KJV (King James Version), and WEB (World English Bible). Show the full verse text for each. Keep it clean - users will see the differences naturally without highlighting.
+    TRANSLATIONS
+    Provide this verse in these specific translations:
+    - User's current translation: ${userTranslation}
+    - Alternate translations: ${alternateTranslations.join(', ')}
+    
+    Return in this format:
+    {
+      "current": { "version": "${userTranslation}", "text": "full verse text in ${userTranslation}" },
+      "others": [
+        ${alternateTranslations.map(v => `{ "version": "${v}", "text": "full verse text in ${v}" }`).join(',\n        ')}
+      ]
+    }
 
     WORD INSIGHTS (1-5 KEY WORDS)
     Pick 1 to 5 of the most theologically significant or commonly misunderstood words from this verse. For each word provide:
@@ -436,8 +452,8 @@ export async function generateBibleExplore(
     - Original Hebrew/Greek word (in English transliteration)
     - Simple pronunciation guide
     - Clear, concise definition
-    - 1-2 examples of how this word is used elsewhere in Scripture
-    Keep it "scholarly-lite" - accessible but insightful.
+    - 1-2 examples of how this word is used elsewhere in Scripture (just brief references, not full commentary)
+    Keep it "scholarly-lite" - accessible but insightful. This is informational, not devotional.
 
     CONTEXT
     Explain who's speaking, what's happening in the passage, and how this fits into the larger biblical narrative and redemptive history. Keep it concise and clear.
@@ -448,18 +464,20 @@ export async function generateBibleExplore(
     CHRIST CONNECTION
     Always tie the passage to Jesus and the gospel narrative, not abstract moralism. Example: "Through Christ, we now experience the peace this offering foreshadowed."
 
-    APPLICATION & PRAYER
-    Provide practical, heart-level response focused on obedience, gratitude, or holiness. Include a short closing prayer line (1-2 sentences).
+    APPLICATION
+    Provide practical, informational insight on how this truth applies to daily Christian life. Keep it educational and broad, not personal advice. Focus on what this passage teaches believers about walking with God. DO NOT include prayer language or reflection questions - this is purely informational study material.
 
     CRITICAL GUIDELINES:
     - ONLY include sections where you have real, meaningful content
     - If you can't provide legitimate insight for a section, SKIP IT (make it null in the JSON)
     - Be digestible - this should feel rich but not overwhelming
-    - Write in a warm, accessible tone like a contemporary pastor/teacher
+    - Write in a warm, accessible tone like a contemporary Bible teacher
     - Sound confident in Trinitarian orthodoxy but avoid theological jargon
     - Use "God," "Jesus," "Christ," "Holy Spirit," "the gospel"
     - No overly sweet or cheesy language
     - For word insights: pick the MOST important words, not just any words
+    - DO NOT include prayers, prayer language, or reflection questions
+    - Keep it informational and educational, like a study guide
 
     THEOLOGICAL FRAMEWORK:
     - Trinitarian: Father, Son (Jesus Christ), Holy Spirit
@@ -471,10 +489,11 @@ export async function generateBibleExplore(
 
     Return this exact JSON format (all fields optional except those with data):
     {
-      "alternativeTranslations": {
-        "bsb": "Full BSB verse text",
-        "kjv": "Full KJV verse text",
-        "web": "Full WEB verse text"
+      "translations": {
+        "current": { "version": "${userTranslation}", "text": "verse text" },
+        "others": [
+          ${alternateTranslations.map(v => `{ "version": "${v}", "text": "verse text" }`).join(',\n          ')}
+        ]
       },
       "wordInsights": [
         {
@@ -488,7 +507,7 @@ export async function generateBibleExplore(
       "context": "Who's speaking, what's happening, redemptive history connection",
       "theological": "Theological insight within Trinitarian orthodoxy",
       "christConnection": "How this connects to Jesus and the gospel",
-      "application": "Practical application with short prayer"
+      "application": "Practical, educational application for daily Christian life"
     }
 
     Remember: It's better to skip a section (return null/undefined) than to force weak content.
@@ -536,7 +555,7 @@ export async function generateBibleExplore(
     if (jsonMatch) {
       const parsed = JSON.parse(jsonMatch[0]);
       return {
-        alternativeTranslations: parsed.alternativeTranslations,
+        translations: parsed.translations,
         wordInsights: parsed.wordInsights,
         context: parsed.context,
         theological: parsed.theological,

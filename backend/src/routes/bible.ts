@@ -136,6 +136,14 @@ const exploreSchema = z.object({
   verseText: z.string().min(1, 'Verse text is required'),
 });
 
+/**
+ * Get alternate translations based on user's current translation
+ */
+function getAlternateTranslations(currentTranslation: string): string[] {
+  const allTranslations = ['BSB', 'KJV', 'WEB'];
+  return allTranslations.filter(t => t !== currentTranslation);
+}
+
 router.post('/explore', authenticateToken, async (req, res, next) => {
   try {
     const { verseRef, verseText } = exploreSchema.parse(req.body);
@@ -148,9 +156,12 @@ router.post('/explore', authenticateToken, async (req, res, next) => {
 
     // Get user's Bible version
     const userTranslation = await getUserBibleVersion(req.user!.id);
+    
+    // Get alternate translations (the ones they're NOT using)
+    const alternateTranslations = getAlternateTranslations(userTranslation);
 
     // Generate AI response
-    const response = await generateBibleExplore(verseRef, verseText, userTranslation);
+    const response = await generateBibleExplore(verseRef, verseText, userTranslation, alternateTranslations);
 
     // Increment rate limit
     await incrementRateLimit(req.user!.id, 'bible-explore');
