@@ -100,10 +100,6 @@ export function requireAdmin(req: AuthenticatedRequest, res: Response, next: Nex
   requireRole(Role.ADMIN)(req, res, next);
 }
 
-export function requireChurchAdminOrAdmin(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
-  requireRole([Role.CHURCH_ADMIN, Role.ADMIN])(req, res, next);
-}
-
 // Optional authentication - sets req.user if token is present, but doesn't fail if not
 export async function optionalAuth(
   req: AuthenticatedRequest,
