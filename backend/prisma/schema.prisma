@@ -14,14 +14,7 @@ datasource db {
 
 enum Role {
   USER
-  CHURCH_ADMIN
   ADMIN
-}
-
-enum SermonMode {
-  IN_PERSON
-  LIVESTREAM
-  HYBRID
 }
 
 enum PrayerRequestStatus {
@@ -82,7 +75,6 @@ model User {
   deviceTokens    DeviceToken[]
   profile         UserProfile?
   matchesAsIntercessor PrayerMatch[]   @relation("IntercessorRef")
-  manages         Church[]
   reports         PrayerReport[]
   skips           PrayerSkip[]        @relation("SkipperRef")
   verseNotes      VerseNote[]
@@ -186,44 +178,6 @@ model PrayerReport {
   @@index([reporterId])
   @@index([status])
   @@index([createdAt])
-}
-
-model Church {
-  id            String    @id @default(uuid())
-  name          String
-  city          String?
-  state         String?
-  country       String?
-  website       String?
-  denomination  String?
-  imageUrl      String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  sermons       Sermon[]
-
-  managedById   String?
-  managedBy     User?     @relation(fields: [managedById], references: [id])
-}
-
-model Sermon {
-  id            String     @id @default(uuid())
-  churchId      String
-  church        Church     @relation(fields: [churchId], references: [id], onDelete: Cascade)
-  title         String?
-  description   String?
-  imageUrl      String?
-  startsAt      DateTime
-  endsAt        DateTime?
-  mode          SermonMode @default(IN_PERSON)
-  livestreamUrl String?
-  locationText  String?
-  videoUrl      String?
-  audioUrl      String?
-  canceled      Boolean    @default(false)
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
-  @@index([churchId, startsAt])
-  @@index([startsAt])
 }
 
 model VerseOfDay {

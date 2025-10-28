@@ -334,8 +334,6 @@ router.post('/reports/:id/resolve', authenticateToken, requireAdmin, async (req,
  *                       properties:
  *                         USER:
  *                           type: integer
- *                         CHURCH_ADMIN:
- *                           type: integer
  *                         ADMIN:
  *                           type: integer
  *                 reflections:
@@ -354,20 +352,6 @@ router.post('/reports/:id/resolve', authenticateToken, requireAdmin, async (req,
  *                       type: integer
  *                     completed:
  *                       type: integer
- *                 churches:
- *                   type: object
- *                   properties:
- *                     total:
- *                       type: integer
- *                 sermons:
- *                   type: object
- *                   properties:
- *                     total:
- *                       type: integer
- *                     upcoming:
- *                       type: integer
- *                     past:
- *                       type: integer
  *       401:
  *         description: Unauthorized
  *       403:
@@ -385,8 +369,6 @@ router.get('/stats', authenticateToken, requireAdmin, async (req, res, next) => 
       userStats,
       reflectionStats,
       prayerStats,
-      churchStats,
-      sermonStats,
     ] = await Promise.all([
       // User statistics
       prisma.user.groupBy({
@@ -397,13 +379,13 @@ router.get('/stats', authenticateToken, requireAdmin, async (req, res, next) => 
           acc[group.role] = group._count.role;
           return acc;
         }, {} as Record<string, number>);
-        
+
         return {
           total: groups.reduce((sum, group) => sum + group._count.role, 0),
           byRole,
         };
       }),
-      
+
       // Reflection statistics
       Promise.all([
         prisma.reflection.count(),
@@ -413,7 +395,7 @@ router.get('/stats', authenticateToken, requireAdmin, async (req, res, next) => 
           },
         }),
       ]).then(([total, today]) => ({ total, today })),
-      
+
       // Prayer statistics
       Promise.all([
         prisma.prayerRequest.count(),
@@ -422,34 +404,12 @@ router.get('/stats', authenticateToken, requireAdmin, async (req, res, next) => 
           where: { status: 'COMPLETED' },
         }),
       ]).then(([requests, matches, completed]) => ({ requests, matches, completed })),
-      
-      // Church statistics
-      prisma.church.count().then(total => ({ total })),
-      
-      // Sermon statistics
-      Promise.all([
-        prisma.sermon.count(),
-        prisma.sermon.count({
-          where: {
-            startsAt: { gte: now },
-            canceled: false,
-          },
-        }),
-        prisma.sermon.count({
-          where: {
-            startsAt: { lt: now },
-            canceled: false,
-          },
-        }),
-      ]).then(([total, upcoming, past]) => ({ total, upcoming, past })),
     ]);
-    
+
     res.json({
       users: userStats,
       reflections: reflectionStats,
       prayers: prayerStats,
-      churches: churchStats,
-      sermons: sermonStats,
     });
   } catch (error) {
     next(error);

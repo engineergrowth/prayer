@@ -102,41 +102,7 @@ class ApiClient {
       '_t': DateTime.now().millisecondsSinceEpoch, // Cache busting
     });
   }
-  
-  // Church endpoints
-  Future<Response> getChurches({int page = 1, int limit = 20}) async {
-    return _dio.get('/churches', queryParameters: {
-      'page': page,
-      'limit': limit,
-    });
-  }
-  
-  Future<Response> getChurch(String id) async {
-    return _dio.get('/churches/$id');
-  }
-  
-  Future<Response> getChurchSermons(String churchId, {int page = 1, int limit = 20}) async {
-    return _dio.get('/churches/$churchId/sermons', queryParameters: {
-      'page': page,
-      'limit': limit,
-    });
-  }
-  
-  // Sermon endpoints
-  Future<Response> getUpcomingSermons({int page = 1, int limit = 20}) async {
-    return _dio.get('/sermons/upcoming', queryParameters: {
-      'page': page,
-      'limit': limit,
-    });
-  }
-  
-  Future<Response> getPastSermons({int page = 1, int limit = 20}) async {
-    return _dio.get('/sermons/past', queryParameters: {
-      'page': page,
-      'limit': limit,
-    });
-  }
-  
+
   // Bible endpoints
   Future<Response> getBibleVersions() async {
     return _dio.get('/bible/versions');

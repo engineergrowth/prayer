@@ -13,13 +13,10 @@ import { authRoutes } from './routes/auth';
 import { meRoutes } from './routes/me';
 import { reflectRoutes } from './routes/reflect';
 import { prayerRoutes } from './routes/prayer';
-import { sermonRoutes } from './routes/sermons';
-import { churchRoutes } from './routes/churches';
 import { bibleRoutes } from './routes/bible';
 import { adminRoutes } from './routes/admin';
 import { booksRoutes } from './routes/books';
 import { verseNotesRoutes } from './routes/verse-notes';
-import { testimoniesRoutes } from './routes/testimonies';
 import { concertsRoutes } from './routes/concerts';
 import { initializeDatabase } from './lib/database';
 import { initializeRedis } from './lib/redis';
@@ -90,13 +87,10 @@ app.use('/api/auth', authRoutes);
 app.use('/api/me', meRoutes);
 app.use('/api/reflect', reflectRoutes);
 app.use('/api/prayer', prayerRoutes);
-app.use('/api/sermons', sermonRoutes);
-app.use('/api/churches', churchRoutes);
 app.use('/api/bible', bibleRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/books', booksRoutes);
 app.use('/api/verse-notes', verseNotesRoutes);
-app.use('/api/testimonies', testimoniesRoutes);
 app.use('/api/concerts', concertsRoutes);
 
 // Error handling
