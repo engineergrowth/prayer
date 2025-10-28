@@ -220,12 +220,12 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
             const SizedBox(height: 12),
             _buildActionButton(
               context: context,
-              icon: Icons.question_answer,
-              title: 'Ask a Question',
-              subtitle: 'Get help understanding this verse',
+              icon: Icons.explore,
+              title: 'Explore',
+              subtitle: 'Deep dive into this verse',
               onTap: () {
                 Navigator.pop(context);
-                _showCompanionDialog(verseNumber, verseText);
+                _showExploreDialog(verseNumber, verseText);
               },
             ),
             const SizedBox(height: 24),
@@ -533,6 +533,415 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  void _showExploreDialog(String verseNumber, String verseText) async {
+    Map<String, dynamic>? exploreData;
+    bool isLoading = false;
+
+    showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) => Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 600),
+            padding: const EdgeInsets.all(28.0),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Header
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Icon(
+                          Icons.explore,
+                          color: Theme.of(context).colorScheme.primary,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          '${widget.reference}:$verseNumber',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  
+                  // Verse text
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF9FAFB),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      verseText.trim().replaceAll('\n', ' '),
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontStyle: FontStyle.italic,
+                        color: const Color(0xFF6B7280),
+                        height: 1.5,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+
+                  if (exploreData == null) ...[
+                    // Initial state - show explore button
+                    Center(
+                      child: ElevatedButton(
+                        onPressed: isLoading
+                            ? null
+                            : () async {
+                          setState(() => isLoading = true);
+                          try {
+                            final apiClient = getIt<ApiClient>();
+                            final response = await apiClient.exploreBibleVerse(
+                              verseRef: '${widget.reference}:$verseNumber',
+                              verseText: verseText,
+                            );
+
+                            final data = response.data as Map<String, dynamic>;
+                            setState(() {
+                              exploreData = data;
+                              isLoading = false;
+                            });
+                          } catch (e) {
+                            setState(() => isLoading = false);
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('Error: ${e.toString()}')),
+                              );
+                            }
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: isLoading
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              )
+                            : const Text('Explore This Verse'),
+                      ),
+                    ),
+                  ] else ...[
+                    // Show explore content
+                    _buildExploreContent(context, exploreData!),
+                  ],
+
+                  const SizedBox(height: 24),
+                  
+                  // Close button
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton(
+                        onPressed: isLoading ? null : () => Navigator.pop(context),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        ),
+                        child: const Text('Close'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildExploreContent(BuildContext context, Map<String, dynamic> data) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Alternative Translations
+        if (data['alternativeTranslations'] != null) ...[
+          _buildExploreSection(
+            context,
+            'Alternative Translations',
+            Icons.translate,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildTranslation(context, 'BSB', data['alternativeTranslations']['bsb']),
+                const SizedBox(height: 12),
+                _buildTranslation(context, 'KJV', data['alternativeTranslations']['kjv']),
+                const SizedBox(height: 12),
+                _buildTranslation(context, 'WEB', data['alternativeTranslations']['web']),
+              ],
+            ),
+          ),
+        ],
+
+        // Word Insights
+        if (data['wordInsights'] != null && (data['wordInsights'] as List).isNotEmpty) ...[
+          _buildExploreSection(
+            context,
+            'Word Insights',
+            Icons.school,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var word in data['wordInsights'])
+                  _buildWordInsight(context, word),
+              ],
+            ),
+          ),
+        ],
+
+        // Context
+        if (data['context'] != null) ...[
+          _buildExploreSection(
+            context,
+            'Context',
+            Icons.history_edu,
+            Text(
+              data['context'],
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: const Color(0xFF374151),
+                height: 1.6,
+              ),
+            ),
+          ),
+        ],
+
+        // Theological Reflection
+        if (data['theological'] != null) ...[
+          _buildExploreSection(
+            context,
+            'Theological Reflection',
+            Icons.auto_awesome,
+            Text(
+              data['theological'],
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: const Color(0xFF374151),
+                height: 1.6,
+              ),
+            ),
+          ),
+        ],
+
+        // Christ Connection
+        if (data['christConnection'] != null) ...[
+          _buildExploreSection(
+            context,
+            'Christ Connection',
+            Icons.favorite,
+            Text(
+              data['christConnection'],
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: const Color(0xFF374151),
+                height: 1.6,
+              ),
+            ),
+          ),
+        ],
+
+        // Application & Prayer
+        if (data['application'] != null) ...[
+          _buildExploreSection(
+            context,
+            'Application & Prayer',
+            Icons.wb_sunny,
+            Text(
+              data['application'],
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: const Color(0xFF374151),
+                height: 1.6,
+              ),
+            ),
+          ),
+        ],
+
+        // Disclaimer
+        const SizedBox(height: 20),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF3F4F6),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.info_outline,
+                size: 16,
+                color: Theme.of(context).colorScheme.primary.withOpacity(0.7),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'This explanation is generated by our AI Bible Guide from a Trinitarian Christian perspective. It\'s meant to help you explore Scripture. It is not intended to replace prayer, study, or teaching from your church.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: const Color(0xFF6B7280),
+                    height: 1.4,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildExploreSection(BuildContext context, String title, IconData icon, Widget content) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 20),
+        Row(
+          children: [
+            Icon(
+              icon,
+              size: 18,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              title,
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        content,
+      ],
+    );
+  }
+
+  Widget _buildTranslation(BuildContext context, String version, String? text) {
+    if (text == null) return const SizedBox.shrink();
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            version,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            text,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: const Color(0xFF6B7280),
+              height: 1.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWordInsight(BuildContext context, Map<String, dynamic> word) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFAFAFA),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                word['word'] ?? '',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF111827),
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (word['original'] != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    word['original'],
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          if (word['pronunciation'] != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              '/${word['pronunciation']}/',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: const Color(0xFF9CA3AF),
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+          ],
+          const SizedBox(height: 8),
+          Text(
+            word['definition'] ?? '',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: const Color(0xFF374151),
+              height: 1.5,
+            ),
+          ),
+          if (word['otherUses'] != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              word['otherUses'],
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: const Color(0xFF6B7280),
+                height: 1.5,
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

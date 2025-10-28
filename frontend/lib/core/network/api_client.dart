@@ -194,6 +194,17 @@ class ApiClient {
     });
   }
 
+  // Bible Explore endpoints
+  Future<Response> exploreBibleVerse({
+    required String verseRef,
+    required String verseText,
+  }) async {
+    return _dio.post('/bible/explore', data: {
+      'verseRef': verseRef,
+      'verseText': verseText,
+    });
+  }
+
   // Testimonies endpoints
   Future<Response> getTestimonies() async {
     return _dio.get('/testimonies');

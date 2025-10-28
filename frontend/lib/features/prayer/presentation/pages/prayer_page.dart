@@ -1074,13 +1074,16 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
 
     // Main screen with premium styling - vertically centered
     return SafeArea(
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
+      child: Stack(
+        children: [
+          // Main content
+          Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
             // Community icon with gradient circle
             Container(
               width: 100,
@@ -1137,12 +1140,16 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
             ),
             const SizedBox(height: 32),
 
-            // Premium action buttons
-            // Pray for Others button - only show if prayers remaining AND there are available requests
-            if (_prayersRemaining > 0 && _hasAvailableRequests) ...[
-              Container(
-                width: double.infinity,
-                decoration: BoxDecoration(
+            // Premium action buttons - constrained width for tablets
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 500),
+              child: Column(
+                children: [
+                  // Pray for Others button - only show if prayers remaining AND there are available requests
+                  if (_prayersRemaining > 0 && _hasAvailableRequests) ...[
+                    Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
@@ -1225,98 +1232,103 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                   ),
                 ),
               ),
-            ],
+                  ],
 
-            // Status text - subtle
-            if (_prayersRemaining > 0 || _requestsRemaining > 0) ...[
-              const SizedBox(height: 20),
-              Text(
-                _getStatusText(),
-                style: const TextStyle(
-                  color: Color(0xFF9CA3AF),
-                  fontSize: 13,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ] else ...[
-              // Premium thank you message when limits reached
-              const SizedBox(height: 24),
-              Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAF9),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: const Color(0xFFE5E7EB),
-                  ),
-                ),
-                child: Column(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.favorite,
-                        color: Theme.of(context).colorScheme.primary,
-                        size: 40,
-                      ),
-                    ),
+                  // Status text - subtle
+                  if (_prayersRemaining > 0 || _requestsRemaining > 0) ...[
                     const SizedBox(height: 20),
                     Text(
-                      'Thank You!',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 22,
+                      _getStatusText(),
+                      style: const TextStyle(
+                        color: Color(0xFF9CA3AF),
+                        fontSize: 13,
                       ),
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Your prayers mean so much to our community. Come back tomorrow to continue supporting others.',
-                      style: const TextStyle(
-                        color: Color(0xFF6B7280),
-                        fontSize: 15,
-                        height: 1.6,
+                  ] else ...[
+                    // Premium thank you message when limits reached
+                    const SizedBox(height: 24),
+                    Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAF9),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: const Color(0xFFE5E7EB),
+                        ),
                       ),
-                      textAlign: TextAlign.center,
+                      child: Column(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.favorite,
+                              color: Theme.of(context).colorScheme.primary,
+                              size: 40,
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          Text(
+                            'Thank You!',
+                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              color: Theme.of(context).colorScheme.primary,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 22,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Your prayers mean so much to our community. Come back tomorrow to continue supporting others.',
+                            style: const TextStyle(
+                              color: Color(0xFF6B7280),
+                              fontSize: 15,
+                              height: 1.6,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
                     ),
                   ],
-                ),
+                ],
               ),
-            ],
+            ),
             const SizedBox(height: 32),
-
-            // My Requests button at bottom - balanced sizing
-            if (_requests.isNotEmpty)
-              Center(
-                child: TextButton.icon(
+                ],
+              ),
+            ),
+          ),
+          // Top right icon button for My Requests
+          if (_requests.isNotEmpty)
+            Positioned(
+              top: 16,
+              right: 16,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: IconButton(
+                  icon: Icon(
+                    Icons.list_alt,
+                    color: Theme.of(context).colorScheme.primary,
+                    size: 24,
+                  ),
                   onPressed: () {
                     setState(() {
                       _showMyRequests = true;
                     });
                   },
-                  icon: Icon(
-                    Icons.auto_stories,
-                    size: 18,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                  label: Text(
-                    'View My Requests',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
+                  tooltip: 'View My Requests',
                 ),
               ),
-            ],
-          ),
-        ),
+            ),
+        ],
       ),
     );
   }

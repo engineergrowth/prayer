@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { getBibleBooks, getBookChapters, getChapterContent, getAvailableVersions } from '../lib/bible';
 import { authenticateToken } from '../middleware/auth';
 import { getPrismaClient } from '../lib/database';
-import { generateBibleCompanionResponse } from '../lib/ai';
+import { generateBibleCompanionResponse, generateBibleExplore } from '../lib/ai';
 import { checkRateLimit, incrementRateLimit } from '../lib/redis';
 import { ConflictError } from '../middleware/errorHandler';
 
@@ -113,6 +113,51 @@ router.post('/companion', authenticateToken, async (req, res, next) => {
       success: true,
       answer: response.answer,
       isRejected: response.isRejected,
+    });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      res.status(400).json({
+        success: false,
+        error: 'Invalid request',
+        details: error.errors,
+      });
+      return;
+    }
+    next(error);
+  }
+});
+
+/**
+ * Bible Explore - Deep study with translations, word insights, and theological reflection
+ * Rate limited to 10 explores per day
+ */
+const exploreSchema = z.object({
+  verseRef: z.string().min(1, 'Verse reference is required'),
+  verseText: z.string().min(1, 'Verse text is required'),
+});
+
+router.post('/explore', authenticateToken, async (req, res, next) => {
+  try {
+    const { verseRef, verseText } = exploreSchema.parse(req.body);
+
+    // Rate limit: 10 explores per day
+    const allowed = await checkRateLimit(req.user!.id, 'bible-explore');
+    if (!allowed) {
+      throw new ConflictError('Rate limit exceeded: You can explore 10 verses per day');
+    }
+
+    // Get user's Bible version
+    const userTranslation = await getUserBibleVersion(req.user!.id);
+
+    // Generate AI response
+    const response = await generateBibleExplore(verseRef, verseText, userTranslation);
+
+    // Increment rate limit
+    await incrementRateLimit(req.user!.id, 'bible-explore');
+
+    res.json({
+      success: true,
+      ...response,
     });
   } catch (error) {
     if (error instanceof z.ZodError) {

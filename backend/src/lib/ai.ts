@@ -264,6 +264,25 @@ export interface BibleCompanionResponse {
   isRejected: boolean;
 }
 
+export interface BibleExploreResponse {
+  alternativeTranslations?: {
+    bsb: string;
+    kjv: string;
+    web: string;
+  };
+  wordInsights?: Array<{
+    word: string;
+    original: string;
+    pronunciation: string;
+    definition: string;
+    otherUses: string;
+  }>;
+  context?: string;
+  theological?: string;
+  christConnection?: string;
+  application?: string;
+}
+
 export async function generateBibleCompanionResponse(
   verseRef: string,
   verseText: string,
@@ -381,6 +400,154 @@ export async function generateBibleCompanionResponse(
     }
   } catch (error) {
     console.error('Failed to parse Bible Companion response:', error);
+    throw new Error('Invalid response format from Vertex AI');
+  }
+}
+
+/**
+ * Bible Explore - Deep study of a verse with translations, word insights, and theological reflection
+ * Trinitarian theology with scholarly-lite approach
+ */
+export async function generateBibleExplore(
+  verseRef: string,
+  verseText: string,
+  userTranslation: string
+): Promise<BibleExploreResponse> {
+  const projectId = 'gen-lang-client-0817718377';
+  const location = 'us-central1';
+  const model = 'gemini-2.5-flash-lite';
+
+  const prompt = `
+    You are a Bible teacher creating an "Explore" guide for someone studying this verse.
+
+    Verse: ${verseRef}
+    "${verseText}" (${userTranslation})
+
+    User is currently using the ${userTranslation} translation.
+
+    Create a comprehensive, digestible study guide with these OPTIONAL sections. Only include sections where you have legitimate, scholarly content. DO NOT force content if you don't have meaningful insight:
+
+    ALTERNATIVE TRANSLATIONS
+    Provide this verse in all 3 translations: BSB (Berean Standard Bible), KJV (King James Version), and WEB (World English Bible). Show the full verse text for each. Keep it clean - users will see the differences naturally without highlighting.
+
+    WORD INSIGHTS (1-5 KEY WORDS)
+    Pick 1 to 5 of the most theologically significant or commonly misunderstood words from this verse. For each word provide:
+    - The English word from the verse
+    - Original Hebrew/Greek word (in English transliteration)
+    - Simple pronunciation guide
+    - Clear, concise definition
+    - 1-2 examples of how this word is used elsewhere in Scripture
+    Keep it "scholarly-lite" - accessible but insightful.
+
+    CONTEXT
+    Explain who's speaking, what's happening in the passage, and how this fits into the larger biblical narrative and redemptive history. Keep it concise and clear.
+
+    THEOLOGICAL REFLECTION
+    Speak confidently within Trinitarian orthodoxy. Explain what this passage reveals about God's character, His redemptive plan, and how it connects to the gospel. Example: "This passage reveals God's desire for restored fellowship through sacrifice—ultimately fulfilled in Christ's offering."
+
+    CHRIST CONNECTION
+    Always tie the passage to Jesus and the gospel narrative, not abstract moralism. Example: "Through Christ, we now experience the peace this offering foreshadowed."
+
+    APPLICATION & PRAYER
+    Provide practical, heart-level response focused on obedience, gratitude, or holiness. Include a short closing prayer line (1-2 sentences).
+
+    CRITICAL GUIDELINES:
+    - ONLY include sections where you have real, meaningful content
+    - If you can't provide legitimate insight for a section, SKIP IT (make it null in the JSON)
+    - Be digestible - this should feel rich but not overwhelming
+    - Write in a warm, accessible tone like a contemporary pastor/teacher
+    - Sound confident in Trinitarian orthodoxy but avoid theological jargon
+    - Use "God," "Jesus," "Christ," "Holy Spirit," "the gospel"
+    - No overly sweet or cheesy language
+    - For word insights: pick the MOST important words, not just any words
+
+    THEOLOGICAL FRAMEWORK:
+    - Trinitarian: Father, Son (Jesus Christ), Holy Spirit
+    - Christ-centered and gospel-focused
+    - Scripture is inspired and authoritative
+    - Evangelical, non-denominational perspective
+
+    CRITICAL: Return ONLY valid JSON, nothing else. No explanation, no markdown, no extra text.
+
+    Return this exact JSON format (all fields optional except those with data):
+    {
+      "alternativeTranslations": {
+        "bsb": "Full BSB verse text",
+        "kjv": "Full KJV verse text",
+        "web": "Full WEB verse text"
+      },
+      "wordInsights": [
+        {
+          "word": "English word",
+          "original": "Greek/Hebrew transliteration",
+          "pronunciation": "phonetic guide",
+          "definition": "clear definition",
+          "otherUses": "1-2 brief examples"
+        }
+      ],
+      "context": "Who's speaking, what's happening, redemptive history connection",
+      "theological": "Theological insight within Trinitarian orthodoxy",
+      "christConnection": "How this connects to Jesus and the gospel",
+      "application": "Practical application with short prayer"
+    }
+
+    Remember: It's better to skip a section (return null/undefined) than to force weak content.
+  `;
+
+  const url = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent?key=${process.env.VERTEX_AI_API_KEY}`;
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      contents: [{
+        role: 'user',
+        parts: [{
+          text: prompt
+        }]
+      }],
+      generationConfig: {
+        temperature: 0.7,
+        topK: 40,
+        topP: 0.95,
+        maxOutputTokens: 4096,
+      }
+    })
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Vertex AI API error: ${response.status} ${errorText}`);
+  }
+
+  const data = await response.json() as any;
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+
+  if (!text) {
+    throw new Error('No response text from Vertex AI');
+  }
+
+  console.log('Bible Explore response received:', text.substring(0, 200) + '...');
+
+  try {
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      const parsed = JSON.parse(jsonMatch[0]);
+      return {
+        alternativeTranslations: parsed.alternativeTranslations,
+        wordInsights: parsed.wordInsights,
+        context: parsed.context,
+        theological: parsed.theological,
+        christConnection: parsed.christConnection,
+        application: parsed.application,
+      };
+    } else {
+      throw new Error('No JSON found in response');
+    }
+  } catch (error) {
+    console.error('Failed to parse Bible Explore response:', error);
     throw new Error('Invalid response format from Vertex AI');
   }
 }

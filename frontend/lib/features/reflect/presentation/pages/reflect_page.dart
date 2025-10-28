@@ -240,14 +240,17 @@ class _ReflectPageState extends State<ReflectPage> {
 
   Widget _buildMainReflectionView() {
     return SafeArea(
-      child: Center(
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(height: 24),
+      child: Stack(
+        children: [
+          // Main content
+          Center(
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(height: 24),
 
                 // App logo with warm presentation
                 Container(
@@ -335,7 +338,7 @@ class _ReflectPageState extends State<ReflectPage> {
                     controller: _reflectionController,
                     maxLines: 9,
                     decoration: InputDecoration(
-                      hintText: 'What\'s on your heart today?\n\nShare your thoughts, feelings, or anything you\'d like to reflect on...',
+                      hintText: 'Share your thoughts, feelings, or anything you\'d like to reflect on...',
                       hintStyle: const TextStyle(
                         color: Color(0xFFBDBDBD),
                         fontSize: 15,
@@ -405,11 +408,25 @@ class _ReflectPageState extends State<ReflectPage> {
                         ),
                       ),
                     ],
+                    // AI Disclaimer
+                    const SizedBox(height: 16),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                      child: Text(
+                        'Our Reflect feature is thoroughly tested, but it is just a tool to help you find verses that can relate to this season of your life. It is powered by guided AI and can make mistakes. An AI should never replace Bible study or reaching out to a pastor. The Bible is the ultimate source of truth.',
+                        style: TextStyle(
+                          color: const Color(0xFF6B7280),
+                          fontSize: 12,
+                          height: 1.5,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
                   ],
                 ),
 
                 // Remaining reflections indicator - subtle
-                if (_remainingReflections > 0 && _remainingReflections <= 3) ...[
+                if (_remainingReflections > 0 && _remainingReflections <= 20) ...[
                   const SizedBox(height: 16),
                   Text(
                     '$_remainingReflections ${_remainingReflections == 1 ? 'reflection' : 'reflections'} left today',
@@ -422,35 +439,37 @@ class _ReflectPageState extends State<ReflectPage> {
                 ],
 
                 const SizedBox(height: 32),
-
-                // Past Reflections link - balanced sizing
-                if (_reflections.isNotEmpty)
-                  Center(
-                    child: TextButton.icon(
-                      onPressed: () {
-                        setState(() {
-                          _showPastReflections = true;
-                        });
-                      },
-                      icon: Icon(
-                        Icons.auto_stories,
-                        size: 18,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                      label: Text(
-                        'View Your Journey',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
+                  ],
+                ),
+              ),
             ),
           ),
-        ),
+          // Top right icon button for Your Journey
+          if (_reflections.isNotEmpty)
+            Positioned(
+              top: 16,
+              right: 16,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: IconButton(
+                  icon: Icon(
+                    Icons.auto_stories,
+                    color: Theme.of(context).colorScheme.primary,
+                    size: 24,
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      _showPastReflections = true;
+                    });
+                  },
+                  tooltip: 'View Your Journey',
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
