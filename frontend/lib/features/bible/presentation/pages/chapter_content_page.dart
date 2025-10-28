@@ -753,13 +753,22 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                 color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
               ),
             ),
-            child: Text(
-              data['explanation'],
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: const Color(0xFF374151),
-                height: 1.7,
-                fontSize: 15,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var paragraph in (data['explanation'] as String).split('\n\n'))
+                  if (paragraph.trim().isNotEmpty) ...[
+                    Text(
+                      paragraph.trim(),
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: const Color(0xFF374151),
+                        height: 1.7,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+              ],
             ),
           ),
         ],
