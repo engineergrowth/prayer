@@ -245,113 +245,183 @@ class _ReflectPageState extends State<ReflectPage> {
           padding: const EdgeInsets.all(24.0),
           child: Column(
               children: [
-                const SizedBox(height: 20),
-                // Large icon
-                Icon(
-                  Icons.auto_awesome,
-                  size: 80,
-                  color: Theme.of(context).colorScheme.primary,
+                const SizedBox(height: 24),
+
+                // App logo with warm presentation
+                Container(
+                  width: 100,
+                  height: 100,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Theme.of(context).colorScheme.primary.withOpacity(0.15),
+                        blurRadius: 25,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: Image.asset(
+                    'assets/images/logo-transparent.png',
+                    fit: BoxFit.contain,
+                  ),
                 ),
                 const SizedBox(height: 24),
 
-                // Welcome message
+                // Warm welcome message
                 Text(
-                  'Welcome to Your Daily Reflection',
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                  'Welcome!',
+                  style: Theme.of(context).textTheme.displaySmall?.copyWith(
                     color: Theme.of(context).colorScheme.primary,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: -0.5,
+                    fontSize: 32,
                   ),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 8),
 
-                // Encouraging paragraph
-                Text(
-                  'How are you feeling today? What\'s on your mind? How was your day? What would you like to reflect on? Share your thoughts, feelings, struggles, and joys. After you reflect, we\'ll offer you personalized encouragement and a relevant Bible verse.',
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: Colors.grey[600],
-                    height: 1.6,
+                // Personal, inviting message
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                  child: Text(
+                    'We\'re glad you\'re here',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      color: const Color(0xFF6B7280),
+                      height: 1.4,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    textAlign: TextAlign.center,
                   ),
-                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 20),
+
+                // Warm description
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                  child: Text(
+                    'Take a moment to reflect on your day. Share what\'s on your heart, and receive encouragement from Scripture to guide your path.',
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: const Color(0xFF9CA3AF),
+                      height: 1.6,
+                      fontSize: 15,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
                 ),
                 const SizedBox(height: 32),
 
-                // Large text input area
+                // Modern text input with soft styling
                 Container(
                   decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAF9),
+                    borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
-                      width: 2,
+                      color: const Color(0xFFE5E7EB),
+                      width: 1,
                     ),
-                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.03),
+                        blurRadius: 10,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
                   ),
                   child: TextField(
                     controller: _reflectionController,
-                    maxLines: 8,
+                    maxLines: 9,
                     decoration: InputDecoration(
-                      hintText: 'Share your thoughts, feelings, and reflections here...',
-                      hintStyle: TextStyle(
-                        color: Colors.grey[400],
-                        fontSize: 16,
+                      hintText: 'What\'s on your heart today?\n\nShare your thoughts, feelings, or anything you\'d like to reflect on...',
+                      hintStyle: const TextStyle(
+                        color: Color(0xFFBDBDBD),
+                        fontSize: 15,
+                        height: 1.5,
                       ),
                       border: InputBorder.none,
-                      contentPadding: const EdgeInsets.all(16),
+                      contentPadding: const EdgeInsets.all(20),
                     ),
-                    style: const TextStyle(fontSize: 16),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      height: 1.6,
+                      color: Color(0xFF1A1A1A),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 24),
 
-                // Submit button
+                // Submit button with warm styling
                 Column(
                   children: [
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
                         onPressed: (_isSubmitting || _remainingReflections <= 0) ? null : _submitReflection,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Theme.of(context).colorScheme.primary,
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          disabledBackgroundColor: Colors.grey.shade300,
-                        ),
                         child: _isSubmitting
                             ? const SizedBox(
                                 height: 20,
                                 width: 20,
                                 child: CircularProgressIndicator(
                                   color: Colors.white,
-                                  strokeWidth: 2,
+                                  strokeWidth: 2.5,
                                 ),
                               )
-                            : const Text(
-                                'Reflect',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
+                            : const Text('Submit Reflection'),
                       ),
                     ),
                     if (_remainingReflections <= 0) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        'You\'ve reached your daily limit. Please come back tomorrow!',
-                        style: TextStyle(
-                          color: Colors.grey[600],
-                          fontSize: 14,
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF3C7),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: const Color(0xFFFCD34D),
+                          ),
                         ),
-                        textAlign: TextAlign.center,
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.info_outline,
+                              color: Color(0xFFB45309),
+                              size: 20,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                'Come back tomorrow for more reflections. We\'ll be here!',
+                                style: const TextStyle(
+                                  color: Color(0xFFB45309),
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ],
                 ),
+
+                // Remaining reflections indicator - subtle
+                if (_remainingReflections > 0 && _remainingReflections <= 3) ...[
+                  const SizedBox(height: 16),
+                  Text(
+                    '$_remainingReflections ${_remainingReflections == 1 ? 'reflection' : 'reflections'} left today',
+                    style: const TextStyle(
+                      color: Color(0xFF9CA3AF),
+                      fontSize: 13,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+
                 const SizedBox(height: 32),
 
-                // Past Reflections link at bottom
+                // Past Reflections link - balanced sizing
                 if (_reflections.isNotEmpty)
                   Center(
                     child: TextButton.icon(
@@ -361,14 +431,15 @@ class _ReflectPageState extends State<ReflectPage> {
                         });
                       },
                       icon: Icon(
-                        Icons.article,
-                        size: 20,
+                        Icons.auto_stories,
+                        size: 18,
                         color: Theme.of(context).colorScheme.primary,
                       ),
                       label: Text(
-                        'View Past Reflections',
+                        'View Your Journey',
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
                           color: Theme.of(context).colorScheme.primary,
                         ),
                       ),

@@ -1006,32 +1006,49 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
     if (_currentTask != null) {
       return Column(
         children: [
-          // Header message
+          // Premium header message
           Container(
             width: double.infinity,
-            margin: const EdgeInsets.all(16),
-        padding: const EdgeInsets.all(16),
+            margin: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(12),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Theme.of(context).colorScheme.primary.withOpacity(0.08),
+                  Colors.white,
+                ],
+              ),
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                width: 1.5,
               ),
             ),
             child: Row(
               children: [
-                Icon(
-                  Icons.favorite,
-                  color: Theme.of(context).colorScheme.primary,
-                  size: 24,
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primary,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.favorite,
+                    color: Colors.white,
+                    size: 20,
+                  ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 16),
                 Expanded(
                   child: Text(
                     'Someone needs prayer. Please pray for them and leave an encouraging message.',
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: Theme.of(context).colorScheme.primary,
-                      fontWeight: FontWeight.w500,
+                      color: const Color(0xFF1F2937),
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                      height: 1.5,
                     ),
                   ),
                 ),
@@ -1055,125 +1072,214 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
       );
     }
 
-    // Main screen with two buttons
+    // Main screen with premium styling
     return SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            const SizedBox(height: 40),
-            // Logo instead of heart icon
-            Image.asset(
-              'assets/images/logo-transparent.png',
-              width: 120,
-              height: 120,
-              fit: BoxFit.contain,
+            const SizedBox(height: 24),
+            // Community icon with gradient circle
+            Container(
+              width: 100,
+              height: 100,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Theme.of(context).colorScheme.primary,
+                    Theme.of(context).colorScheme.primary.withOpacity(0.8),
+                  ],
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                    blurRadius: 25,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
+              ),
+              child: const Icon(
+                Icons.favorite,
+                size: 48,
+                color: Colors.white,
+              ),
             ),
             const SizedBox(height: 24),
+            // Warm welcome heading
             Text(
-              'Welcome to Our Prayer Community',
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+              'Prayer Community',
+              style: Theme.of(context).textTheme.displaySmall?.copyWith(
                 fontWeight: FontWeight.bold,
                 color: Theme.of(context).colorScheme.primary,
+                letterSpacing: -0.5,
+                fontSize: 32,
               ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 16),
-            Text(
-              _getWelcomeMessage(),
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
+            const SizedBox(height: 8),
+            // Warm subtitle
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              child: Text(
+                _getWelcomeMessage(),
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  color: const Color(0xFF9CA3AF),
+                  height: 1.6,
+                  fontSize: 15,
+                ),
+                textAlign: TextAlign.center,
               ),
-              textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 40),
-            
+            const SizedBox(height: 32),
+
+            // Premium action buttons
             // Pray for Others button - only show if prayers remaining AND there are available requests
             if (_prayersRemaining > 0 && _hasAvailableRequests) ...[
-              SizedBox(
+              Container(
                 width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: _onPrayForOthers,
-                  icon: const Icon(Icons.favorite, size: 24),
-                  label: const Text('Pray for Others', style: TextStyle(fontSize: 18)),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Theme.of(context).colorScheme.primary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 18),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Theme.of(context).colorScheme.primary,
+                      Theme.of(context).colorScheme.primary.withOpacity(0.85),
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
                     ),
+                  ],
+                ),
+                child: ElevatedButton(
+                  onPressed: _onPrayForOthers,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.transparent,
+                    foregroundColor: Colors.white,
+                    shadowColor: Colors.transparent,
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.favorite, size: 22),
+                      const SizedBox(width: 12),
+                      const Text(
+                        'Pray for Others',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
             ],
-            
-            
+
             // Request Prayer button - only show if requests remaining
             if (_requestsRemaining > 0) ...[
               SizedBox(
                 width: double.infinity,
-                child: ElevatedButton.icon(
+                child: OutlinedButton(
                   onPressed: _onNeedPrayer,
-                  icon: const Icon(Icons.favorite_border, size: 24),
-                  label: const Text('Request Prayer', style: TextStyle(fontSize: 18)),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Theme.of(context).colorScheme.primary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 18),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.primary,
+                    side: BorderSide(
+                      color: Theme.of(context).colorScheme.primary,
+                      width: 1.5,
                     ),
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.favorite_border, size: 22),
+                      const SizedBox(width: 12),
+                      const Text(
+                        'Request Prayer',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
             ],
-            const SizedBox(height: 32),
-            
-            // Status messages
+
+            // Status text - subtle
             if (_prayersRemaining > 0 || _requestsRemaining > 0) ...[
+              const SizedBox(height: 20),
               Text(
                 _getStatusText(),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                style: const TextStyle(
+                  color: Color(0xFF9CA3AF),
+                  fontSize: 13,
                 ),
                 textAlign: TextAlign.center,
               ),
             ] else ...[
-              // Special message when both limits are reached
+              // Premium thank you message when limits reached
+              const SizedBox(height: 24),
               Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
+                  color: const Color(0xFFF8FAF9),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                    color: const Color(0xFFE5E7EB),
                   ),
                 ),
                 child: Column(
                   children: [
-                    Icon(
-                      Icons.favorite,
-                      color: Theme.of(context).colorScheme.primary,
-                      size: 48,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Thank You for Supporting Our Community!',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.favorite,
                         color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.w600,
+                        size: 40,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      'Thank You!',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: Theme.of(context).colorScheme.primary,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 22,
                       ),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Your prayers and participation mean so much to our community. Please come back tomorrow to continue supporting others and sharing your prayer needs.',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.primary.withOpacity(0.8),
-                        height: 1.4,
+                      'Your prayers mean so much to our community. Come back tomorrow to continue supporting others.',
+                      style: const TextStyle(
+                        color: Color(0xFF6B7280),
+                        fontSize: 15,
+                        height: 1.6,
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -1183,24 +1289,27 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
             ],
             const SizedBox(height: 32),
 
-            // My Requests button at bottom
+            // My Requests button at bottom - balanced sizing
             if (_requests.isNotEmpty)
-              TextButton.icon(
-                onPressed: () {
-                  setState(() {
-                    _showMyRequests = true;
-                  });
-                },
-                icon: Icon(
-                  Icons.person_outline,
-                  size: 20,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                label: Text(
-                  'View My Requests',
-                  style: TextStyle(
-                    fontSize: 16,
+              Center(
+                child: TextButton.icon(
+                  onPressed: () {
+                    setState(() {
+                      _showMyRequests = true;
+                    });
+                  },
+                  icon: Icon(
+                    Icons.auto_stories,
+                    size: 18,
                     color: Theme.of(context).colorScheme.primary,
+                  ),
+                  label: Text(
+                    'View My Requests',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
                   ),
                 ),
               ),
