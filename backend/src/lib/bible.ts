@@ -118,14 +118,13 @@ export async function getChapterContent(chapterId: string, version: string = 'WE
 
   const data: any = await fetchBibleAPI(`/chapter/${ver}/${bookId}/${chapterNum}`);
 
-  // Our new API returns HTML with paragraph formatting
-  // Convert <p> and <sup> to special markers for Flutter
+  // Our new API returns HTML with rich formatting
+  // Keep all HTML tags for frontend to parse (headings, poetry, lists, etc.)
+  // Only convert <sup> to unicode superscripts
   let content = data.content || '';
 
-  // Convert HTML to formatted text with markers
+  // Convert <sup> to superscript numbers (keep all other HTML)
   content = content
-    .replace(/<p>/g, '\n')  // Single line break for paragraphs
-    .replace(/<\/p>/g, '')
     .replace(/<sup>(\d+)<\/sup>/g, (_match: string, num: string) => {
       // Convert to superscript numbers
       const superscriptMap: Record<string, string> = {
