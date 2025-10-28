@@ -1134,24 +1134,24 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
     // Replace with markers we can handle
     content = content
         // Major sections (Psalms BOOK I, II, etc.)
-        .replaceAll(RegExp(r'<h1 class="major-section">(.*?)</h1>', dotAll: true), '##MAJORSECTION##\$1##/MAJORSECTION##')
+        .replaceAllMapped(RegExp(r'<h1 class="major-section">(.*?)</h1>', dotAll: true), (m) => '##MAJORSECTION##${m.group(1)}##/MAJORSECTION##')
         // Major references (Psalms 1—41)
-        .replaceAll(RegExp(r'<p class="major-ref"><em>(.*?)</em></p>', dotAll: true), '##MAJORREF##\$1##/MAJORREF##')
+        .replaceAllMapped(RegExp(r'<p class="major-ref"><em>(.*?)</em></p>', dotAll: true), (m) => '##MAJORREF##${m.group(1)}##/MAJORREF##')
         // Regular headings
-        .replaceAll(RegExp(r'<h2>(.*?)</h2>', dotAll: true), '##MAINTITLE##\$1##/MAINTITLE##')
-        .replaceAll(RegExp(r'<h3>(.*?)</h3>', dotAll: true), '##SUBTITLE##\$1##/SUBTITLE##')
+        .replaceAllMapped(RegExp(r'<h2>(.*?)</h2>', dotAll: true), (m) => '##MAINTITLE##${m.group(1)}##/MAINTITLE##')
+        .replaceAllMapped(RegExp(r'<h3>(.*?)</h3>', dotAll: true), (m) => '##SUBTITLE##${m.group(1)}##/SUBTITLE##')
         // Psalm descriptive titles
-        .replaceAll(RegExp(r'<p class="psalm-title"><em>(.*?)</em></p>', dotAll: true), '##PSALMTITLE##\$1##/PSALMTITLE##')
+        .replaceAllMapped(RegExp(r'<p class="psalm-title"><em>(.*?)</em></p>', dotAll: true), (m) => '##PSALMTITLE##${m.group(1)}##/PSALMTITLE##')
         // Cross references
-        .replaceAll(RegExp(r'<p class="cross-ref"><em>(.*?)</em></p>', dotAll: true), '##XREF##\$1##/XREF##')
+        .replaceAllMapped(RegExp(r'<p class="cross-ref"><em>(.*?)</em></p>', dotAll: true), (m) => '##XREF##${m.group(1)}##/XREF##')
         // Poetry - preserve structure
-        .replaceAll(RegExp(r'<div class="poetry">(.*?)</div>', dotAll: true), '##POETRY##\$1##/POETRY##')
-        .replaceAll(RegExp(r'<div class="poetry-right">(.*?)</div>', dotAll: true), '##POETRYRIGHT##\$1##/POETRYRIGHT##')
-        .replaceAll(RegExp(r'<div class="acrostic">(.*?)</div>', dotAll: true), '##ACROSTIC##\$1##/ACROSTIC##')
+        .replaceAllMapped(RegExp(r'<div class="poetry">(.*?)</div>', dotAll: true), (m) => '##POETRY##${m.group(1)}##/POETRY##')
+        .replaceAllMapped(RegExp(r'<div class="poetry-right">(.*?)</div>', dotAll: true), (m) => '##POETRYRIGHT##${m.group(1)}##/POETRYRIGHT##')
+        .replaceAllMapped(RegExp(r'<div class="acrostic">(.*?)</div>', dotAll: true), (m) => '##ACROSTIC##${m.group(1)}##/ACROSTIC##')
         .replaceAll(RegExp(r'<div class="poetry-break"></div>'), '##POETRYBREAK##')
         // Lists
-        .replaceAll(RegExp(r'<ul class="bible-list">(.*?)</ul>', dotAll: true), '##LIST##\$1##/LIST##')
-        .replaceAll(RegExp(r'<li>(.*?)</li>', dotAll: true), '##LISTITEM##\$1##/LISTITEM##')
+        .replaceAllMapped(RegExp(r'<ul class="bible-list">(.*?)</ul>', dotAll: true), (m) => '##LIST##${m.group(1)}##/LIST##')
+        .replaceAllMapped(RegExp(r'<li>(.*?)</li>', dotAll: true), (m) => '##LISTITEM##${m.group(1)}##/LISTITEM##')
         // Clean up remaining HTML
         .replaceAll('<p>', '\n\n')
         .replaceAll('</p>', '')
