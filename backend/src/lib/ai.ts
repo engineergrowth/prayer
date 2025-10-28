@@ -86,6 +86,7 @@ export async function generateReflectionResponseWithGoogleAI(
 
   const url = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent?key=${process.env.VERTEX_AI_API_KEY}`;
 
+  
   const response = await fetch(url, {
     method: 'POST',
     headers: {
