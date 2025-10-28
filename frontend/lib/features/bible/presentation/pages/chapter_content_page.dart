@@ -572,10 +572,7 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
               ? const EdgeInsets.all(16.0)
               : const EdgeInsets.symmetric(horizontal: 40.0, vertical: 24.0),
             child: Container(
-              constraints: const BoxConstraints(maxWidth: 900),
-              width: isSmallScreen 
-                ? double.infinity 
-                : MediaQuery.of(context).size.width * 0.85,
+              width: double.infinity,
               padding: const EdgeInsets.all(28.0),
               child: SingleChildScrollView(
               child: Column(
