@@ -59,7 +59,7 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
 
   String _wrapVersesAsAnchors(String html) {
     final spanRegex = RegExp(
-      r'(<span[^>]*class="[^"]*\bv\b[^"]*"[^>]*data-sid="([^"]+)"[^>]*>.*?</span>)([\s\S]*?)(?=(<span[^>]*class="[^"]*\bv\b[^"]*"[^>]*data-sid="[^"]+"[^>]*>|$))',
+      r'(<span[^>]*class="[^"]*\bv\b[^"]*"[^>]*>.*?</span>)([\s\S]*?)(?=(<span[^>]*class="[^"]*\bv\b[^"]*"[^>]*data-sid="[^"]+"[^>]*>|$))',
       caseSensitive: false,
       multiLine: true,
     );
@@ -151,6 +151,55 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
         .replaceAll('&gt;', '>');
 
     return withoutTags.replaceAll(RegExp(r'\s+'), ' ').trim();
+  }
+
+  String _colorToCss(Color color) {
+    final rgb = color.value.toRadixString(16).padLeft(8, '0').substring(2);
+    return '#$rgb';
+  }
+
+  String _applyHeadingStyles(String html, ThemeData theme) {
+    final s1Color = _colorToCss(theme.colorScheme.primary);
+    final s2Color = _colorToCss(theme.colorScheme.primary.withOpacity(0.85));
+    const referenceColor = '#9CA3AF';
+
+    String wrapWithStyle(String html, RegExp regex, String style) {
+      return html.replaceAllMapped(regex, (match) {
+        final open = match.group(1)!;
+        final inner = match.group(2)!;
+        final close = match.group(3)!;
+
+        // If the inner already has a span wrapper, avoid nesting multiple times.
+        if (inner.trimLeft().startsWith('<span data-styled="true"')) {
+          return match.group(0)!;
+        }
+
+        return '$open<span data-styled="true" style="$style">$inner</span>$close';
+      });
+    }
+
+    html = wrapWithStyle(
+      html,
+      RegExp(r'(<p[^>]*class="[^"]*\bs1\b[^>]*">)([\s\S]*?)(</p>)'),
+      'display:block;color:$s1Color;font-weight:700;font-size:${_fontSize + 6}px;margin-top:20px;margin-bottom:10px;letter-spacing:-0.5px;'
+      'font-family:inherit;',
+    );
+
+    html = wrapWithStyle(
+      html,
+      RegExp(r'(<p[^>]*class="[^"]*\bs2\b[^>]*">)([\s\S]*?)(</p>)'),
+      'display:block;color:$s2Color;font-weight:600;font-size:${_fontSize + 3}px;margin-top:16px;margin-bottom:8px;letter-spacing:-0.3px;'
+      'font-family:inherit;',
+    );
+
+    html = wrapWithStyle(
+      html,
+      RegExp(r'(<p[^>]*class="[^"]*\br\b[^>]*">)([\s\S]*?)(</p>)'),
+      'display:block;color:$referenceColor;font-style:italic;font-size:${_fontSize - 2}px;margin-top:2px;margin-bottom:10px;'
+      'font-family:inherit;',
+    );
+
+    return html;
   }
 
   // Superscript digits for verse numbers
@@ -1599,8 +1648,10 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
               child: contentAsync.when(
                 data: (content) {
                   final processedHtml = _wrapVersesAsAnchors(content.content);
-                  final verseTextColor = Theme.of(context).textTheme.bodyMedium?.color ?? const Color(0xFF374151);
-                  final verseHighlightColor = Theme.of(context).colorScheme.primary.withOpacity(0.15);
+                  final theme = Theme.of(context);
+                  final themedHtml = _applyHeadingStyles(processedHtml, theme);
+                  final verseTextColor = theme.textTheme.bodyMedium?.color ?? const Color(0xFF374151);
+                  final verseHighlightColor = theme.colorScheme.primary.withOpacity(0.15);
 
                   return SingleChildScrollView(
                     padding: EdgeInsets.zero,
@@ -1614,7 +1665,7 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                             color: Color(0xFFF8FAF9),
                           ),
                           child: Html(
-                            data: processedHtml,
+                            data: themedHtml,
                             style: {
                               "a.verse": Style(
                                 textDecoration: TextDecoration.none,
@@ -1633,8 +1684,36 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                                 lineHeight: LineHeight.number(1.7),
                                 color: verseTextColor,
                               ),
+                              "h1": Style(
+                                fontSize: FontSize(_fontSize + 8),
+                                fontWeight: FontWeight.w700,
+                                color: Theme.of(context).colorScheme.primary,
+                                margin: Margins.only(top: 24, bottom: 12),
+                                letterSpacing: -0.5,
+                              ),
+                              "h2": Style(
+                                fontSize: FontSize(_fontSize + 6),
+                                fontWeight: FontWeight.w700,
+                                color: Theme.of(context).colorScheme.primary,
+                                margin: Margins.only(top: 20, bottom: 10),
+                                letterSpacing: -0.5,
+                              ),
+                              "h3": Style(
+                                fontSize: FontSize(_fontSize + 4),
+                                fontWeight: FontWeight.w600,
+                                color: Theme.of(context).colorScheme.primary.withOpacity(0.9),
+                                margin: Margins.only(top: 18, bottom: 8),
+                                letterSpacing: -0.3,
+                              ),
                               // Main headings - bold, primary color
                               "p.s1": Style(
+                                fontSize: FontSize(_fontSize + 6),
+                                fontWeight: FontWeight.w700,
+                                color: Theme.of(context).colorScheme.primary,
+                                margin: Margins.only(top: 20, bottom: 10),
+                                letterSpacing: -0.5,
+                              ),
+                              ".s1": Style(
                                 fontSize: FontSize(_fontSize + 6),
                                 fontWeight: FontWeight.w700,
                                 color: Theme.of(context).colorScheme.primary,
@@ -1649,8 +1728,21 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                                 margin: Margins.only(top: 16, bottom: 8),
                                 letterSpacing: -0.3,
                               ),
+                              ".s2": Style(
+                                fontSize: FontSize(_fontSize + 3),
+                                fontWeight: FontWeight.w600,
+                                color: Theme.of(context).colorScheme.primary.withOpacity(0.85),
+                                margin: Margins.only(top: 16, bottom: 8),
+                                letterSpacing: -0.3,
+                              ),
                               // Cross-references - small, italic, gray
                               "p.r": Style(
+                                fontSize: FontSize(_fontSize - 2),
+                                fontStyle: FontStyle.italic,
+                                color: const Color(0xFF9CA3AF),
+                                margin: Margins.only(top: 2, bottom: 10),
+                              ),
+                              ".r": Style(
                                 fontSize: FontSize(_fontSize - 2),
                                 fontStyle: FontStyle.italic,
                                 color: const Color(0xFF9CA3AF),
