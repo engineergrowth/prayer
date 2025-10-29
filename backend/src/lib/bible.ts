@@ -9,6 +9,7 @@ const BIBLE_ID_MAP: Record<string, string> = {
   'BSB': 'bba9f40183526463-01', // Berean Standard Bible
   'KJV': 'de4e12af7f28f599-01', // King James Version
   'WEB': '9879dbb7cfe39e4d-01', // World English Bible
+  'LSV': '01b29f4b342acc35-01', // Literal Standard Version
 };
 
 export interface BibleBook {
@@ -80,6 +81,7 @@ export async function getAvailableVersions(): Promise<{ abbreviation: string; na
     { abbreviation: 'BSB', name: 'Berean Standard Bible', isDefault: true },
     { abbreviation: 'KJV', name: 'King James Version', isDefault: false },
     { abbreviation: 'WEB', name: 'World English Bible', isDefault: false },
+    { abbreviation: 'LSV', name: 'Literal Standard Version', isDefault: false },
   ];
 }
 
