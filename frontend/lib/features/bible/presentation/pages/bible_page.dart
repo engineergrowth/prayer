@@ -249,14 +249,15 @@ class _BiblePageState extends ConsumerState<BiblePage> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (context) => Container(
-        padding: const EdgeInsets.symmetric(vertical: 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+      builder: (context) => DraggableScrollableSheet(
+        initialChildSize: 0.5,
+        minChildSize: 0.3,
+        maxChildSize: 0.9,
+        expand: false,
+        builder: (context, scrollController) => Column(
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.all(24),
               child: Text(
                 'Choose Translation',
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
@@ -264,34 +265,40 @@ class _BiblePageState extends ConsumerState<BiblePage> {
                 ),
               ),
             ),
-            const SizedBox(height: 16),
-            ...versions.map((version) {
-              final isSelected = version['abbreviation']! == currentVersion;
-              return ListTile(
-                leading: Icon(
-                  Icons.check,
-                  color: isSelected
-                      ? Theme.of(context).colorScheme.primary
-                      : Colors.transparent,
-                ),
-                title: Text(
-                  version['abbreviation']!,
-                  style: TextStyle(
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                  ),
-                ),
-                subtitle: Text(version['name']!),
-                onTap: () async {
-                  final service = ref.read(bibleServiceProvider);
-                  await service.updateVersion(version['abbreviation']!);
-                  ref.invalidate(bibleBooksProvider);
-                  ref.invalidate(currentBibleVersionProvider);
-                  if (context.mounted) {
-                    Navigator.of(context).pop();
-                  }
+            Expanded(
+              child: ListView.builder(
+                controller: scrollController,
+                itemCount: versions.length,
+                itemBuilder: (context, index) {
+                  final version = versions[index];
+                  final isSelected = version['abbreviation']! == currentVersion;
+                  return ListTile(
+                    leading: Icon(
+                      Icons.check,
+                      color: isSelected
+                          ? Theme.of(context).colorScheme.primary
+                          : Colors.transparent,
+                    ),
+                    title: Text(
+                      version['abbreviation']!,
+                      style: TextStyle(
+                        fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                      ),
+                    ),
+                    subtitle: Text(version['name']!),
+                    onTap: () async {
+                      final service = ref.read(bibleServiceProvider);
+                      await service.updateVersion(version['abbreviation']!);
+                      ref.invalidate(bibleBooksProvider);
+                      ref.invalidate(currentBibleVersionProvider);
+                      if (context.mounted) {
+                        Navigator.of(context).pop();
+                      }
+                    },
+                  );
                 },
-              );
-            }).toList(),
+              ),
+            ),
           ],
         ),
       ),
