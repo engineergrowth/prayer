@@ -25,9 +25,7 @@ class ChapterContentPage extends ConsumerStatefulWidget {
 
 class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
   double _fontSize = 18.0;
-  String? _selectedVerse;
-  String? _selectedVerseText;
-  final Map<String, String> _verseTexts = {}; // Store verse number -> text mapping
+  final Map<String, String> _verseTextsBySid = {}; // Stores verse SID -> text
   Set<String> _versesWithNotes = {}; // Track which verses have notes
 
   String get bookId => widget.chapterId.split('.')[0];
@@ -59,6 +57,102 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
     }
   }
 
+  String _wrapVersesAsAnchors(String html) {
+    final spanRegex = RegExp(
+      r'(<span[^>]*class="[^"]*\bv\b[^"]*"[^>]*data-sid="([^"]+)"[^>]*>.*?</span>)([\s\S]*?)(?=(<span[^>]*class="[^"]*\bv\b[^"]*"[^>]*data-sid="[^"]+"[^>]*>|$))',
+      caseSensitive: false,
+      multiLine: true,
+    );
+
+    _verseTextsBySid.clear();
+
+    final spanMatches = spanRegex.allMatches(html).toList();
+    if (spanMatches.isNotEmpty) {
+      return html.replaceAllMapped(spanRegex, (match) {
+        final verseSpan = match.group(1)!;
+        final sid = match.group(2)!;
+        final verseRemainder = match.group(3) ?? '';
+        final verseHtml = '$verseSpan$verseRemainder';
+
+        final verseText = _stripHtmlTags(verseHtml);
+        _verseTextsBySid[sid] = verseText;
+
+        final verseNumber = sid.split('.').last;
+        final hasNote = _versesWithNotes.contains(verseNumber);
+        final classes = hasNote ? 'verse has-note' : 'verse';
+
+        return '<a class="$classes" data-sid="$sid" data-verse="$verseNumber" href="verse:$sid">$verseHtml</a>';
+      });
+    }
+
+    // Fallback: handle chapters that only include superscript digits for verse markers.
+    final buffer = StringBuffer();
+    final verseHtmlBuffer = StringBuffer();
+    String? currentSid;
+    bool insideVerse = false;
+
+    int i = 0;
+    while (i < html.length) {
+      final char = html[i];
+
+      if (_isSuperscriptDigit(char)) {
+        // Close the previous verse, if any.
+        if (insideVerse && currentSid != null) {
+          _verseTextsBySid[currentSid] = _stripHtmlTags(verseHtmlBuffer.toString());
+          verseHtmlBuffer.clear();
+          buffer.write('</a>');
+          insideVerse = false;
+        }
+
+        // Collect the full superscript (may be multiple digits).
+        final superscriptBuffer = StringBuffer();
+        int j = i;
+        while (j < html.length && _isSuperscriptDigit(html[j])) {
+          superscriptBuffer.write(html[j]);
+          j++;
+        }
+        final superscriptDigits = superscriptBuffer.toString();
+        final verseNumber = _superscriptToNormal(superscriptDigits);
+        final sid = '${widget.chapterId}.$verseNumber';
+        final hasNote = _versesWithNotes.contains(verseNumber);
+        final classes = hasNote ? 'verse has-note' : 'verse';
+
+        buffer.write('<a class="$classes" data-sid="$sid" data-verse="$verseNumber" href="verse:$sid">');
+        buffer.write(superscriptDigits);
+        verseHtmlBuffer.write(superscriptDigits);
+
+        insideVerse = true;
+        currentSid = sid;
+        i = j;
+        continue;
+      }
+
+      if (insideVerse) {
+        verseHtmlBuffer.write(char);
+      }
+      buffer.write(char);
+      i++;
+    }
+
+    if (insideVerse && currentSid != null) {
+      _verseTextsBySid[currentSid] = _stripHtmlTags(verseHtmlBuffer.toString());
+      buffer.write('</a>');
+    }
+
+    return buffer.toString();
+  }
+
+  String _stripHtmlTags(String html) {
+    final withoutTags = html
+        .replaceAll(RegExp(r'<[^>]*>'), ' ')
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll('&amp;', '&')
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>');
+
+    return withoutTags.replaceAll(RegExp(r'\s+'), ' ').trim();
+  }
+
   // Superscript digits for verse numbers
   static const _superscriptDigits = '⁰¹²³⁴⁵⁶⁷⁸⁹';
   static const _normalDigits = '0123456789';
@@ -75,11 +169,6 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
   }
 
   void _showVerseActions(String verseNumber, String verseText) async {
-    setState(() {
-      _selectedVerse = verseNumber;
-      _selectedVerseText = verseText;
-    });
-
     // Check if there's an existing note and load it
     final hasNote = _versesWithNotes.contains(verseNumber);
     String? existingNoteText;
@@ -1161,7 +1250,7 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
     }
 
     // Clear verse texts map before parsing
-    _verseTexts.clear();
+    _verseTextsBySid.clear();
 
     // Split by special markers first
     int lastIndex = 0;
@@ -1260,7 +1349,7 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
         // If we have a previous verse, add it as a complete clickable span
         if (currentVerseNumber != null && currentVerseText.isNotEmpty) {
           final verseText = currentVerseText.toString();
-          _verseTexts[currentVerseNumber] = verseText.trim();
+          _verseTextsBySid[currentVerseNumber] = verseText.trim();
 
           // Add the complete verse (number + text) as one clickable span
           final verseNum = currentVerseNumber;
@@ -1329,7 +1418,7 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
     // Add the last verse if we have one
     if (currentVerseNumber != null && currentVerseText.isNotEmpty) {
       final verseText = currentVerseText.toString();
-      _verseTexts[currentVerseNumber] = verseText.trim();
+      _verseTextsBySid[currentVerseNumber] = verseText.trim();
 
       final verseNum = currentVerseNumber;
       final hasNote = _versesWithNotes.contains(verseNum);
@@ -1508,143 +1597,170 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
             // Content
             Expanded(
               child: contentAsync.when(
-        data: (content) => SingleChildScrollView(
-            padding: EdgeInsets.zero,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(24),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFF8FAF9),
-                  ),
-                  child: Html(
-                    data: content.content,
-                    style: {
-                      "body": Style(
-                        margin: Margins.zero,
-                        padding: HtmlPaddings.zero,
-                        fontSize: FontSize(_fontSize),
-                        lineHeight: LineHeight.number(1.7),
-                        color: const Color(0xFF374151),
-                      ),
-                      // Main headings - bold, primary color
-                      "p.s1": Style(
-                        fontSize: FontSize(_fontSize + 6),
-                        fontWeight: FontWeight.w700,
-                        color: Theme.of(context).colorScheme.primary,
-                        margin: Margins.only(top: 20, bottom: 10),
-                        letterSpacing: -0.5,
-                      ),
-                      // Subheadings - medium weight, primary
-                      "p.s2": Style(
-                        fontSize: FontSize(_fontSize + 3),
-                        fontWeight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.primary.withOpacity(0.85),
-                        margin: Margins.only(top: 16, bottom: 8),
-                        letterSpacing: -0.3,
-                      ),
-                      // Cross-references - small, italic, gray
-                      "p.r": Style(
-                        fontSize: FontSize(_fontSize - 2),
-                        fontStyle: FontStyle.italic,
-                        color: const Color(0xFF9CA3AF),
-                        margin: Margins.only(top: 2, bottom: 10),
-                      ),
-                      // Poetry lines
-                      "p.q1": Style(
-                        margin: Margins.only(left: 0, bottom: 4),
-                        fontSize: FontSize(_fontSize),
-                        color: const Color(0xFF4B5563),
-                        lineHeight: LineHeight.number(1.8),
-                      ),
-                      "p.q2": Style(
-                        margin: Margins.only(left: 24, bottom: 4),
-                        fontSize: FontSize(_fontSize),
-                        color: const Color(0xFF4B5563),
-                        lineHeight: LineHeight.number(1.8),
-                      ),
-                      // Psalm titles - italic, medium gray
-                      "p.d": Style(
-                        fontStyle: FontStyle.italic,
-                        color: const Color(0xFF6B7280),
-                        fontSize: FontSize(_fontSize - 1),
-                        margin: Margins.only(bottom: 8),
-                      ),
-                      // Regular paragraphs
-                      "p.m": Style(
-                        margin: Margins.only(bottom: 12),
-                        fontSize: FontSize(_fontSize),
-                        color: const Color(0xFF374151),
-                        lineHeight: LineHeight.number(1.7),
-                      ),
-                      // Blank lines
-                      "p.b": Style(
-                        margin: Margins.only(top: 12, bottom: 12),
-                      ),
-                    },
-                  ),
-                ),
-              const SizedBox(height: 40),
-              chaptersAsync.when(
-                data: (chapters) {
-                  final currentIndex = chapters.indexWhere((ch) => ch.id == widget.chapterId);
-                  final hasPrevious = currentIndex > 0;
-                  final hasNext = currentIndex < chapters.length - 1;
+                data: (content) {
+                  final processedHtml = _wrapVersesAsAnchors(content.content);
+                  final verseTextColor = Theme.of(context).textTheme.bodyMedium?.color ?? const Color(0xFF374151);
+                  final verseHighlightColor = Theme.of(context).colorScheme.primary.withOpacity(0.15);
 
-                  return Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      if (hasPrevious)
-                        IconButton(
-                          onPressed: () {
-                            final prevChapter = chapters[currentIndex - 1];
-                            context.go(
-                              '/main/bible/chapter/${prevChapter.id}',
-                              extra: prevChapter.reference,
+                  return SingleChildScrollView(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(24),
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFF8FAF9),
+                          ),
+                          child: Html(
+                            data: processedHtml,
+                            style: {
+                              "a.verse": Style(
+                                textDecoration: TextDecoration.none,
+                                color: verseTextColor,
+                                margin: Margins.zero,
+                                padding: HtmlPaddings.zero,
+                              ),
+                              "a.verse.has-note": Style(
+                                backgroundColor: verseHighlightColor,
+                                padding: HtmlPaddings.symmetric(horizontal: 4, vertical: 2),
+                              ),
+                              "body": Style(
+                                margin: Margins.zero,
+                                padding: HtmlPaddings.zero,
+                                fontSize: FontSize(_fontSize),
+                                lineHeight: LineHeight.number(1.7),
+                                color: verseTextColor,
+                              ),
+                              // Main headings - bold, primary color
+                              "p.s1": Style(
+                                fontSize: FontSize(_fontSize + 6),
+                                fontWeight: FontWeight.w700,
+                                color: Theme.of(context).colorScheme.primary,
+                                margin: Margins.only(top: 20, bottom: 10),
+                                letterSpacing: -0.5,
+                              ),
+                              // Subheadings - medium weight, primary
+                              "p.s2": Style(
+                                fontSize: FontSize(_fontSize + 3),
+                                fontWeight: FontWeight.w600,
+                                color: Theme.of(context).colorScheme.primary.withOpacity(0.85),
+                                margin: Margins.only(top: 16, bottom: 8),
+                                letterSpacing: -0.3,
+                              ),
+                              // Cross-references - small, italic, gray
+                              "p.r": Style(
+                                fontSize: FontSize(_fontSize - 2),
+                                fontStyle: FontStyle.italic,
+                                color: const Color(0xFF9CA3AF),
+                                margin: Margins.only(top: 2, bottom: 10),
+                              ),
+                              // Poetry lines
+                              "p.q1": Style(
+                                margin: Margins.only(left: 0, bottom: 4),
+                                fontSize: FontSize(_fontSize),
+                                color: const Color(0xFF4B5563),
+                                lineHeight: LineHeight.number(1.8),
+                              ),
+                              "p.q2": Style(
+                                margin: Margins.only(left: 24, bottom: 4),
+                                fontSize: FontSize(_fontSize),
+                                color: const Color(0xFF4B5563),
+                                lineHeight: LineHeight.number(1.8),
+                              ),
+                              // Psalm titles - italic, medium gray
+                              "p.d": Style(
+                                fontStyle: FontStyle.italic,
+                                color: const Color(0xFF6B7280),
+                                fontSize: FontSize(_fontSize - 1),
+                                margin: Margins.only(bottom: 8),
+                              ),
+                              // Regular paragraphs
+                              "p.m": Style(
+                                margin: Margins.only(bottom: 12),
+                                fontSize: FontSize(_fontSize),
+                                color: const Color(0xFF374151),
+                                lineHeight: LineHeight.number(1.7),
+                              ),
+                              // Blank lines
+                              "p.b": Style(
+                                margin: Margins.only(top: 12, bottom: 12),
+                              ),
+                            },
+                            onLinkTap: (url, attributes, element) {
+                              if (url == null || !url.startsWith('verse:')) {
+                                return;
+                              }
+
+                              final sid = url.substring('verse:'.length);
+                              final verseNumber = attributes['data-verse'] ?? sid.split('.').last;
+                              final verseText = _verseTextsBySid[sid] ?? '';
+
+                              _showVerseActions(verseNumber, verseText);
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 40),
+                        chaptersAsync.when(
+                          data: (chapters) {
+                            final currentIndex = chapters.indexWhere((ch) => ch.id == widget.chapterId);
+                            final hasPrevious = currentIndex > 0;
+                            final hasNext = currentIndex < chapters.length - 1;
+
+                            return Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                if (hasPrevious)
+                                  IconButton(
+                                    onPressed: () {
+                                      final prevChapter = chapters[currentIndex - 1];
+                                      context.go(
+                                        '/main/bible/chapter/${prevChapter.id}',
+                                        extra: prevChapter.reference,
+                                      );
+                                    },
+                                    icon: const Icon(Icons.chevron_left),
+                                    iconSize: 32,
+                                    color: Theme.of(context).colorScheme.primary,
+                                    style: IconButton.styleFrom(
+                                      backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                                      shape: const CircleBorder(),
+                                    ),
+                                  )
+                                else
+                                  const SizedBox(width: 48),
+                                if (hasNext)
+                                  IconButton(
+                                    onPressed: () {
+                                      final nextChapter = chapters[currentIndex + 1];
+                                      context.go(
+                                        '/main/bible/chapter/${nextChapter.id}',
+                                        extra: nextChapter.reference,
+                                      );
+                                    },
+                                    icon: const Icon(Icons.chevron_right),
+                                    iconSize: 32,
+                                    color: Theme.of(context).colorScheme.primary,
+                                    style: IconButton.styleFrom(
+                                      backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                                      shape: const CircleBorder(),
+                                    ),
+                                  )
+                                else
+                                  const SizedBox(width: 48),
+                              ],
                             );
                           },
-                          icon: const Icon(Icons.chevron_left),
-                          iconSize: 32,
-                          color: Theme.of(context).colorScheme.primary,
-                          style: IconButton.styleFrom(
-                            backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-                            shape: const CircleBorder(),
-                          ),
-                        )
-                      else
-                        const SizedBox(width: 48),
-                      if (hasNext)
-                        IconButton(
-                          onPressed: () {
-                            final nextChapter = chapters[currentIndex + 1];
-                            context.go(
-                              '/main/bible/chapter/${nextChapter.id}',
-                              extra: nextChapter.reference,
-                            );
-                          },
-                          icon: const Icon(Icons.chevron_right),
-                          iconSize: 32,
-                          color: Theme.of(context).colorScheme.primary,
-                          style: IconButton.styleFrom(
-                            backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-                            shape: const CircleBorder(),
-                          ),
-                        )
-                      else
-                        const SizedBox(width: 48),
-                    ],
+                          loading: () => const SizedBox.shrink(),
+                          error: (_, __) => const SizedBox.shrink(),
+                        ),
+                        const SizedBox(height: 20),
+                      ],
+                    ),
                   );
                 },
-                loading: () => const SizedBox.shrink(),
-                error: (_, __) => const SizedBox.shrink(),
-              ),
-                const SizedBox(height: 20),
-              ],
-            ),
-          ),
-        loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stack) => Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
