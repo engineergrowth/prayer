@@ -1148,18 +1148,20 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
         .replaceAllMapped(RegExp(r'<div class="poetry">(.*?)</div>', dotAll: true), (m) => '##POETRY##${m.group(1)}##/POETRY##')
         .replaceAllMapped(RegExp(r'<div class="poetry-right">(.*?)</div>', dotAll: true), (m) => '##POETRYRIGHT##${m.group(1)}##/POETRYRIGHT##')
         .replaceAllMapped(RegExp(r'<div class="acrostic">(.*?)</div>', dotAll: true), (m) => '##ACROSTIC##${m.group(1)}##/ACROSTIC##')
-        .replaceAll(RegExp(r'<div class="poetry-break"></div>'), '##POETRYBREAK##')
+        .replaceAll(RegExp(r'<div class="poetry-break"></div>'), '##POETRYBREAK####/POETRYBREAK##')
         // Lists
         .replaceAllMapped(RegExp(r'<ul class="bible-list">(.*?)</ul>', dotAll: true), (m) => '##LIST##${m.group(1)}##/LIST##')
         .replaceAllMapped(RegExp(r'<li>(.*?)</li>', dotAll: true), (m) => '##LISTITEM##${m.group(1)}##/LISTITEM##')
         // Clean up remaining HTML
-        .replaceAll('<p>', '\n\n')
+        .replaceAll('<p>', '\n')
         .replaceAll('</p>', '')
-        .replaceAll('<div class="blank-line"></div>', '\n')
-        .replaceAll(RegExp(r'<div[^>]*>'), '')
-        .replaceAll('</div>', '');
+        .replaceAll('<div class="blank-line"></div>', '\n');
+        // Don't strip divs globally - poetry needs them for line structure
 
-    final combinedRegex = RegExp(r'##(MAJORSECTION|MAJORREF|MAINTITLE|SUBTITLE|PSALMTITLE|XREF|POETRY|POETRYRIGHT|POETRYBREAK|ACROSTIC|LIST|LISTITEM|TITLE)##(.*?)##/\1##');
+    final combinedRegex = RegExp(
+      r'##(MAJORSECTION|MAJORREF|MAINTITLE|SUBTITLE|PSALMTITLE|XREF|POETRY|POETRYRIGHT|POETRYBREAK|ACROSTIC|LIST|LISTITEM|TITLE)##(.*?)##/\1##',
+      dotAll: true,
+    );
 
     // Debug: Check for title markers
     final matches = combinedRegex.allMatches(content);
@@ -1175,7 +1177,10 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
     for (final match in combinedRegex.allMatches(content)) {
       // Parse text before marker (may contain verses)
       if (match.start > lastIndex) {
-        spans.addAll(_parseVerses(content.substring(lastIndex, match.start), context));
+        final betweenText = content.substring(lastIndex, match.start)
+            .replaceAll(RegExp(r'<div[^>]*>'), '')
+            .replaceAll('</div>', '');
+        spans.addAll(_parseVerses(betweenText, context));
       }
 
       final type = match.group(1) ?? '';
@@ -1208,23 +1213,23 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
       } else if (type == 'MAINTITLE') {
         // Main section heading (e.g., "The Creation")
         spans.add(TextSpan(
-          text: '\n$text\n',
+          text: '\n$text',
           style: TextStyle(
             fontSize: _fontSize + 4,
             fontWeight: FontWeight.bold,
             color: Theme.of(context).colorScheme.primary,
-            height: 1.6,
+            height: 1.3,
           ),
         ));
       } else if (type == 'SUBTITLE') {
         // Subheading (e.g., "The First Day")
         spans.add(TextSpan(
-          text: '\n$text\n',
+          text: '\n$text',
           style: TextStyle(
             fontSize: _fontSize + 2,
             fontWeight: FontWeight.w600,
             color: Theme.of(context).colorScheme.primary.withOpacity(0.8),
-            height: 1.5,
+            height: 1.25,
           ),
         ));
       } else if (type == 'PSALMTITLE') {
@@ -1239,9 +1244,9 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
           ),
         ));
       } else if (type == 'XREF') {
-        // Cross references
+        // Cross references - add extra space after for poetry
         spans.add(TextSpan(
-          text: '$text\n',
+          text: '\n$text\n\n',
           style: TextStyle(
             fontSize: _fontSize - 3,
             fontStyle: FontStyle.italic,
@@ -1250,47 +1255,50 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
           ),
         ));
       } else if (type == 'POETRY' || type == 'POETRYRIGHT' || type == 'ACROSTIC') {
-        // Poetry sections - parse verses within poetry
-        final poetrySpans = _parseVerses(text, context);
-        if (type == 'POETRYRIGHT') {
-          // Right-aligned poetry like "Selah"
-          spans.add(TextSpan(
-            text: '\n',
-            style: TextStyle(fontSize: _fontSize * 0.5),
-          ));
-          spans.addAll(poetrySpans);
-          spans.add(TextSpan(
-            text: '\n',
-            style: TextStyle(fontSize: _fontSize * 0.5),
-          ));
-        } else {
-          spans.addAll(poetrySpans);
+        // Poetry sections - split by </div> to separate lines
+        // Clean up div tags and split into individual lines
+        final cleanedText = text
+            .replaceAll(RegExp(r'<div[^>]*>'), '')
+            .replaceAll('</div>', '|||LINE_BREAK|||');
+        
+        final lines = cleanedText.split('|||LINE_BREAK|||');
+        
+        for (final line in lines) {
+          final trimmedLine = line.trim();
+          if (trimmedLine.isNotEmpty) {
+            final lineSpans = _parseVerses(trimmedLine, context);
+            spans.addAll(lineSpans);
+            spans.add(const TextSpan(text: '\n'));
+          }
         }
       } else if (type == 'POETRYBREAK') {
         // Blank line in poetry
         spans.add(TextSpan(
-          text: '\n',
+          text: '\n\n',
           style: TextStyle(fontSize: _fontSize * 0.8),
         ));
       } else if (type == 'LIST') {
-        // List - parse verses within list items
-        spans.add(TextSpan(
-          text: '\n',
-          style: TextStyle(fontSize: _fontSize * 0.5),
-        ));
-        spans.addAll(_parseVerses(text, context));
+        // Render list items inline (no bullets), just subtle spacing
+        final itemRegex = RegExp(r'##LISTITEM##(.*?)##/LISTITEM##', dotAll: true);
+        final itemMatches = itemRegex.allMatches(text).toList();
+        if (itemMatches.isEmpty) {
+          spans.addAll(_parseVerses(text, context));
+        } else {
+          for (final m in itemMatches) {
+            final itemText = m.group(1) ?? '';
+            final listItemSpans = _parseVerses(itemText, context);
+            // Indent subtly (en spaces) and tighten line height for compact list look
+            spans.add(const TextSpan(text: '\u2002\u2002'));
+            spans.add(TextSpan(children: listItemSpans, style: TextStyle(height: 1.5)));
+            spans.add(const TextSpan(text: '\n'));
+          }
+        }
       } else if (type == 'LISTITEM') {
-        // Individual list item
+        // Individual list item (fallback) without bullets
         final listItemSpans = _parseVerses(text, context);
-        spans.add(TextSpan(
-          text: '  • ',
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.primary,
-            fontSize: _fontSize,
-          ),
-        ));
-        spans.addAll(listItemSpans);
-        spans.add(TextSpan(text: '\n'));
+        spans.add(const TextSpan(text: '\u2002\u2002'));
+        spans.add(TextSpan(children: listItemSpans, style: TextStyle(height: 1.5)));
+        spans.add(const TextSpan(text: '\n'));
       } else if (type == 'TITLE') {
         // Skip old TITLE format
         continue;
@@ -1301,7 +1309,10 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
 
     // Parse remaining text (may contain verses)
     if (lastIndex < content.length) {
-      spans.addAll(_parseVerses(content.substring(lastIndex), context));
+      final remainingText = content.substring(lastIndex)
+          .replaceAll(RegExp(r'<div[^>]*>'), '')
+          .replaceAll('</div>', '');
+      spans.addAll(_parseVerses(remainingText, context));
     }
 
     return spans;
