@@ -10,6 +10,8 @@ const BIBLE_ID_MAP: Record<string, string> = {
   'KJV': 'de4e12af7f28f599-01', // King James Version
   'WEB': '9879dbb7cfe39e4d-01', // World English Bible
   'LSV': '01b29f4b342acc35-01', // Literal Standard Version
+  'ASV': '06125adad2d5898a-01', // American Standard Version
+  'EMT': '55ec700d9e0d77ea-01', // English Majority Text Version
 };
 
 export interface BibleBook {
@@ -82,6 +84,8 @@ export async function getAvailableVersions(): Promise<{ abbreviation: string; na
     { abbreviation: 'KJV', name: 'King James Version', isDefault: false },
     { abbreviation: 'WEB', name: 'World English Bible', isDefault: false },
     { abbreviation: 'LSV', name: 'Literal Standard Version', isDefault: false },
+    { abbreviation: 'ASV', name: 'American Standard Version', isDefault: false },
+    { abbreviation: 'EMT', name: 'English Majority Text', isDefault: false },
   ];
 }
 
