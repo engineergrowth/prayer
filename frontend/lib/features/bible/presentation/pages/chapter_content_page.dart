@@ -1509,26 +1509,15 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
             Expanded(
               child: contentAsync.when(
         data: (content) => SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
+            padding: EdgeInsets.zero,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Container(
+                  width: double.infinity,
                   padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAF9),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: const Color(0xFFE5E7EB),
-                      width: 1,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.03),
-                        blurRadius: 10,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFF8FAF9),
                   ),
                   child: Html(
                     data: content.content,
