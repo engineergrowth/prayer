@@ -1513,62 +1513,89 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Html(
-                  data: content.content,
-                  style: {
-                    "body": Style(
-                      margin: Margins.zero,
-                      padding: HtmlPaddings.zero,
-                      fontSize: FontSize(_fontSize),
-                      lineHeight: LineHeight.number(1.6),
+                Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAF9),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: const Color(0xFFE5E7EB),
+                      width: 1,
                     ),
-                    // Main headings
-                    "p.s1": Style(
-                      fontSize: FontSize(_fontSize + 4),
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).colorScheme.primary,
-                      margin: Margins.only(top: 12, bottom: 6),
-                    ),
-                    // Subheadings
-                    "p.s2": Style(
-                      fontSize: FontSize(_fontSize + 2),
-                      fontWeight: FontWeight.w600,
-                      color: Theme.of(context).colorScheme.primary.withOpacity(0.8),
-                      margin: Margins.only(top: 10, bottom: 4),
-                    ),
-                    // Cross-references
-                    "p.r": Style(
-                      fontSize: FontSize(_fontSize - 3),
-                      fontStyle: FontStyle.italic,
-                      color: Colors.grey[600],
-                      margin: Margins.only(top: 2, bottom: 8),
-                    ),
-                    // Poetry lines
-                    "p.q1": Style(
-                      margin: Margins.only(left: 0, bottom: 2),
-                      fontSize: FontSize(_fontSize),
-                    ),
-                    "p.q2": Style(
-                      margin: Margins.only(left: 20, bottom: 2),
-                      fontSize: FontSize(_fontSize),
-                    ),
-                    // Psalm titles
-                    "p.d": Style(
-                      fontStyle: FontStyle.italic,
-                      color: Colors.grey[700],
-                      fontSize: FontSize(_fontSize - 2),
-                      margin: Margins.only(bottom: 6),
-                    ),
-                    // Regular paragraphs
-                    "p.m": Style(
-                      margin: Margins.only(bottom: 8),
-                      fontSize: FontSize(_fontSize),
-                    ),
-                    // Blank lines
-                    "p.b": Style(
-                      margin: Margins.only(top: 8, bottom: 8),
-                    ),
-                  },
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.03),
+                        blurRadius: 10,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Html(
+                    data: content.content,
+                    style: {
+                      "body": Style(
+                        margin: Margins.zero,
+                        padding: HtmlPaddings.zero,
+                        fontSize: FontSize(_fontSize),
+                        lineHeight: LineHeight.number(1.7),
+                        color: const Color(0xFF374151),
+                      ),
+                      // Main headings - bold, primary color
+                      "p.s1": Style(
+                        fontSize: FontSize(_fontSize + 6),
+                        fontWeight: FontWeight.w700,
+                        color: Theme.of(context).colorScheme.primary,
+                        margin: Margins.only(top: 20, bottom: 10),
+                        letterSpacing: -0.5,
+                      ),
+                      // Subheadings - medium weight, primary
+                      "p.s2": Style(
+                        fontSize: FontSize(_fontSize + 3),
+                        fontWeight: FontWeight.w600,
+                        color: Theme.of(context).colorScheme.primary.withOpacity(0.85),
+                        margin: Margins.only(top: 16, bottom: 8),
+                        letterSpacing: -0.3,
+                      ),
+                      // Cross-references - small, italic, gray
+                      "p.r": Style(
+                        fontSize: FontSize(_fontSize - 2),
+                        fontStyle: FontStyle.italic,
+                        color: const Color(0xFF9CA3AF),
+                        margin: Margins.only(top: 2, bottom: 10),
+                      ),
+                      // Poetry lines
+                      "p.q1": Style(
+                        margin: Margins.only(left: 0, bottom: 4),
+                        fontSize: FontSize(_fontSize),
+                        color: const Color(0xFF4B5563),
+                        lineHeight: LineHeight.number(1.8),
+                      ),
+                      "p.q2": Style(
+                        margin: Margins.only(left: 24, bottom: 4),
+                        fontSize: FontSize(_fontSize),
+                        color: const Color(0xFF4B5563),
+                        lineHeight: LineHeight.number(1.8),
+                      ),
+                      // Psalm titles - italic, medium gray
+                      "p.d": Style(
+                        fontStyle: FontStyle.italic,
+                        color: const Color(0xFF6B7280),
+                        fontSize: FontSize(_fontSize - 1),
+                        margin: Margins.only(bottom: 8),
+                      ),
+                      // Regular paragraphs
+                      "p.m": Style(
+                        margin: Margins.only(bottom: 12),
+                        fontSize: FontSize(_fontSize),
+                        color: const Color(0xFF374151),
+                        lineHeight: LineHeight.number(1.7),
+                      ),
+                      // Blank lines
+                      "p.b": Style(
+                        margin: Margins.only(top: 12, bottom: 12),
+                      ),
+                    },
+                  ),
                 ),
               const SizedBox(height: 40),
               chaptersAsync.when(
