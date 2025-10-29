@@ -180,14 +180,6 @@ model PrayerReport {
   @@index([createdAt])
 }
 
-model VerseOfDay {
-  id        String   @id @default(uuid())
-  reference String
-  text      String
-  date      DateTime @unique @db.Date
-  createdAt DateTime @default(now())
-}
-
 model PrayerSkip {
   id                String   @id @default(uuid())
   requestId         String

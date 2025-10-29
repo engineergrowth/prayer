@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_html/flutter_html.dart';
 import '../../providers/bible_provider.dart';
 import '../../providers/verse_notes_provider.dart';
 import '../../../../core/di/injection.dart';
@@ -1130,36 +1131,26 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
     print('Content length: ${content.length}');
     print('First 200 chars: ${content.substring(0, content.length > 200 ? 200 : content.length)}');
 
-    // Parse HTML tags from USFM parser
-    // Replace with markers we can handle
+    // Parse scripture.api.bible's clean HTML structure
+    // They use simple class-based paragraphs
     content = content
-        // Major sections (Psalms BOOK I, II, etc.)
-        .replaceAllMapped(RegExp(r'<h1 class="major-section">(.*?)</h1>', dotAll: true), (m) => '##MAJORSECTION##${m.group(1)}##/MAJORSECTION##')
-        // Major references (Psalms 1—41)
-        .replaceAllMapped(RegExp(r'<p class="major-ref"><em>(.*?)</em></p>', dotAll: true), (m) => '##MAJORREF##${m.group(1)}##/MAJORREF##')
-        // Regular headings
-        .replaceAllMapped(RegExp(r'<h2>(.*?)</h2>', dotAll: true), (m) => '##MAINTITLE##${m.group(1)}##/MAINTITLE##')
-        .replaceAllMapped(RegExp(r'<h3>(.*?)</h3>', dotAll: true), (m) => '##SUBTITLE##${m.group(1)}##/SUBTITLE##')
-        // Psalm descriptive titles
-        .replaceAllMapped(RegExp(r'<p class="psalm-title"><em>(.*?)</em></p>', dotAll: true), (m) => '##PSALMTITLE##${m.group(1)}##/PSALMTITLE##')
-        // Cross references
-        .replaceAllMapped(RegExp(r'<p class="cross-ref"><em>(.*?)</em></p>', dotAll: true), (m) => '##XREF##${m.group(1)}##/XREF##')
-        // Poetry - preserve structure
-        .replaceAllMapped(RegExp(r'<div class="poetry">(.*?)</div>', dotAll: true), (m) => '##POETRY##${m.group(1)}##/POETRY##')
-        .replaceAllMapped(RegExp(r'<div class="poetry-right">(.*?)</div>', dotAll: true), (m) => '##POETRYRIGHT##${m.group(1)}##/POETRYRIGHT##')
-        .replaceAllMapped(RegExp(r'<div class="acrostic">(.*?)</div>', dotAll: true), (m) => '##ACROSTIC##${m.group(1)}##/ACROSTIC##')
-        .replaceAll(RegExp(r'<div class="poetry-break"></div>'), '##POETRYBREAK####/POETRYBREAK##')
-        // Lists
-        .replaceAllMapped(RegExp(r'<ul class="bible-list">(.*?)</ul>', dotAll: true), (m) => '##LIST##${m.group(1)}##/LIST##')
-        .replaceAllMapped(RegExp(r'<li>(.*?)</li>', dotAll: true), (m) => '##LISTITEM##${m.group(1)}##/LISTITEM##')
-        // Clean up remaining HTML
+        // Headings: <p class="s1"> → main title, <p class="s2"> → subtitle
+        .replaceAllMapped(RegExp(r'<p class="s1">(.*?)</p>', dotAll: true), (m) => '##MAINTITLE##${m.group(1)}##/MAINTITLE##')
+        .replaceAllMapped(RegExp(r'<p class="s2">(.*?)</p>', dotAll: true), (m) => '##SUBTITLE##${m.group(1)}##/SUBTITLE##')
+        // Cross-references: <p class="r">
+        .replaceAllMapped(RegExp(r'<p class="r">(.*?)</p>', dotAll: true), (m) => '##XREF##${m.group(1)}##/XREF##')
+        // Poetry: <p class="q1"> and <p class="q2">
+        .replaceAllMapped(RegExp(r'<p class="q1">(.*?)</p>', dotAll: true), (m) => '##POETRY1##${m.group(1)}##/POETRY1##')
+        .replaceAllMapped(RegExp(r'<p class="q2">(.*?)</p>', dotAll: true), (m) => '##POETRY2##${m.group(1)}##/POETRY2##')
+        // Blank lines: <p class="b">
+        .replaceAll(RegExp(r'<p class="b"></p>'), '##BLANK##')
+        // Regular paragraphs: <p class="m"> or plain <p>
+        .replaceAll(RegExp(r'<p class="[^"]*">'), '\n')
         .replaceAll('<p>', '\n')
-        .replaceAll('</p>', '')
-        .replaceAll('<div class="blank-line"></div>', '\n');
-        // Don't strip divs globally - poetry needs them for line structure
+        .replaceAll('</p>', '');
 
     final combinedRegex = RegExp(
-      r'##(MAJORSECTION|MAJORREF|MAINTITLE|SUBTITLE|PSALMTITLE|XREF|POETRY|POETRYRIGHT|POETRYBREAK|ACROSTIC|LIST|LISTITEM|TITLE)##(.*?)##/\1##',
+      r'##(MAINTITLE|SUBTITLE|XREF|POETRY1|POETRY2|BLANK)##(.*?)##/\1##|##BLANK##',
       dotAll: true,
     );
 
@@ -1183,35 +1174,19 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
         spans.addAll(_parseVerses(betweenText, context));
       }
 
+      // Check if this is a BLANK marker (no groups)
+      if (match.group(0) == '##BLANK##') {
+        spans.add(const TextSpan(text: '\n'));
+        lastIndex = match.end;
+        continue;
+      }
+
       final type = match.group(1) ?? '';
       final text = match.group(2) ?? '';
 
       // Style based on type
-      if (type == 'MAJORSECTION') {
-        // Major sections like "BOOK I" in Psalms
-        spans.add(TextSpan(
-          text: '\n\n$text\n',
-          style: TextStyle(
-            fontSize: _fontSize + 6,
-            fontWeight: FontWeight.bold,
-            color: Theme.of(context).colorScheme.primary,
-            height: 1.8,
-            letterSpacing: 1.5,
-          ),
-        ));
-      } else if (type == 'MAJORREF') {
-        // Major references like "Psalms 1—41"
-        spans.add(TextSpan(
-          text: '$text\n',
-          style: TextStyle(
-            fontSize: _fontSize - 2,
-            fontStyle: FontStyle.italic,
-            color: Theme.of(context).colorScheme.primary.withOpacity(0.7),
-            height: 1.4,
-          ),
-        ));
-      } else if (type == 'MAINTITLE') {
-        // Main section heading (e.g., "The Creation")
+      if (type == 'MAINTITLE') {
+        // Main section heading
         spans.add(TextSpan(
           text: '\n$text',
           style: TextStyle(
@@ -1222,7 +1197,7 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
           ),
         ));
       } else if (type == 'SUBTITLE') {
-        // Subheading (e.g., "The First Day")
+        // Subheading
         spans.add(TextSpan(
           text: '\n$text',
           style: TextStyle(
@@ -1232,21 +1207,10 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
             height: 1.25,
           ),
         ));
-      } else if (type == 'PSALMTITLE') {
-        // Psalm descriptive titles (e.g., "A Psalm of David")
-        spans.add(TextSpan(
-          text: '$text\n',
-          style: TextStyle(
-            fontSize: _fontSize - 2,
-            fontStyle: FontStyle.italic,
-            color: Colors.grey[700],
-            height: 1.4,
-          ),
-        ));
       } else if (type == 'XREF') {
-        // Cross references - add extra space after for poetry
+        // Cross references
         spans.add(TextSpan(
-          text: '\n$text\n\n',
+          text: '\n$text\n',
           style: TextStyle(
             fontSize: _fontSize - 3,
             fontStyle: FontStyle.italic,
@@ -1254,54 +1218,17 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
             height: 1.4,
           ),
         ));
-      } else if (type == 'POETRY' || type == 'POETRYRIGHT' || type == 'ACROSTIC') {
-        // Poetry sections - split by </div> to separate lines
-        // Clean up div tags and split into individual lines
-        final cleanedText = text
-            .replaceAll(RegExp(r'<div[^>]*>'), '')
-            .replaceAll('</div>', '|||LINE_BREAK|||');
-        
-        final lines = cleanedText.split('|||LINE_BREAK|||');
-        
-        for (final line in lines) {
-          final trimmedLine = line.trim();
-          if (trimmedLine.isNotEmpty) {
-            final lineSpans = _parseVerses(trimmedLine, context);
-            spans.addAll(lineSpans);
-            spans.add(const TextSpan(text: '\n'));
-          }
-        }
-      } else if (type == 'POETRYBREAK') {
-        // Blank line in poetry
-        spans.add(TextSpan(
-          text: '\n\n',
-          style: TextStyle(fontSize: _fontSize * 0.8),
-        ));
-      } else if (type == 'LIST') {
-        // Render list items inline (no bullets), just subtle spacing
-        final itemRegex = RegExp(r'##LISTITEM##(.*?)##/LISTITEM##', dotAll: true);
-        final itemMatches = itemRegex.allMatches(text).toList();
-        if (itemMatches.isEmpty) {
-          spans.addAll(_parseVerses(text, context));
-        } else {
-          for (final m in itemMatches) {
-            final itemText = m.group(1) ?? '';
-            final listItemSpans = _parseVerses(itemText, context);
-            // Indent subtly (en spaces) and tighten line height for compact list look
-            spans.add(const TextSpan(text: '\u2002\u2002'));
-            spans.add(TextSpan(children: listItemSpans, style: TextStyle(height: 1.5)));
-            spans.add(const TextSpan(text: '\n'));
-          }
-        }
-      } else if (type == 'LISTITEM') {
-        // Individual list item (fallback) without bullets
-        final listItemSpans = _parseVerses(text, context);
-        spans.add(const TextSpan(text: '\u2002\u2002'));
-        spans.add(TextSpan(children: listItemSpans, style: TextStyle(height: 1.5)));
+      } else if (type == 'POETRY1') {
+        // Poetry line (normal indent)
+        final lineSpans = _parseVerses(text, context);
+        spans.addAll(lineSpans);
         spans.add(const TextSpan(text: '\n'));
-      } else if (type == 'TITLE') {
-        // Skip old TITLE format
-        continue;
+      } else if (type == 'POETRY2') {
+        // Poetry line (indented)
+        spans.add(const TextSpan(text: '  '));  // Indent
+        final lineSpans = _parseVerses(text, context);
+        spans.addAll(lineSpans);
+        spans.add(const TextSpan(text: '\n'));
       }
 
       lastIndex = match.end;
@@ -1586,14 +1513,62 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                RichText(
-                  text: TextSpan(
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          height: 1.8,
-                          fontSize: _fontSize,
-                        ),
-                    children: _parseContent(content.content, context),
-                  ),
+                Html(
+                  data: content.content,
+                  style: {
+                    "body": Style(
+                      margin: Margins.zero,
+                      padding: HtmlPaddings.zero,
+                      fontSize: FontSize(_fontSize),
+                      lineHeight: LineHeight.number(1.6),
+                    ),
+                    // Main headings
+                    "p.s1": Style(
+                      fontSize: FontSize(_fontSize + 4),
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.primary,
+                      margin: Margins.only(top: 12, bottom: 6),
+                    ),
+                    // Subheadings
+                    "p.s2": Style(
+                      fontSize: FontSize(_fontSize + 2),
+                      fontWeight: FontWeight.w600,
+                      color: Theme.of(context).colorScheme.primary.withOpacity(0.8),
+                      margin: Margins.only(top: 10, bottom: 4),
+                    ),
+                    // Cross-references
+                    "p.r": Style(
+                      fontSize: FontSize(_fontSize - 3),
+                      fontStyle: FontStyle.italic,
+                      color: Colors.grey[600],
+                      margin: Margins.only(top: 2, bottom: 8),
+                    ),
+                    // Poetry lines
+                    "p.q1": Style(
+                      margin: Margins.only(left: 0, bottom: 2),
+                      fontSize: FontSize(_fontSize),
+                    ),
+                    "p.q2": Style(
+                      margin: Margins.only(left: 20, bottom: 2),
+                      fontSize: FontSize(_fontSize),
+                    ),
+                    // Psalm titles
+                    "p.d": Style(
+                      fontStyle: FontStyle.italic,
+                      color: Colors.grey[700],
+                      fontSize: FontSize(_fontSize - 2),
+                      margin: Margins.only(bottom: 6),
+                    ),
+                    // Regular paragraphs
+                    "p.m": Style(
+                      margin: Margins.only(bottom: 8),
+                      fontSize: FontSize(_fontSize),
+                    ),
+                    // Blank lines
+                    "p.b": Style(
+                      margin: Margins.only(top: 8, bottom: 8),
+                    ),
+                  },
                 ),
               const SizedBox(height: 40),
               chaptersAsync.when(

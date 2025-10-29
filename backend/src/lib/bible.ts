@@ -1,19 +1,14 @@
 import axios from 'axios';
 
-// Our self-hosted Bible API
-let BIBLE_API_BASE = process.env.BIBLE_API_URL || 'http://localhost:3001/api';
+// Scripture API configuration
+const SCRIPTURE_API_BASE = 'https://api.scripture.api.bible/v1';
+const API_KEY = process.env.BIBLE_API_KEY || '';
 
-// Ensure the URL has a protocol (Railway sometimes strips it)
-if (!BIBLE_API_BASE.startsWith('http://') && !BIBLE_API_BASE.startsWith('https://')) {
-  BIBLE_API_BASE = `https://${BIBLE_API_BASE}`;
-}
-
-// Map old version names to new ones
-const VERSION_MAP: Record<string, string> = {
-  'BSB': 'BSB', // Now available!
-  'WEB': 'WEB',
-  'KJV': 'KJV',
-  'ASV': 'ASV',
+// Map our version names to scripture.api.bible IDs
+const BIBLE_ID_MAP: Record<string, string> = {
+  'BSB': 'bba9f40183526463-01', // Berean Standard Bible
+  'KJV': 'de4e12af7f28f599-01', // King James Version
+  'WEB': '9879dbb7cfe39e4d-01', // World English Bible
 };
 
 export interface BibleBook {
@@ -35,110 +30,106 @@ export interface BibleChapterContent {
   verseCount: number;
 }
 
-async function fetchBibleAPI(endpoint: string) {
-  const url = `${BIBLE_API_BASE}${endpoint}`;
-
-  const headers: any = {};
-
-  // Add API key if configured
-  const apiKey = process.env.BIBLE_API_KEY;
-  if (apiKey) {
-    headers['x-api-key'] = apiKey;
-  }
+async function fetchScriptureAPI(endpoint: string) {
+  const url = `${SCRIPTURE_API_BASE}${endpoint}`;
 
   try {
-    const response = await axios.get(url, { headers });
+    const response = await axios.get(url, {
+      headers: {
+        'api-key': API_KEY,
+      },
+    });
     return response.data;
   } catch (error) {
-    console.error('Bible API axios error:', error instanceof Error ? error.message : String(error));
-    console.error('URL attempted:', url);
+    console.error('Scripture API error:', error instanceof Error ? error.message : String(error));
     if (axios.isAxiosError(error)) {
-      throw new Error(`Bible API error: ${error.response?.status} ${error.response?.statusText || error.message}`);
+      throw new Error(`Scripture API error: ${error.response?.status} ${error.response?.statusText || error.message}`);
     }
     throw error;
   }
 }
 
-function getVersion(version: string): string {
-  return VERSION_MAP[version] || 'WEB';
+function getBibleId(version: string): string {
+  return BIBLE_ID_MAP[version.toUpperCase()] || BIBLE_ID_MAP['BSB'];
 }
 
-export async function getAvailableVersions(): Promise<{ abbreviation: string; name: string; isDefault?: boolean }[]> {
-  try {
-    const data = await fetchBibleAPI('/versions');
-    return data as { abbreviation: string; name: string; isDefault?: boolean }[];
-  } catch (error) {
-    // Fallback to defaults if API is down
-    return [
-      { abbreviation: 'WEB', name: 'World English Bible', isDefault: true },
-      { abbreviation: 'BSB', name: 'Berean Standard Bible' },
-      { abbreviation: 'KJV', name: 'King James Version' },
-      { abbreviation: 'ASV', name: 'American Standard Version' },
-    ];
-  }
-}
-
-export async function getBibleBooks(version: string = 'WEB'): Promise<BibleBook[]> {
-  const ver = getVersion(version);
-  const data: any = await fetchBibleAPI(`/books/${ver}`);
-
-  return data.map((book: any) => ({
-    id: book.id,
-    name: book.name,
-    abbreviation: book.id, // Use book ID as abbreviation
-  }));
-}
-
-export async function getBookChapters(bookId: string, version: string = 'WEB'): Promise<BibleChapter[]> {
-  const ver = getVersion(version);
-  const books: any = await fetchBibleAPI(`/books/${ver}`);
-  const book = books.find((b: any) => b.id === bookId);
-
-  if (!book) {
-    throw new Error(`Book ${bookId} not found`);
-  }
-
-  // Generate chapters 1 to N
-  const chapters: BibleChapter[] = [];
-  for (let i = 1; i <= book.chapters; i++) {
-    chapters.push({
-      id: `${bookId}.${i}`,
-      number: i.toString(),
-      reference: `${book.name} ${i}`,
-    });
-  }
-
-  return chapters;
-}
-
-export async function getChapterContent(chapterId: string, version: string = 'WEB'): Promise<BibleChapterContent> {
-  // Parse chapterId like "Gen.1" or similar
-  const [bookId, chapterNum] = chapterId.split('.');
-  const ver = getVersion(version);
-
-  const data: any = await fetchBibleAPI(`/chapter/${ver}/${bookId}/${chapterNum}`);
-
-  // Our new API returns HTML with rich formatting
-  // Keep all HTML tags for frontend to parse (headings, poetry, lists, etc.)
-  // Only convert <sup> to unicode superscripts
-  let content = data.content || '';
-
-  // Convert <sup> to superscript numbers (keep all other HTML)
-  content = content
-    .replace(/<sup>(\d+)<\/sup>/g, (_match: string, num: string) => {
-      // Convert to superscript numbers
+function transformScriptureAPIContent(htmlContent: string): string {
+  return htmlContent
+    // Keep their clean HTML, just convert verse numbers to superscript unicode
+    .replace(/<span[^>]*class="v"[^>]*data-number="(\d+)"[^>]*>\d+<\/span>/g, (_, num: string) => {
       const superscriptMap: Record<string, string> = {
         '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴',
         '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹'
       };
       return num.split('').map((digit: string) => superscriptMap[digit] || digit).join('');
     })
+    .replace(/<span[^>]*data-number="(\d+)"[^>]*class="v"[^>]*>\d+<\/span>/g, (_, num: string) => {
+      const superscriptMap: Record<string, string> = {
+        '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴',
+        '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹'
+      };
+      return num.split('').map((digit: string) => superscriptMap[digit] || digit).join('');
+    })
+    // Remove verse ID spans but keep the content
+    .replace(/<span[^>]*id="[^"]*"[^>]*>(.*?)<\/span>/g, '$1')
     .trim();
+}
+
+export async function getAvailableVersions(): Promise<{ abbreviation: string; name: string; isDefault?: boolean }[]> {
+  return [
+    { abbreviation: 'BSB', name: 'Berean Standard Bible', isDefault: true },
+    { abbreviation: 'KJV', name: 'King James Version', isDefault: false },
+    { abbreviation: 'WEB', name: 'World English Bible', isDefault: false },
+  ];
+}
+
+export async function getBibleBooks(version: string = 'BSB'): Promise<BibleBook[]> {
+  const bibleId = getBibleId(version);
+  const data = await fetchScriptureAPI(`/bibles/${bibleId}/books`);
+
+  return data.data.map((book: any) => ({
+    id: book.id,
+    name: book.name,
+    abbreviation: book.abbreviation,
+  }));
+}
+
+export async function getBookChapters(bookId: string, version: string = 'BSB'): Promise<BibleChapter[]> {
+  const bibleId = getBibleId(version);
+  const data = await fetchScriptureAPI(`/bibles/${bibleId}/books/${bookId}/chapters`);
+
+  return data.data
+    .filter((chapter: any) => chapter.number !== 'intro') // Skip intro chapters
+    .map((chapter: any) => ({
+      id: chapter.id,
+      number: chapter.number,
+      reference: chapter.reference,
+    }));
+}
+
+export async function getChapterContent(chapterId: string, version: string = 'BSB'): Promise<BibleChapterContent> {
+  const bibleId = getBibleId(version);
+  
+  // Fetch with HTML content and formatting options
+  const params = new URLSearchParams({
+    'content-type': 'html',
+    'include-notes': 'false',
+    'include-titles': 'true',
+    'include-chapter-numbers': 'false',
+    'include-verse-numbers': 'true',
+    'include-verse-spans': 'false',
+  });
+
+  const data = await fetchScriptureAPI(`/bibles/${bibleId}/chapters/${chapterId}?${params}`);
+  const chapter = data.data;
+
+  // Transform scripture.api.bible HTML to our format
+  const transformedContent = transformScriptureAPIContent(chapter.content);
 
   return {
-    id: chapterId,
-    reference: `${data.bookName} ${data.chapter}`,
-    content,
-    verseCount: data.verses.length,
+    id: chapter.id,
+    reference: chapter.reference,
+    content: transformedContent,
+    verseCount: chapter.verseCount || 0,
   };
 }
