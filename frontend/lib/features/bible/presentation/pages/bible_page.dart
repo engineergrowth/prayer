@@ -246,59 +246,60 @@ class _BiblePageState extends ConsumerState<BiblePage> {
   ) {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (context) => DraggableScrollableSheet(
-        initialChildSize: 0.7,
-        minChildSize: 0.5,
-        maxChildSize: 0.9,
-        expand: false,
-        builder: (context, scrollController) => Column(
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
               padding: const EdgeInsets.all(24),
-              child: Text(
-                'Choose Translation',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Choose Translation',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+            ),
+            ...versions.map((version) {
+              final isSelected = version['abbreviation']! == currentVersion;
+              return ListTile(
+                leading: Icon(
+                  Icons.check,
+                  color: isSelected
+                      ? Theme.of(context).colorScheme.primary
+                      : Colors.transparent,
                 ),
-              ),
-            ),
-            Expanded(
-              child: ListView.builder(
-                controller: scrollController,
-                itemCount: versions.length,
-                itemBuilder: (context, index) {
-                  final version = versions[index];
-                  final isSelected = version['abbreviation']! == currentVersion;
-                  return ListTile(
-                    leading: Icon(
-                      Icons.check,
-                      color: isSelected
-                          ? Theme.of(context).colorScheme.primary
-                          : Colors.transparent,
-                    ),
-                    title: Text(
-                      version['abbreviation']!,
-                      style: TextStyle(
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                      ),
-                    ),
-                    subtitle: Text(version['name']!),
-                    onTap: () async {
-                      final service = ref.read(bibleServiceProvider);
-                      await service.updateVersion(version['abbreviation']!);
-                      ref.invalidate(bibleBooksProvider);
-                      ref.invalidate(currentBibleVersionProvider);
-                      if (context.mounted) {
-                        Navigator.of(context).pop();
-                      }
-                    },
-                  );
+                title: Text(
+                  version['abbreviation']!,
+                  style: TextStyle(
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                  ),
+                ),
+                subtitle: Text(version['name']!),
+                onTap: () async {
+                  final service = ref.read(bibleServiceProvider);
+                  await service.updateVersion(version['abbreviation']!);
+                  ref.invalidate(bibleBooksProvider);
+                  ref.invalidate(currentBibleVersionProvider);
+                  if (context.mounted) {
+                    Navigator.of(context).pop();
+                  }
                 },
-              ),
-            ),
+              );
+            }).toList(),
+            const SizedBox(height: 24),
           ],
         ),
       ),
