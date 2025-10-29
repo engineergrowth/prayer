@@ -106,9 +106,6 @@ Thumbs.db
 *.sqlite
 *.sqlite3
 
-# Prisma
-prisma/migrations/
-
 # Firebase service account credentials
 *firebase*.json
 christgrowth-firebase-adminsdk.json
