@@ -2149,47 +2149,130 @@ class _PrayerCompletionDialogState extends ConsumerState<PrayerCompletionDialog>
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Row(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: Row(
         children: [
-          Icon(Icons.favorite, color: Colors.green),
-          SizedBox(width: 8),
-          Text('Prayer Completed!'),
+          Icon(
+            Icons.favorite, 
+            color: Theme.of(context).colorScheme.primary,
+            size: 28,
+          ),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Text(
+              'Prayer Completed!',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            ),
+          ),
         ],
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Thank you for praying! Would you like to leave an encouraging message for this person?',
-            style: TextStyle(fontSize: 16),
+          Text(
+            'You\'re a blessing! Would you like to encourage them with a personal message?',
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+              fontSize: 16,
+              height: 1.6,
+              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
+            ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           TextField(
             controller: _messageController,
-            maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Message (Optional)',
-              hintText: 'Share an encouraging word...',
-              border: OutlineInputBorder(),
+            maxLines: 4,
+            maxLength: 500,
+            autofocus: true,
+            decoration: InputDecoration(
+              hintText: 'I\'m praying for you! God is with you...',
+              hintStyle: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4),
+                fontStyle: FontStyle.italic,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                ),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: Theme.of(context).colorScheme.primary,
+                  width: 2,
+                ),
+              ),
             ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Or tap "Complete Without Message" below',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+              fontStyle: FontStyle.italic,
+            ),
+            textAlign: TextAlign.center,
           ),
         ],
       ),
       actions: [
-        TextButton(
-          onPressed: _isSubmitting ? null : _completeWithoutMessage,
-          child: const Text('Skip'),
-        ),
-        ElevatedButton(
-          onPressed: _isSubmitting ? null : _submitMessage,
-          child: _isSubmitting
-              ? const SizedBox(
-                  height: 16,
-                  width: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Text('Send Message'),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Primary action - Send Message (prominent)
+              ElevatedButton(
+                onPressed: _isSubmitting ? null : _submitMessage,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: _isSubmitting
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text(
+                        'Send Message',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 16,
+                        ),
+                      ),
+              ),
+              const SizedBox(height: 8),
+              // Secondary action - Complete without message (subtle)
+              TextButton(
+                onPressed: _isSubmitting ? null : _completeWithoutMessage,
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+                child: Text(
+                  'Complete Without Message',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
