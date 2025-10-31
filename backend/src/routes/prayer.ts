@@ -513,31 +513,27 @@ router.post('/skip', authenticateToken, async (req, res, next) => {
     });
 
     // Atomically: create skip record, delete pending match (if exists), and restore request to ACTIVE
-    const operations = [
-      prisma.prayerSkip.create({
+    await prisma.$transaction(async (tx) => {
+      // Create skip record
+      await tx.prayerSkip.create({
         data: {
           requestId: requestId,
           intercessorUserId: req.user!.id,
         },
-      }),
-    ];
+      });
 
-    // If user has a pending match, delete it and restore request to ACTIVE
-    if (pendingMatch) {
-      operations.push(
-        prisma.prayerMatch.delete({
+      // If user has a pending match, delete it and restore request to ACTIVE
+      if (pendingMatch) {
+        await tx.prayerMatch.delete({
           where: { id: pendingMatch.id },
-        })
-      );
-      operations.push(
-        prisma.prayerRequest.update({
+        });
+        
+        await tx.prayerRequest.update({
           where: { id: requestId },
           data: { status: 'ACTIVE' },
-        })
-      );
-    }
-
-    await prisma.$transaction(operations);
+        });
+      }
+    });
 
     // Increment rate limit counter after successful skip
     await incrementRateLimit(req.user!.id, 'skips');
