@@ -66,107 +66,91 @@ class _PrayerTaskCardState extends State<PrayerTaskCard> {
   Widget build(BuildContext context) {
     final request = widget.task.request;
     
+    final skipButton = widget.onSkipped != null && widget.skipsRemaining > 0
+        ? TextButton.icon(
+            onPressed: widget.onSkipped,
+            icon: const Icon(Icons.skip_next, size: 18),
+            label: Text('Skip (${widget.skipsRemaining} remaining)'),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.secondary,
+              textStyle: Theme.of(context).textTheme.bodySmall,
+            ),
+          )
+        : null;
+
+    final reportButton = IconButton(
+      onPressed: widget.onReported,
+      icon: const Icon(Icons.flag_outlined, size: 18),
+      tooltip: 'Report this request',
+      style: IconButton.styleFrom(
+        foregroundColor: Theme.of(context).colorScheme.secondary,
+      ),
+    );
+
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header
-            Row(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Icon(
-                    Icons.favorite,
-                    color: Theme.of(context).colorScheme.primary,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Pray for ${request.user.displayName}',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Text(
-                        'Posted ${DateFormat('MMM d, y').format(request.createdAt)}',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                // Action buttons
+                // Header
                 Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Report button
-                    IconButton(
-                      onPressed: widget.onReported,
-                      icon: const Icon(Icons.flag_outlined, size: 18),
-                      tooltip: 'Report this request',
-                      style: IconButton.styleFrom(
-                        foregroundColor: Theme.of(context).colorScheme.error,
-                      ),
-                    ),
-                    // Skip button
-                    if (widget.onSkipped != null && widget.skipsRemaining > 0)
-                      TextButton.icon(
-                        onPressed: widget.onSkipped,
-                        icon: const Icon(Icons.skip_next, size: 18),
-                        label: Text('Skip (${widget.skipsRemaining} remaining)'),
-                        style: TextButton.styleFrom(
-                          foregroundColor: Theme.of(context).colorScheme.secondary,
-                          textStyle: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-            
-            const SizedBox(height: 16),
-            
-            Builder(
-              builder: (context) {
-                final titleText = request.title?.trim() ?? '';
-                final detailsText = request.details?.trim() ?? '';
-
-                final heading = titleText.isNotEmpty
-                    ? titleText
-                    : (detailsText.isNotEmpty ? detailsText : 'Prayer request');
-
-                return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      heading,
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        Icons.favorite,
+                        color: Theme.of(context).colorScheme.primary,
+                        size: 20,
                       ),
                     ),
-                    if (detailsText.isNotEmpty && titleText.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        detailsText,
-                        style: Theme.of(context).textTheme.bodyLarge,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Pray for ${request.user.displayName}',
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Posted ${DateFormat('MMM d, y').format(request.createdAt)}',
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        reportButton,
+                        if (skipButton != null) skipButton,
+                      ],
+                    ),
                   ],
-                );
-              },
-            ),
+                ),
+
+                const SizedBox(height: 16),
+
+                Text(
+                  request.details?.trim().isNotEmpty == true
+                      ? request.details!.trim()
+                      : 'Prayer request',
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                ),
             
             const SizedBox(height: 20),
             

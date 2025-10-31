@@ -117,8 +117,26 @@ class _PrayerRequestDialogState extends State<PrayerRequestDialog> {
                         ),
                       ),
                       contentPadding: const EdgeInsets.all(16),
-                      counterText: '',
                     ),
+                    buildCounter: (
+                      BuildContext context,
+                      {
+                        required int currentLength,
+                        required bool isFocused,
+                        int? maxLength,
+                      }
+                    ) {
+                      return Align(
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          '$currentLength/${maxLength ?? 1000}',
+                          style: const TextStyle(
+                            color: Color(0xFF9CA3AF),
+                            fontSize: 12,
+                          ),
+                        ),
+                      );
+                    },
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
                         return 'Please share your prayer request';
@@ -129,17 +147,9 @@ class _PrayerRequestDialogState extends State<PrayerRequestDialog> {
                       return null;
                     },
                     maxLines: 6,
-                    maxLength: 500,
+                    maxLength: 1000,
                     style: const TextStyle(fontSize: 15, height: 1.5),
                     autofocus: true,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${_detailsController.text.length}/500',
-                    style: const TextStyle(
-                      color: Color(0xFF9CA3AF),
-                      fontSize: 12,
-                    ),
                   ),
                   const SizedBox(height: 32),
 
