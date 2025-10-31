@@ -28,6 +28,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
   bool _showMyRequests = false;
   Timer? _prayerTimeoutTimer;
   bool _processingUnseenMessages = false;
+  String? _completingTaskId; // Track which task is being completed to prevent cancellation
 
   // Simple daily limits
   int _prayersRemaining = 3; // Pray for others
@@ -537,8 +538,15 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
               final taskId = _currentTask?.id;
               final requestId = _currentTask?.request.id;
               
-              // Clear task BEFORE dismissing modal to prevent .then() from cancelling
+              if (taskId == null || requestId == null) {
+                print('ERROR: Task ID or Request ID is null when completing');
+                Navigator.of(context).pop();
+                return;
+              }
+              
+              // Mark this task as being completed to prevent cancellation
               setState(() {
+                _completingTaskId = taskId;
                 _currentTask = null;
               });
               
@@ -570,14 +578,24 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
     ).then((_) {
       // Modal dismissed - cleanup if task still active (only if not completed/skipped)
       // This handles cases like user swiping away or back button
+      // Don't cancel if we're currently completing this task
       if (_currentTask != null) {
-        final apiClient = ref.read(apiClientProvider);
-        apiClient.cancelPrayerMatch(_currentTask!.id).catchError((e) {
-          print('Error cancelling prayer match: $e');
-        });
-        setState(() {
-          _currentTask = null;
-        });
+        final taskId = _currentTask!.id;
+        // Only cancel if this task is NOT being completed
+        if (_completingTaskId != taskId) {
+          final apiClient = ref.read(apiClientProvider);
+          apiClient.cancelPrayerMatch(taskId).catchError((e) {
+            print('Error cancelling prayer match: $e');
+          });
+          setState(() {
+            _currentTask = null;
+          });
+        } else {
+          // Task is being completed, just clear it without cancelling
+          setState(() {
+            _currentTask = null;
+          });
+        }
       }
     });
   }
@@ -586,8 +604,19 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
     // Cancel the timeout timer
     _prayerTimeoutTimer?.cancel();
 
+    if (taskId == null || requestId == null) {
+      print('ERROR: Task ID or Request ID is null in _onTaskCompleted');
+      setState(() {
+        _isInDialogFlow = false;
+        _completingTaskId = null;
+        _currentTask = null;
+      });
+      return;
+    }
+
     setState(() {
       _isInDialogFlow = false;
+      // Keep _completingTaskId set until completion dialog finishes
     });
 
     // Small delay to let modal dismiss smoothly
@@ -733,6 +762,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
           setState(() {
             _currentTask = null;
             _isInDialogFlow = false;
+            _completingTaskId = null; // Clear completion flag
           });
           
           // Refresh limits and check for new tasks
@@ -759,6 +789,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
           setState(() {
             _currentTask = null;
             _isInDialogFlow = false;
+            _completingTaskId = null; // Clear completion flag
           });
           
           // Refresh limits and check for new tasks
