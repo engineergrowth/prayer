@@ -130,7 +130,6 @@ model PrayerRequest {
   id              String            @id @default(uuid())
   userId          String
   user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  title           String?           // Made optional - most requests won't have a title
   details         String?
   status          PrayerRequestStatus @default(ACTIVE)
   isAnswered      Boolean           @default(false)

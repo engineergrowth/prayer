@@ -532,7 +532,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
       showDialog(
         context: context,
         builder: (context) => PrayerReportDialog(
-          requestTitle: _currentTask!.request.title,
+          requestTitle: _currentTask!.request.title ?? _currentTask!.request.details,
           onReported: (reason) {
             _handleReport(reason);
           },
@@ -1597,7 +1597,10 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                     request: request,
                     messageCount: messageCount,
                     onViewMessages: messageCount > 0 ? () => _showMessagesForRequest(request.id) : null,
-                    onDelete: () => _deletePrayerRequest(request.id, request.title),
+                    onDelete: () => _deletePrayerRequest(
+                      request.id,
+                      request.title ?? request.details,
+                    ),
                   ),
                 );
               }).toList(),

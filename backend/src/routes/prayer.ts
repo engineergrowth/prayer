@@ -26,7 +26,6 @@ function formatDisplayName(displayName: string | undefined): string {
 const router = Router();
 
 const createPrayerRequestSchema = z.object({
-  title: z.string().trim().max(200, 'Title too long').optional(),
   details: z.string().trim().min(1, 'Prayer details are required').max(1000, 'Details too long'),
 });
 
@@ -174,7 +173,6 @@ router.get('/tasks/next', authenticateToken, async (req, res, next) => {
         id: match.id,
         request: {
           id: match.request.id,
-          title: match.request.title,
           details: match.request.details,
           status: match.request.status,
           isAnswered: match.request.isAnswered,
@@ -603,7 +601,7 @@ router.get('/limits', authenticateToken, async (req, res, next) => {
 
 router.post('/requests', authenticateToken, async (req, res, next) => {
   try {
-    const { title, details } = createPrayerRequestSchema.parse(req.body);
+    const { details } = createPrayerRequestSchema.parse(req.body);
 
     // Check Redis rate limit: 3 prayer requests per day per user
     const allowed = await checkRateLimit(req.user!.id, 'requests');
@@ -617,7 +615,6 @@ router.post('/requests', authenticateToken, async (req, res, next) => {
     const request = await prisma.prayerRequest.create({
       data: {
         userId: req.user!.id,
-        title: title && title.trim().length > 0 ? title.trim() : null,
         details: details.trim(),
       },
     });
@@ -628,7 +625,6 @@ router.post('/requests', authenticateToken, async (req, res, next) => {
     res.status(201).json({
       request: {
         id: request.id,
-        title: request.title,
         details: request.details,
         status: request.status,
         isAnswered: request.isAnswered,
@@ -753,7 +749,6 @@ router.get('/requests', authenticateToken, async (req, res, next) => {
     res.json({
       requests: requests.map(r => ({
         id: r.id,
-        title: r.title,
         details: r.details,
         status: r.status,
         isAnswered: r.isAnswered,
@@ -842,7 +837,7 @@ router.get('/requests/messages', authenticateToken, async (req, res, next) => {
         request: {
           select: {
             id: true,
-            title: true,
+            details: true,
           },
         },
         intercessor: {
@@ -855,13 +850,13 @@ router.get('/requests/messages', authenticateToken, async (req, res, next) => {
     });
     
     const formattedMessages = messages.map(match => {
-      const request = (match as any).request as { id: string; title: string | null } | undefined;
+      const request = (match as any).request as { id: string; details: string | null } | undefined;
       const intercessor = (match as any).intercessor as { displayName: string | null } | undefined;
 
       return {
         id: match.id,
         requestId: request?.id || '',
-        requestTitle: request?.title || '',
+        requestTitle: request?.details || '',
         message: match.message,
         intercessorName: formatDisplayName(intercessor?.displayName || undefined),
         createdAt: match.completedAt,
@@ -1035,7 +1030,6 @@ router.get('/matches/mine', authenticateToken, async (req, res, next) => {
         completedAt: m.completedAt,
         request: {
           id: m.request.id,
-          title: m.request.title,
           details: m.request.details,
           user: {
             displayName: formatDisplayName(m.request.user.displayName),

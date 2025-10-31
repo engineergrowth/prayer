@@ -208,7 +208,6 @@ router.get('/reports', authenticateToken, requireAdmin, async (req, res, next) =
           request: {
             select: {
               id: true,
-              title: true,
               details: true,
               status: true,
               user: {
@@ -282,7 +281,6 @@ router.post('/reports/:id/resolve', authenticateToken, requireAdmin, async (req,
         request: {
           select: {
             id: true,
-            title: true,
           },
         },
         reporter: {
