@@ -45,18 +45,8 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
   void dispose() {
     _prayerTimeoutTimer?.cancel();
 
-    // If the user navigates away while holding an active prayer match,
-    // return the match to the queue so it can be assigned to someone else.
-    if (_currentTask != null) {
-      try {
-        final apiClient = ref.read(apiClientProvider);
-        apiClient.cancelPrayerMatch(_currentTask!.id).catchError((e) {
-          print('Error cancelling prayer match on dispose: $e');
-        });
-      } catch (e) {
-        print('Error scheduling cancelPrayerMatch on dispose: $e');
-      }
-    }
+    // Modal handles cleanup when dismissed
+    // No need to cancel here since modal .then() handles it
 
     super.dispose();
   }
@@ -74,6 +64,10 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
 
     try {
       final apiClient = ref.read(apiClientProvider);
+      
+      // IMPORTANT: Clean up any stale PENDING matches on page load
+      // This handles browser refresh, crashes, or force-quit scenarios
+      await _cleanupStalePendingMatches();
       
       // Load user's requests
       final requestsResponse = await apiClient.getPrayerRequests(mine: true);
@@ -106,6 +100,35 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
           _isLoading = false;
         });
       }
+    }
+  }
+
+  Future<void> _cleanupStalePendingMatches() async {
+    try {
+      final apiClient = ref.read(apiClientProvider);
+      
+      // Get user's pending matches
+      final response = await apiClient.getMyPrayerMatches(limit: 100);
+      if (response.statusCode == 200) {
+        final data = response.data as Map<String, dynamic>;
+        final matches = data['matches'] as List<dynamic>;
+        
+        // Cancel any PENDING matches (these are abandoned from refresh/crash)
+        for (final matchData in matches) {
+          if (matchData['status'] == 'PENDING') {
+            final matchId = matchData['id'] as String;
+            print('Cleaning up stale PENDING match: $matchId');
+            
+            // Fire and forget - don't wait for response
+            apiClient.cancelPrayerMatch(matchId).catchError((e) {
+              print('Error canceling stale match $matchId: $e');
+            });
+          }
+        }
+      }
+    } catch (e) {
+      print('Error cleaning up stale matches: $e');
+      // Don't block page load if cleanup fails
     }
   }
 
@@ -380,7 +403,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
           print('Got prayer task: ${matchData['id']}');
           
           setState(() {
-        _currentTask = PrayerTask(
+            _currentTask = PrayerTask(
               id: matchData['id'] as String,
               request: PrayerRequest.fromJson(matchData['request']),
             );
@@ -389,6 +412,11 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
           
           // Start 30-minute timeout for this prayer match
           _startPrayerTimeout();
+          
+          // Show modal instead of full page
+          if (mounted) {
+            _showPrayerTaskModal();
+          }
         } else {
           print('No prayer tasks available');
           setState(() {
@@ -473,6 +501,67 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
     _showPrayerRequestDialog();
   }
 
+  void _showPrayerTaskModal() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      isDismissible: false,
+      enableDrag: false,
+      builder: (context) => WillPopScope(
+        onWillPop: () async {
+          // Handle back button - cancel the match
+          if (_currentTask != null) {
+            final apiClient = ref.read(apiClientProvider);
+            apiClient.cancelPrayerMatch(_currentTask!.id).catchError((e) {
+              print('Error cancelling prayer match: $e');
+            });
+            setState(() {
+              _currentTask = null;
+            });
+          }
+          return true;
+        },
+        child: Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.85,
+          ),
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: PrayerTaskCard(
+            task: _currentTask!,
+            onCompleted: () {
+              Navigator.of(context).pop();
+              _onTaskCompleted();
+            },
+            onSkipped: () {
+              Navigator.of(context).pop();
+              _onTaskSkipped();
+            },
+            onReported: () {
+              Navigator.of(context).pop();
+              _onTaskReported();
+            },
+            skipsRemaining: _skipsRemaining,
+          ),
+        ),
+      ),
+    ).then((_) {
+      // Modal dismissed - cleanup if task still active
+      if (_currentTask != null) {
+        final apiClient = ref.read(apiClientProvider);
+        apiClient.cancelPrayerMatch(_currentTask!.id).catchError((e) {
+          print('Error cancelling prayer match: $e');
+        });
+        setState(() {
+          _currentTask = null;
+        });
+      }
+    });
+  }
+
   void _onTaskCompleted() async {
     // Cancel the timeout timer
     _prayerTimeoutTimer?.cancel();
@@ -481,7 +570,12 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
       _isInDialogFlow = false;
     });
 
-    _showPrayerCompletionDialog();
+    // Small delay to let modal dismiss smoothly
+    await Future.delayed(const Duration(milliseconds: 300));
+    
+    if (mounted) {
+      _showPrayerCompletionDialog();
+    }
   }
 
   void _onTaskSkipped() async {
@@ -610,32 +704,55 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
         taskId: currentTaskId,
         onMessageSubmitted: (message) async {
           if (!mounted) return;
-          if (!mounted) return;
           Navigator.of(context).pop();
-          // Refresh limits and check for new tasks
-          await _loadAllLimits();
-          if (_prayersRemaining > 0) {
-            await _checkAvailableRequests();
-            _loadNextPrayerTask();
-          }
+          
           setState(() {
             _currentTask = null;
             _isInDialogFlow = false;
           });
+          
+          // Refresh limits and check for new tasks
+          await _loadAllLimits();
+          await _checkAvailableRequests();
+          
+          // Show thank you message
+          if (mounted) {
+            _showSnackBar(
+              SnackBar(
+                content: const Text('Thank you for praying! Your encouragement has been sent.'),
+                backgroundColor: Theme.of(context).colorScheme.primary,
+                duration: const Duration(seconds: 3),
+              ),
+            );
+          }
+          
+          // Return to main screen - let user choose to pray again
         },
         onSkip: () async {
           if (!mounted) return;
           Navigator.of(context).pop();
-          // Refresh limits and check for new tasks
-          await _loadAllLimits();
-          if (_prayersRemaining > 0) {
-            await _checkAvailableRequests();
-            _loadNextPrayerTask();
-          }
+          
           setState(() {
             _currentTask = null;
             _isInDialogFlow = false;
           });
+          
+          // Refresh limits and check for new tasks
+          await _loadAllLimits();
+          await _checkAvailableRequests();
+          
+          // Show thank you message
+          if (mounted) {
+            _showSnackBar(
+              SnackBar(
+                content: const Text('Thank you for praying! God bless you.'),
+                backgroundColor: Theme.of(context).colorScheme.primary,
+                duration: const Duration(seconds: 3),
+              ),
+            );
+          }
+          
+          // Return to main screen - let user choose to pray again
         },
       ),
     );
@@ -1124,75 +1241,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
       );
     }
     
-    // Show prayer task if available
-    if (_currentTask != null) {
-      return Column(
-        children: [
-          // Premium header message
-          Container(
-            width: double.infinity,
-            margin: const EdgeInsets.all(20),
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Theme.of(context).colorScheme.primary.withOpacity(0.08),
-                  Colors.white,
-                ],
-              ),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
-                width: 1.5,
-              ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primary,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.favorite,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Text(
-                    'Someone needs prayer. Please pray for them and leave an encouraging message.',
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: const Color(0xFF1F2937),
-                      fontWeight: FontWeight.w600,
-                      fontSize: 15,
-                      height: 1.5,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // Prayer task card
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: PrayerTaskCard(
-          task: _currentTask!,
-          onCompleted: _onTaskCompleted,
-          onSkipped: _onTaskSkipped,
-          onReported: _onTaskReported,
-          skipsRemaining: _skipsRemaining,
-        ),
-            ),
-          ),
-        ],
-      );
-    }
+    // Prayer task now shown as modal, not full page
 
     // Main screen with premium styling - vertically centered
     return SafeArea(
@@ -1235,31 +1284,31 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
               ),
             ),
             const SizedBox(height: 24),
-            // Warm welcome heading
-            Text(
-              'Prayer Community',
-              style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: Theme.of(context).colorScheme.primary,
-                letterSpacing: -0.5,
-                fontSize: 32,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            // Warm subtitle
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0),
-              child: Text(
-                _getWelcomeMessage(),
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: const Color(0xFF9CA3AF),
-                  height: 1.6,
-                  fontSize: 15,
+                // Warm welcome heading
+                Text(
+                  'Prayer Community',
+                  style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).colorScheme.primary,
+                    letterSpacing: -0.5,
+                    fontSize: 32,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
-              ),
-            ),
+                const SizedBox(height: 8),
+                // Warm subtitle
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  child: Text(
+                    _getWelcomeMessage(),
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                      height: 1.6,
+                      fontSize: 15,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
             const SizedBox(height: 32),
 
             // Premium action buttons - constrained width for tablets
@@ -1359,24 +1408,24 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                   // Status text - subtle
                   if (_prayersRemaining > 0 || _requestsRemaining > 0) ...[
                     const SizedBox(height: 20),
-                    Text(
-                      _getStatusText(),
-                      style: const TextStyle(
-                        color: Color(0xFF9CA3AF),
-                        fontSize: 13,
+                      Text(
+                        _getStatusText(),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                          fontSize: 13,
+                        ),
+                        textAlign: TextAlign.center,
                       ),
-                      textAlign: TextAlign.center,
-                    ),
                   ] else ...[
                     // Premium thank you message when limits reached
                     const SizedBox(height: 24),
                     Container(
                       padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAF9),
+                        color: Theme.of(context).colorScheme.surface,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: const Color(0xFFE5E7EB),
+                          color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
                         ),
                       ),
                       child: Column(
@@ -1406,8 +1455,8 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                           const SizedBox(height: 12),
                           Text(
                             'Your prayers mean so much to our community. Come back tomorrow to continue supporting others.',
-                            style: const TextStyle(
-                              color: Color(0xFF6B7280),
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
                               fontSize: 15,
                               height: 1.6,
                             ),
@@ -1505,7 +1554,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                       Text(
                         'Supported by our community',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: const Color(0xFF6B7280),
+                          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
                         ),
                       ),
                     ],
