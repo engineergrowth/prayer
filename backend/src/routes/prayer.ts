@@ -597,15 +597,22 @@ router.post('/matches/:matchId/cancel', authenticateToken, async (req, res, next
     }
 
     // Atomically delete the match and restore request to ACTIVE status
-    await prisma.$transaction([
-      prisma.prayerMatch.delete({
+    // Use deleteMany to avoid errors if match was already deleted
+    await prisma.$transaction(async (tx) => {
+      // Delete the match (deleteMany won't fail if already deleted)
+      await tx.prayerMatch.deleteMany({
         where: { id: matchId },
-      }),
-      prisma.prayerRequest.update({
-        where: { id: match.requestId },
+      });
+
+      // Restore request to ACTIVE if it was IN_PRAYER
+      await tx.prayerRequest.updateMany({
+        where: {
+          id: match.requestId,
+          status: 'IN_PRAYER',
+        },
         data: { status: 'ACTIVE' },
-      }),
-    ]);
+      });
+    });
 
     res.json({ message: 'Prayer match cancelled successfully' });
     return;

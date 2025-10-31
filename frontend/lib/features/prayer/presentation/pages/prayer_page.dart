@@ -533,23 +533,43 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
           child: PrayerTaskCard(
             task: _currentTask!,
             onCompleted: () {
+              // Capture task info before clearing
+              final taskId = _currentTask?.id;
+              final requestId = _currentTask?.request.id;
+              
+              // Clear task BEFORE dismissing modal to prevent .then() from cancelling
+              setState(() {
+                _currentTask = null;
+              });
+              
               Navigator.of(context).pop();
-              _onTaskCompleted();
+              _onTaskCompleted(taskId, requestId);
             },
             onSkipped: () {
+              final taskId = _currentTask?.id;
+              final requestId = _currentTask?.request.id;
+              setState(() {
+                _currentTask = null;
+              });
               Navigator.of(context).pop();
-              _onTaskSkipped();
+              _onTaskSkipped(taskId, requestId);
             },
             onReported: () {
+              final taskId = _currentTask?.id;
+              final requestId = _currentTask?.request.id;
+              setState(() {
+                _currentTask = null;
+              });
               Navigator.of(context).pop();
-              _onTaskReported();
+              _onTaskReported(taskId, requestId);
             },
             skipsRemaining: _skipsRemaining,
           ),
         ),
       ),
     ).then((_) {
-      // Modal dismissed - cleanup if task still active
+      // Modal dismissed - cleanup if task still active (only if not completed/skipped)
+      // This handles cases like user swiping away or back button
       if (_currentTask != null) {
         final apiClient = ref.read(apiClientProvider);
         apiClient.cancelPrayerMatch(_currentTask!.id).catchError((e) {
@@ -562,7 +582,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
     });
   }
 
-  void _onTaskCompleted() async {
+  void _onTaskCompleted(String? taskId, String? requestId) async {
     // Cancel the timeout timer
     _prayerTimeoutTimer?.cancel();
 
@@ -574,18 +594,18 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
     await Future.delayed(const Duration(milliseconds: 300));
     
     if (mounted) {
-      _showPrayerCompletionDialog();
+      _showPrayerCompletionDialog(taskId, requestId);
     }
   }
 
-  void _onTaskSkipped() async {
+  void _onTaskSkipped(String? taskId, String? requestId) async {
     // Cancel the timeout timer
     _prayerTimeoutTimer?.cancel();
     
-    if (_skipsRemaining > 0 && _currentTask != null) {
+    if (_skipsRemaining > 0 && requestId != null) {
       try {
         final apiClient = ref.read(apiClientProvider);
-        final response = await apiClient.skipPrayerRequest(_currentTask!.request.id);
+        final response = await apiClient.skipPrayerRequest(requestId);
         
         if (response.statusCode == 200) {
           final data = response.data as Map<String, dynamic>;
@@ -648,28 +668,29 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
     }
   }
 
-  void _onTaskReported() {
-    if (_currentTask != null) {
+  void _onTaskReported(String? taskId, String? requestId) {
+    if (requestId != null) {
+      // Get request title from task if available, otherwise we'll need to fetch it
+      // For now, we'll pass a generic title since we cleared _currentTask
       showDialog(
         context: context,
         builder: (context) => PrayerReportDialog(
-          requestTitle: _currentTask!.request.title ?? _currentTask!.request.details,
+          requestTitle: 'This prayer request',
           onReported: (reason) {
-            _handleReport(reason);
+            _handleReport(reason, requestId);
           },
         ),
       );
     }
   }
 
-  void _handleReport(String reason) async {
-    if (_currentTask != null) {
-      try {
-        final apiClient = ref.read(apiClientProvider);
-        await apiClient.reportPrayerRequest(
-          _currentTask!.request.id,
-          reason,
-        );
+  void _handleReport(String reason, String requestId) async {
+    try {
+      final apiClient = ref.read(apiClientProvider);
+      await apiClient.reportPrayerRequest(
+        requestId,
+        reason,
+      );
         
         if (mounted) {
           _showSnackBar(
@@ -679,6 +700,11 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
             ),
           );
         }
+        
+        // Clear task if it exists
+        setState(() {
+          _currentTask = null;
+        });
         
         _loadNextPrayerTask();
       } catch (e) {
@@ -694,14 +720,12 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
     }
   }
 
-  void _showPrayerCompletionDialog() {
-    final currentTaskId = _currentTask?.id; // Capture task ID before showing dialog
-
+  void _showPrayerCompletionDialog(String? taskId, String? requestId) {
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (context) => PrayerCompletionDialog(
-        taskId: currentTaskId,
+        taskId: taskId,
         onMessageSubmitted: (message) async {
           if (!mounted) return;
           Navigator.of(context).pop();
@@ -2150,128 +2174,133 @@ class _PrayerCompletionDialogState extends ConsumerState<PrayerCompletionDialog>
   Widget build(BuildContext context) {
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: Row(
-        children: [
-          Icon(
-            Icons.favorite, 
-            color: Theme.of(context).colorScheme.primary,
-            size: 28,
-          ),
-          const SizedBox(width: 12),
-          const Expanded(
-            child: Text(
-              'Prayer Completed!',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
-      ),
+      contentPadding: EdgeInsets.zero,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'You\'re a blessing! Would you like to encourage them with a personal message?',
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              fontSize: 16,
-              height: 1.6,
-              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
-            ),
-          ),
-          const SizedBox(height: 20),
-          TextField(
-            controller: _messageController,
-            maxLines: 4,
-            maxLength: 500,
-            autofocus: true,
-            decoration: InputDecoration(
-              hintText: 'I\'m praying for you! God is with you...',
-              hintStyle: TextStyle(
-                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4),
-                fontStyle: FontStyle.italic,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(
-                  color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
-                ),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(
-                  color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
-                ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(
+          // Header with title and close button in top right
+          Container(
+            padding: const EdgeInsets.fromLTRB(24, 24, 12, 16),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.favorite, 
                   color: Theme.of(context).colorScheme.primary,
-                  width: 2,
+                  size: 28,
                 ),
-              ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Text(
+                    'Prayer Completed!',
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                // Skip button in top right
+                TextButton(
+                  onPressed: _isSubmitting ? null : _completeWithoutMessage,
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text(
+                    'Skip',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 12),
-          Text(
-            'Or tap "Complete Without Message" below',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
-              fontStyle: FontStyle.italic,
+          // Content with extra spacing
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'You\'re a blessing! Would you like to encourage them with a personal message?',
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    fontSize: 16,
+                    height: 1.6,
+                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
+                  ),
+                ),
+                const SizedBox(height: 32),
+                TextField(
+                  controller: _messageController,
+                  maxLines: 4,
+                  maxLength: 500,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    hintText: 'I\'m praying for you! God is with you...',
+                    hintStyle: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4),
+                      fontStyle: FontStyle.italic,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                        color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                      ),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                        color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                        color: Theme.of(context).colorScheme.primary,
+                        width: 2,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 32),
+              ],
             ),
-            textAlign: TextAlign.center,
           ),
         ],
       ),
       actions: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Primary action - Send Message (prominent)
-              ElevatedButton(
-                onPressed: _isSubmitting ? null : _submitMessage,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.primary,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: _isSubmitting ? null : _submitMessage,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.primary,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 18),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                child: _isSubmitting
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Text(
-                        'Send Message',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 16,
-                        ),
+              ),
+              child: _isSubmitting
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
                       ),
-              ),
-              const SizedBox(height: 8),
-              // Secondary action - Complete without message (subtle)
-              TextButton(
-                onPressed: _isSubmitting ? null : _completeWithoutMessage,
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-                child: Text(
-                  'Complete Without Message',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
-                    fontSize: 14,
-                  ),
-                ),
-              ),
-            ],
+                    )
+                  : const Text(
+                      'Send Message',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 16,
+                      ),
+                    ),
+            ),
           ),
         ),
       ],
