@@ -7,7 +7,7 @@ part 'prayer.g.dart';
 class PrayerRequest with _$PrayerRequest {
   const factory PrayerRequest({
     required String id,
-    required String title,
+    String? title,
     String? details,
     required String status,
     bool? isAnswered,
@@ -53,8 +53,8 @@ class PrayerTask with _$PrayerTask {
 @freezed
 class CreatePrayerRequest with _$CreatePrayerRequest {
   const factory CreatePrayerRequest({
-    required String title,
-    String? details,
+    String? title,
+    required String details,
   }) = _CreatePrayerRequest;
   
   factory CreatePrayerRequest.fromJson(Map<String, dynamic> json) => _$CreatePrayerRequestFromJson(json);

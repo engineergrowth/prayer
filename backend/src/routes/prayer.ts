@@ -26,8 +26,8 @@ function formatDisplayName(displayName: string | undefined): string {
 const router = Router();
 
 const createPrayerRequestSchema = z.object({
-  title: z.string().min(1, 'Title is required').max(200, 'Title too long'),
-  details: z.string().max(1000, 'Details too long').optional(),
+  title: z.string().trim().max(200, 'Title too long').optional(),
+  details: z.string().trim().min(1, 'Prayer details are required').max(1000, 'Details too long'),
 });
 
 const paginationSchema = z.object({
@@ -617,8 +617,8 @@ router.post('/requests', authenticateToken, async (req, res, next) => {
     const request = await prisma.prayerRequest.create({
       data: {
         userId: req.user!.id,
-        title,
-        details,
+        title: title && title.trim().length > 0 ? title.trim() : null,
+        details: details.trim(),
       },
     });
 
@@ -830,8 +830,15 @@ router.get('/requests/messages', authenticateToken, async (req, res, next) => {
         message: {
           not: null,
         },
+        // @ts-ignore Prisma client typings may lag the schema locally until regenerate
+        messageSeen: false,
       },
-      include: {
+      select: {
+        id: true,
+        message: true,
+        // @ts-ignore Prisma client typings may lag the schema locally until regenerate
+        messageSeen: true,
+        completedAt: true,
         request: {
           select: {
             id: true,
@@ -847,16 +854,68 @@ router.get('/requests/messages', authenticateToken, async (req, res, next) => {
       orderBy: { completedAt: 'desc' },
     });
     
-    res.json({
-      messages: messages.map(match => ({
+    const formattedMessages = messages.map(match => {
+      const request = (match as any).request as { id: string; title: string | null } | undefined;
+      const intercessor = (match as any).intercessor as { displayName: string | null } | undefined;
+
+      return {
         id: match.id,
-        requestId: match.request.id,
-        requestTitle: match.request.title,
+        requestId: request?.id || '',
+        requestTitle: request?.title || '',
         message: match.message,
-        intercessorName: formatDisplayName(match.intercessor.displayName),
+        intercessorName: formatDisplayName(intercessor?.displayName || undefined),
         createdAt: match.completedAt,
-      })),
+      };
     });
+
+    res.json({
+      messages: formattedMessages,
+    });
+    return;
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/messages/:matchId/seen', authenticateToken, async (req, res, next) => {
+  try {
+    const { matchId } = req.params;
+    const prisma = getPrismaClient();
+
+    const match = await prisma.prayerMatch.findFirst({
+      where: {
+        id: matchId,
+        request: {
+          userId: req.user!.id,
+        },
+      },
+      select: {
+        id: true,
+        message: true,
+        // @ts-ignore Prisma client typings may lag the schema locally until regenerate
+        messageSeen: true,
+      },
+    }) as { id: string; message: string | null; messageSeen: boolean } | null;
+
+    if (!match || !match.message) {
+      throw new NotFoundError('Prayer message');
+    }
+
+    if (match.messageSeen) {
+      res.json({ status: 'already_seen' });
+      return;
+    }
+
+    await prisma.prayerMatch.update({
+      where: { id: matchId },
+      data: {
+        // @ts-ignore Prisma client typings may lag the schema locally until regenerate
+        messageSeen: true,
+        messageSeenAt: new Date(),
+      },
+    });
+
+    res.json({ status: 'ok' });
     return;
   } catch (error) {
     next(error);

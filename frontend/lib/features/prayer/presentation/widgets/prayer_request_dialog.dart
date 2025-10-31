@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class PrayerRequestDialog extends StatefulWidget {
-  final Function(String title, String details) onSubmit;
+  final ValueChanged<String> onSubmit;
   final VoidCallback onCancel;
 
   const PrayerRequestDialog({
@@ -196,10 +196,7 @@ class _PrayerRequestDialogState extends State<PrayerRequestDialog> {
 
   void _submitRequest() {
     if (_formKey.currentState!.validate()) {
-      widget.onSubmit(
-        '', // No title needed
-        _detailsController.text.trim(),
-      );
+      widget.onSubmit(_detailsController.text.trim());
     }
   }
 }

@@ -138,24 +138,37 @@ class _PrayerTaskCardState extends State<PrayerTaskCard> {
             
             const SizedBox(height: 16),
             
-            // Request title
-            Text(
-              request.title,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+            Builder(
+              builder: (context) {
+                final titleText = request.title?.trim() ?? '';
+                final detailsText = request.details?.trim() ?? '';
+
+                final heading = titleText.isNotEmpty
+                    ? titleText
+                    : (detailsText.isNotEmpty ? detailsText : 'Prayer request');
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      heading,
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (detailsText.isNotEmpty && titleText.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        detailsText,
+                        style: Theme.of(context).textTheme.bodyLarge,
+                      ),
+                    ],
+                  ],
+                );
+              },
             ),
             
-            const SizedBox(height: 8),
-            
-            // Request details
-            if (request.details != null) ...[
-              Text(
-                request.details!,
-                style: Theme.of(context).textTheme.bodyLarge,
-              ),
-              const SizedBox(height: 20),
-            ],
+            const SizedBox(height: 20),
             
             // Instructions
             Container(

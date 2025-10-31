@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class PrayerReportDialog extends StatefulWidget {
-  final String requestTitle;
+  final String? requestTitle;
   final Function(String reason) onReported;
 
   const PrayerReportDialog({
@@ -46,13 +46,14 @@ class _PrayerReportDialogState extends State<PrayerReportDialog> {
             style: Theme.of(context).textTheme.bodyLarge,
           ),
           const SizedBox(height: 8),
-          Text(
-            '"${widget.requestTitle}"',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              fontStyle: FontStyle.italic,
-              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+          if (widget.requestTitle != null && widget.requestTitle!.trim().isNotEmpty)
+            Text(
+              '"${widget.requestTitle!.trim()}"',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                fontStyle: FontStyle.italic,
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+              ),
             ),
-          ),
           const SizedBox(height: 16),
           ..._reportReasons.map((reason) => RadioListTile<String>(
             title: Text(reason['label']!),

@@ -62,15 +62,24 @@ class ApiClient {
     });
   }
   
-  Future<Response> createPrayerRequest(String title, {String? details}) async {
-    return _dio.post('/prayer/requests', data: {
-      'title': title,
-      if (details != null) 'details': details,
-    });
+  Future<Response> createPrayerRequest({required String details, String? title}) async {
+    final payload = <String, dynamic>{
+      'details': details,
+    };
+
+    if (title != null && title.trim().isNotEmpty) {
+      payload['title'] = title.trim();
+    }
+
+    return _dio.post('/prayer/requests', data: payload);
   }
   
   Future<Response> getPrayerMessages() async {
     return _dio.get('/prayer/requests/messages');
+  }
+
+  Future<Response> markPrayerMessageSeen(String matchId) async {
+    return _dio.post('/prayer/messages/$matchId/seen');
   }
 
   Future<Response> getPrayerRequests({int page = 1, int limit = 20, bool mine = false}) async {

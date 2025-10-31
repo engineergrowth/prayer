@@ -9,6 +9,8 @@ import '../widgets/prayer_task_card.dart';
 import '../widgets/prayer_request_dialog.dart';
 import '../widgets/prayer_need_dialog.dart';
 import '../widgets/prayer_report_dialog.dart';
+import '../widgets/prayer_celebration_dialog.dart';
+import '../widgets/prayer_message_dialog.dart';
 
 class PrayerPage extends ConsumerStatefulWidget {
   const PrayerPage({super.key});
@@ -25,6 +27,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
   bool _isInDialogFlow = false;
   bool _showMyRequests = false;
   Timer? _prayerTimeoutTimer;
+  bool _processingUnseenMessages = false;
 
   // Simple daily limits
   int _prayersRemaining = 3; // Pray for others
@@ -120,13 +123,94 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
           _messages.clear();
           _messages.addAll(messagesList.map((json) => PrayerMessage.fromJson(json)));
         });
+
+        if (mounted) {
+          Future.microtask(_handleUnseenMessages);
+        }
       }
     } catch (e) {
       print('Error loading messages: $e');
     }
   }
 
-  Future<void> _deletePrayerRequest(String requestId, String requestTitle) async {
+  Future<void> _handleUnseenMessages() async {
+    if (_processingUnseenMessages || !mounted) {
+      return;
+    }
+
+    if (_messages.isEmpty) {
+      return;
+    }
+
+    _processingUnseenMessages = true;
+    try {
+      final sortedMessages = List<PrayerMessage>.from(_messages)
+        ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+
+      for (final message in sortedMessages) {
+        if (!mounted) {
+          break;
+        }
+        final acknowledged = await _showPrayerCelebration(message);
+        if (acknowledged) {
+          await _markMessageAsSeen(message.id);
+          if (mounted) {
+            setState(() {
+              _messages.removeWhere((m) => m.id == message.id);
+            });
+          }
+        }
+      }
+    } finally {
+      _processingUnseenMessages = false;
+    }
+  }
+
+  Future<bool> _showPrayerCelebration(PrayerMessage message) async {
+    if (!mounted) return false;
+
+    final hasMessage = message.message.trim().isNotEmpty;
+    var shouldOpenMessage = false;
+
+    await showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => PrayerCelebrationDialog(
+        message: message,
+        onSeeMessage: hasMessage
+            ? () {
+                shouldOpenMessage = true;
+                Navigator.of(context).pop();
+              }
+            : null,
+      ),
+    );
+
+    if (!mounted) {
+      return false;
+    }
+
+    if (hasMessage && shouldOpenMessage) {
+      await showDialog(
+        context: context,
+        builder: (context) => PrayerMessageDialog(message: message),
+      );
+    }
+
+    return true;
+  }
+
+  Future<void> _markMessageAsSeen(String matchId) async {
+    try {
+      final apiClient = ref.read(apiClientProvider);
+      await apiClient.markPrayerMessageSeen(matchId);
+    } catch (e) {
+      // Log but do not block the user experience
+      print('Error marking message as seen: $e');
+    }
+  }
+
+  Future<void> _deletePrayerRequest(String requestId, String? requestTitle) async {
     // Show confirmation dialog
     final confirmed = await showDialog<bool>(
       context: context,
@@ -134,7 +218,9 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text('Delete Prayer Request'),
         content: Text(
-          'Are you sure you want to delete "$requestTitle"?',
+          requestTitle != null && requestTitle.trim().isNotEmpty
+              ? 'Are you sure you want to delete "${requestTitle.trim()}"?'
+              : 'Are you sure you want to delete this prayer request?',
           style: const TextStyle(fontSize: 16),
         ),
         actions: [
@@ -530,11 +616,11 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
       context: context,
       barrierDismissible: false,
       builder: (context) => PrayerRequestDialog(
-        onSubmit: (title, details) async {
+        onSubmit: (details) async {
           // Create prayer request via API
           try {
             final apiClient = ref.read(apiClientProvider);
-            final response = await apiClient.createPrayerRequest(title, details: details);
+            final response = await apiClient.createPrayerRequest(details: details);
             
             if (response.statusCode == 201) {
               final responseData = response.data as Map<String, dynamic>;
@@ -1718,7 +1804,9 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Prayer for "${request.title}"',
+                request.title != null && request.title!.trim().isNotEmpty
+                    ? 'Prayer for "${request.title!.trim()}"'
+                    : 'Prayer for this request',
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
               ),
             ),

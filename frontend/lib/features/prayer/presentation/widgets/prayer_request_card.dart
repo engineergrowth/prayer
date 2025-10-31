@@ -92,24 +92,49 @@ class PrayerRequestCard extends StatelessWidget {
             
             const SizedBox(height: 12),
             
-            // Title
-            Text(
-              request.title,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+            // Title / main text
+            Builder(
+              builder: (context) {
+                final titleText = request.title?.trim() ?? '';
+                final detailsText = request.details?.trim() ?? '';
+
+                if (titleText.isNotEmpty) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        titleText,
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      if (detailsText.isNotEmpty) ...[
+                        Text(
+                          detailsText,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                    ],
+                  );
+                }
+
+                // No dedicated title – elevate the details text
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      detailsText.isNotEmpty ? detailsText : 'Prayer request',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (detailsText.isNotEmpty) const SizedBox(height: 12),
+                  ],
+                );
+              },
             ),
-            
-            const SizedBox(height: 8),
-            
-            // Details
-            if (request.details != null) ...[
-              Text(
-                request.details!,
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 12),
-            ],
             
             // Message count indicator
             if (messageCount > 0) ...[

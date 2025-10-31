@@ -155,6 +155,8 @@ model PrayerMatch {
   
   // Optional encouraging message from the intercessor
   message           String?
+  messageSeen       Boolean         @default(false)
+  messageSeenAt     DateTime?
 
   @@index([requestId])
   @@index([intercessorUserId])
