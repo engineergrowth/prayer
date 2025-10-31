@@ -66,15 +66,14 @@ class _PrayerTaskCardState extends State<PrayerTaskCard> {
   Widget build(BuildContext context) {
     final request = widget.task.request;
     
-    final skipButton = widget.onSkipped != null && widget.skipsRemaining > 0
-        ? TextButton.icon(
+    final skipIconButton = (widget.onSkipped != null && widget.skipsRemaining > 0)
+        ? IconButton(
             onPressed: widget.onSkipped,
             icon: const Icon(Icons.skip_next, size: 18),
-            label: Text('Skip (${widget.skipsRemaining} remaining)'),
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.secondary,
-              textStyle: Theme.of(context).textTheme.bodySmall,
-            ),
+            tooltip: 'Skip (${widget.skipsRemaining} remaining)',
+            padding: const EdgeInsets.all(4),
+            constraints: const BoxConstraints(),
+            color: Theme.of(context).colorScheme.secondary,
           )
         : null;
 
@@ -82,9 +81,9 @@ class _PrayerTaskCardState extends State<PrayerTaskCard> {
       onPressed: widget.onReported,
       icon: const Icon(Icons.flag_outlined, size: 18),
       tooltip: 'Report this request',
-      style: IconButton.styleFrom(
-        foregroundColor: Theme.of(context).colorScheme.secondary,
-      ),
+      padding: const EdgeInsets.all(4),
+      constraints: const BoxConstraints(),
+      color: Theme.of(context).colorScheme.secondary,
     );
 
     return Card(
@@ -119,6 +118,8 @@ class _PrayerTaskCardState extends State<PrayerTaskCard> {
                             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w600,
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: 4),
                           Text(
@@ -130,14 +131,17 @@ class _PrayerTaskCardState extends State<PrayerTaskCard> {
                         ],
                       ),
                     ),
-                    Wrap(
-                      spacing: 8,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        reportButton,
-                        if (skipButton != null) skipButton,
-                      ],
-                    ),
+                        // Compact icon-only controls (flag + skip) top-right
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            reportButton,
+                            if (skipIconButton != null) Padding(
+                              padding: const EdgeInsets.only(left: 8),
+                              child: skipIconButton,
+                            ),
+                          ],
+                        ),
                   ],
                 ),
 
@@ -147,9 +151,11 @@ class _PrayerTaskCardState extends State<PrayerTaskCard> {
                   request.details?.trim().isNotEmpty == true
                       ? request.details!.trim()
                       : 'Prayer request',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
                 ),
             
             const SizedBox(height: 20),

@@ -44,7 +44,27 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
   @override
   void dispose() {
     _prayerTimeoutTimer?.cancel();
+
+    // If the user navigates away while holding an active prayer match,
+    // return the match to the queue so it can be assigned to someone else.
+    if (_currentTask != null) {
+      try {
+        final apiClient = ref.read(apiClientProvider);
+        apiClient.cancelPrayerMatch(_currentTask!.id).catchError((e) {
+          print('Error cancelling prayer match on dispose: $e');
+        });
+      } catch (e) {
+        print('Error scheduling cancelPrayerMatch on dispose: $e');
+      }
+    }
+
     super.dispose();
+  }
+
+  // Helper that safely shows a SnackBar only when the widget is still mounted.
+  void _showSnackBar(SnackBar snack) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(snack);
   }
 
   Future<void> _loadData() async {
@@ -180,6 +200,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
         onSeeMessage: hasMessage
             ? () {
                 shouldOpenMessage = true;
+                if (!mounted) return;
                 Navigator.of(context).pop();
               }
             : null,
@@ -225,11 +246,17 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
+            onPressed: () {
+              if (!mounted) return;
+              Navigator.of(context).pop(false);
+            },
             child: const Text('Cancel'),
           ),
           TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
+            onPressed: () {
+              if (!mounted) return;
+              Navigator.of(context).pop(true);
+            },
             style: TextButton.styleFrom(
               foregroundColor: Theme.of(context).colorScheme.error,
             ),
@@ -247,7 +274,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
 
       if (response.statusCode == 200) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
+          _showSnackBar(
             const SnackBar(
               content: Text('Prayer request deleted successfully'),
               backgroundColor: Colors.green,
@@ -258,9 +285,9 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
         // Reload the requests list
         await _loadMyRequests();
       }
-    } catch (e) {
+      } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        _showSnackBar(
           SnackBar(
             content: Text('Error deleting prayer request: $e'),
             backgroundColor: Colors.red,
@@ -499,7 +526,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
           // Refresh all limits to ensure UI is up to date
           await _loadAllLimits();
           
-          ScaffoldMessenger.of(context).showSnackBar(
+          _showSnackBar(
             SnackBar(
               content: const Text('You have reached your daily skip limit of 5. Please try again tomorrow.'),
               backgroundColor: Theme.of(context).colorScheme.primary,
@@ -517,7 +544,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
         }
       } catch (e) {
         print('Error skipping prayer request: $e');
-        ScaffoldMessenger.of(context).showSnackBar(
+        _showSnackBar(
           SnackBar(
             content: Text('Failed to skip prayer request: ${e.toString()}'),
             backgroundColor: Theme.of(context).colorScheme.error,
@@ -551,7 +578,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
         );
         
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
+          _showSnackBar(
             SnackBar(
               content: const Text('Thank you for reporting. We\'ll review this request.'),
               backgroundColor: Theme.of(context).colorScheme.primary,
@@ -562,7 +589,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
         _loadNextPrayerTask();
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
+          _showSnackBar(
             SnackBar(
               content: Text('Failed to submit report: ${e.toString()}'),
               backgroundColor: Theme.of(context).colorScheme.error,
@@ -582,6 +609,8 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
       builder: (context) => PrayerCompletionDialog(
         taskId: currentTaskId,
         onMessageSubmitted: (message) async {
+          if (!mounted) return;
+          if (!mounted) return;
           Navigator.of(context).pop();
           // Refresh limits and check for new tasks
           await _loadAllLimits();
@@ -595,6 +624,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
           });
         },
         onSkip: () async {
+          if (!mounted) return;
           Navigator.of(context).pop();
           // Refresh limits and check for new tasks
           await _loadAllLimits();
@@ -654,6 +684,8 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
             return;
           }
           
+          // Only interact with Navigator / UI if the widget is still mounted.
+          if (!mounted) return;
           Navigator.of(context).pop();
           _showRequestSuccessMessage();
         },
@@ -746,6 +778,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
         actions: [
           ElevatedButton(
             onPressed: () {
+              if (!mounted) return;
               Navigator.of(context).pop();
               // Clear current task and go back to main screen
     setState(() {
@@ -821,6 +854,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
         actions: [
           ElevatedButton(
             onPressed: () {
+              if (!mounted) return;
               Navigator.of(context).pop();
             },
             style: ElevatedButton.styleFrom(
@@ -892,6 +926,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
         actions: [
           ElevatedButton(
             onPressed: () {
+              if (!mounted) return;
               Navigator.of(context).pop();
             },
             style: ElevatedButton.styleFrom(
@@ -963,6 +998,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
         actions: [
           ElevatedButton(
             onPressed: () {
+              if (!mounted) return;
               Navigator.of(context).pop();
             },
             style: ElevatedButton.styleFrom(

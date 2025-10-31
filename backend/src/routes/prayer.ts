@@ -80,15 +80,44 @@ router.get('/tasks/next', authenticateToken, async (req, res, next) => {
     const prisma = getPrismaClient();
 
     // Clean up abandoned prayer matches (older than 30 minutes)
+    // This runs outside the transaction for performance
     const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000);
-    await prisma.prayerMatch.deleteMany({
+    const abandonedMatches = await prisma.prayerMatch.findMany({
       where: {
         status: 'PENDING',
         createdAt: {
           lt: thirtyMinutesAgo,
         },
       },
+      select: {
+        id: true,
+        requestId: true,
+      },
     });
+
+    // Delete abandoned matches and restore requests to ACTIVE status
+    if (abandonedMatches.length > 0) {
+      await prisma.$transaction([
+        prisma.prayerMatch.deleteMany({
+          where: {
+            id: {
+              in: abandonedMatches.map(m => m.id),
+            },
+          },
+        }),
+        prisma.prayerRequest.updateMany({
+          where: {
+            id: {
+              in: abandonedMatches.map(m => m.requestId),
+            },
+            status: 'IN_PRAYER', // Only update if still IN_PRAYER
+          },
+          data: {
+            status: 'ACTIVE',
+          },
+        }),
+      ]);
+    }
 
     // Get prayer count from Redis
     const redis = getRedisClient();
@@ -106,38 +135,81 @@ router.get('/tasks/next', authenticateToken, async (req, res, next) => {
       });
     }
 
-    // Find an active prayer request that the user hasn't already been assigned to or skipped
-    // Use a more efficient query with proper indexing
-    const availableRequest = await prisma.prayerRequest.findFirst({
-      where: {
-        status: 'ACTIVE',
-        userId: { not: req.user!.id }, // Not the user's own request
-        matches: {
-          none: {
-            intercessorUserId: req.user!.id, // User hasn't already been assigned
+    // Atomically find and assign a prayer request in a single transaction
+    // This prevents race conditions at scale
+    const match = await prisma.$transaction(async (tx) => {
+      // Find an ACTIVE prayer request that the user hasn't been assigned to or skipped
+      const availableRequest = await tx.prayerRequest.findFirst({
+        where: {
+          status: 'ACTIVE', // Only ACTIVE requests (not IN_PRAYER)
+          userId: { not: req.user!.id }, // Not the user's own request
+          matches: {
+            none: {
+              intercessorUserId: req.user!.id, // User hasn't already been assigned
+            },
+          },
+          skips: {
+            none: {
+              intercessorUserId: req.user!.id, // User hasn't already skipped this request
+            },
           },
         },
-        skips: {
-          none: {
-            intercessorUserId: req.user!.id, // User hasn't already skipped this request
+        include: {
+          user: {
+            select: {
+              displayName: true,
+            },
           },
         },
-      },
-      include: {
-        user: {
-          select: {
-            displayName: true,
+        orderBy: {
+          createdAt: 'asc', // Oldest first
+        },
+        take: 1,
+      });
+
+      if (!availableRequest) {
+        return null;
+      }
+
+      // Atomically update request to IN_PRAYER and create match
+      // If another transaction grabbed this request, this will fail gracefully
+      const updateResult = await tx.prayerRequest.updateMany({
+        where: {
+          id: availableRequest.id,
+          status: 'ACTIVE', // Must still be ACTIVE (optimistic lock)
+        },
+        data: {
+          status: 'IN_PRAYER',
+        },
+      });
+
+      // If update failed (count = 0), another user grabbed this request
+      if (updateResult.count === 0) {
+        return null;
+      }
+
+      // Create the prayer match
+      return await tx.prayerMatch.create({
+        data: {
+          requestId: availableRequest.id,
+          intercessorUserId: req.user!.id,
+          status: 'PENDING',
+        },
+        include: {
+          request: {
+            include: {
+              user: {
+                select: {
+                  displayName: true,
+                },
+              },
+            },
           },
         },
-      },
-      orderBy: {
-        createdAt: 'asc', // Oldest first
-      },
-      // Add limit for better performance
-      take: 1,
+      });
     });
 
-    if (!availableRequest) {
+    if (!match) {
       res.status(200).json({
         message: 'No prayer tasks available at this time',
         prayerLimit: {
@@ -147,26 +219,6 @@ router.get('/tasks/next', authenticateToken, async (req, res, next) => {
       });
       return;
     }
-
-    // Create a prayer match for this user
-    const match = await prisma.prayerMatch.create({
-      data: {
-        requestId: availableRequest.id,
-        intercessorUserId: req.user!.id,
-        status: 'PENDING',
-      },
-      include: {
-        request: {
-          include: {
-            user: {
-              select: {
-                displayName: true,
-              },
-            },
-          },
-        },
-      },
-    });
 
     res.json({
       match: {
@@ -268,23 +320,25 @@ router.post('/matches/:matchId/complete', authenticateToken, async (req, res, ne
       throw new NotFoundError('Prayer match');
     }
 
-    // Update match status with optional message
-    await prisma.prayerMatch.update({
-      where: { id: matchId },
-      data: {
-        status: 'COMPLETED',
-        completedAt: new Date(),
-        message: message?.trim() || null,
-      },
-    });
-
-    // Update the prayer request to be answered (since someone prayed for it)
-    await prisma.prayerRequest.update({
-      where: { id: match.requestId },
-      data: {
-        isAnswered: true,
-      },
-    });
+    // Atomically update match, mark request as answered, and return to ACTIVE status
+    // This allows others to pray for the same request in the future
+    await prisma.$transaction([
+      prisma.prayerMatch.update({
+        where: { id: matchId },
+        data: {
+          status: 'COMPLETED',
+          completedAt: new Date(),
+          message: message?.trim() || null,
+        },
+      }),
+      prisma.prayerRequest.update({
+        where: { id: match.requestId },
+        data: {
+          isAnswered: true,
+          status: 'ACTIVE', // Return to ACTIVE so others can pray for it
+        },
+      }),
+    ]);
 
     // Increment rate limit counter after successful completion
     await incrementRateLimit(req.user!.id, 'prayers');
@@ -446,13 +500,44 @@ router.post('/skip', authenticateToken, async (req, res, next) => {
       return;
     }
 
-    // Create the skip record
-    await prisma.prayerSkip.create({
-      data: {
+    // Find if user has a pending match for this request
+    const pendingMatch = await prisma.prayerMatch.findFirst({
+      where: {
         requestId: requestId,
         intercessorUserId: req.user!.id,
+        status: 'PENDING',
+      },
+      select: {
+        id: true,
       },
     });
+
+    // Atomically: create skip record, delete pending match (if exists), and restore request to ACTIVE
+    const operations = [
+      prisma.prayerSkip.create({
+        data: {
+          requestId: requestId,
+          intercessorUserId: req.user!.id,
+        },
+      }),
+    ];
+
+    // If user has a pending match, delete it and restore request to ACTIVE
+    if (pendingMatch) {
+      operations.push(
+        prisma.prayerMatch.delete({
+          where: { id: pendingMatch.id },
+        })
+      );
+      operations.push(
+        prisma.prayerRequest.update({
+          where: { id: requestId },
+          data: { status: 'ACTIVE' },
+        })
+      );
+    }
+
+    await prisma.$transaction(operations);
 
     // Increment rate limit counter after successful skip
     await incrementRateLimit(req.user!.id, 'skips');
@@ -501,19 +586,34 @@ router.post('/matches/:matchId/cancel', authenticateToken, async (req, res, next
 
     const prisma = getPrismaClient();
 
-    // Find and delete the pending match
-    const deletedMatch = await prisma.prayerMatch.deleteMany({
+    // Find the match first to get the requestId
+    const match = await prisma.prayerMatch.findFirst({
       where: {
         id: matchId,
         intercessorUserId: req.user!.id,
         status: 'PENDING',
       },
+      select: {
+        id: true,
+        requestId: true,
+      },
     });
 
-    if (deletedMatch.count === 0) {
+    if (!match) {
       res.status(404).json({ error: 'Match not found or not pending' });
       return;
     }
+
+    // Atomically delete the match and restore request to ACTIVE status
+    await prisma.$transaction([
+      prisma.prayerMatch.delete({
+        where: { id: matchId },
+      }),
+      prisma.prayerRequest.update({
+        where: { id: match.requestId },
+        data: { status: 'ACTIVE' },
+      }),
+    ]);
 
     res.json({ message: 'Prayer match cancelled successfully' });
     return;
@@ -1161,29 +1261,34 @@ router.post('/report', authenticateToken, async (req, res, next) => {
       throw new ConflictError('You have already reported this prayer request');
     }
     
-    // Cancel any PENDING match for this user with this request (don't count against their prayer limit)
-    await prisma.prayerMatch.deleteMany({
-      where: {
-        requestId,
-        intercessorUserId: req.user!.id,
-        status: 'PENDING',
-      },
-    });
+    // Atomically: cancel pending match, create report, and mark request as CLOSED
+    const report = await prisma.$transaction(async (tx) => {
+      // Cancel any PENDING match for this user with this request (don't count against their prayer limit)
+      await tx.prayerMatch.deleteMany({
+        where: {
+          requestId,
+          intercessorUserId: req.user!.id,
+          status: 'PENDING',
+        },
+      });
 
-    // Create the report and remove prayer from queue
-    const report = await prisma.prayerReport.create({
-      data: {
-        requestId,
-        reporterId: req.user!.id,
-        reason,
-        description,
-      },
-    });
+      // Create the report
+      const newReport = await tx.prayerReport.create({
+        data: {
+          requestId,
+          reporterId: req.user!.id,
+          reason,
+          description,
+        },
+      });
 
-    // Mark prayer request as CLOSED to remove from queue (admin can review and reactivate if needed)
-    await prisma.prayerRequest.update({
-      where: { id: requestId },
-      data: { status: 'CLOSED' },
+      // Mark prayer request as CLOSED to remove from queue (admin can review and reactivate if needed)
+      await tx.prayerRequest.update({
+        where: { id: requestId },
+        data: { status: 'CLOSED' },
+      });
+
+      return newReport;
     });
 
     res.status(201).json({

@@ -139,7 +139,10 @@ model PrayerRequest {
   matches         PrayerMatch[]     @relation("RequestBeingPrayedFor")
   reports         PrayerReport[]
   skips           PrayerSkip[]      @relation("SkippedRequest")
+  
+  // Indexes for optimal performance at scale
   @@index([userId, createdAt])
+  @@index([status, createdAt]) // Critical for finding ACTIVE requests efficiently
 }
 
 model PrayerMatch {
@@ -157,8 +160,11 @@ model PrayerMatch {
   messageSeen       Boolean         @default(false)
   messageSeenAt     DateTime?
 
+  // Indexes for optimal performance at scale
   @@index([requestId])
   @@index([intercessorUserId])
+  @@index([status, createdAt]) // Critical for cleanup of abandoned PENDING matches
+  @@index([intercessorUserId, status]) // For finding user's PENDING matches
 }
 
 model PrayerReport {
