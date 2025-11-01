@@ -956,16 +956,16 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                 ],
               ),
             ),
-          if (data['scholarlyTopics'] != null && (data['scholarlyTopics'] as List).isNotEmpty)
+          if (data['studyQuestions'] != null && (data['studyQuestions'] as List).isNotEmpty)
             _buildExploreSection(
               context,
-              'Christian Scholarly Topics',
-              Icons.school_outlined,
+              'Study Questions',
+              Icons.help_outline,
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final topic in (data['scholarlyTopics'] as List))
+                  for (final topic in (data['studyQuestions'] as List))
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(

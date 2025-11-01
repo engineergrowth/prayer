@@ -534,8 +534,8 @@ export async function generateBibleExplore(
 export interface BibleBackgroundResponse {
   textualContext: string;
   historicalContext: string;
-  crossReferences: string[];
-  scholarlyTopics: string[];
+  crossReferences?: string[];
+  studyQuestions: string[];
 }
 
 export async function generateBibleBackground(
@@ -551,21 +551,21 @@ export async function generateBibleBackground(
   const prompt = `
 You are a Bible study assistant for evangelical, Trinitarian Protestant Christians.
 Provide neutral, factual background to help readers begin study of a Bible verse.
-Do not interpret, apply, or express opinions. Do not include lexical analysis.
+Do not interpret, apply, or express opinions. Do not include lexical/word studies.
 
-Return JSON only with these fields:
+Return ONLY JSON with these fields (no extra text):
 {
-  "textualContext": "2–3 sentences about author, audience, purpose, placement",
-  "historicalContext": "2–3 sentences about cultural/political/geographical context and common date range if known",
+  "textualContext": "2–3 hedged sentences about author, audience, purpose, and placement within the book (e.g., 'evangelical scholars commonly note…', 'often understood as…', 'not specified'). Avoid exact years.",
+  "historicalContext": "2–3 hedged sentences about cultural/political/geographical setting and broad timeframe if commonly noted (e.g., 'commonly dated to…', 'some place earlier/later'). Avoid precise dating unless near‑universal; still hedge.",
   "crossReferences": ["Book X:Y", "Book A:B–C"],
-  "scholarlyTopics": ["Authorship", "Purpose of writing", "Audience", "Themes", "Structure", "Date"]
+  "studyQuestions": ["4–6 neutral, research‑inviting prompts with no application"]
 }
 
-Rules:
-- Use only these Book Facts. If a detail is not specified here, say "not specified" rather than guessing.
-- CrossReferences: choose 2–4 only from the provided Allowed Cross References list.
+Strict Rules:
+- Use ONLY the provided Book Facts. If a detail is not present, write "not specified" (do not guess).
+- CrossReferences: choose 0–4 from Allowed Cross References ONLY. If none apply, return an empty array or omit the field.
+- StudyQuestions: Write neutral prompts like "What is noted about…", "Where does this fit within…", "Which passages elsewhere echo…?" Never ask for personal application.
 - No opinions, preaching, application, or lexical/word studies.
-- JSON only. No markdown.
 
 Verse: ${verseRef}
 Text: "${verseText}"
@@ -602,12 +602,17 @@ Allowed Cross References: ${JSON.stringify(allowedCrossRefs)}
     const jsonMatch = text.match(/\{[\s\S]*\}/);
     if (!jsonMatch) throw new Error('No JSON found in response');
     const parsed = JSON.parse(jsonMatch[0]);
-    return {
+    const resp: BibleBackgroundResponse = {
       textualContext: String(parsed.textualContext || ''),
       historicalContext: String(parsed.historicalContext || ''),
-      crossReferences: Array.isArray(parsed.crossReferences) ? parsed.crossReferences.slice(0, 4).map((r: any) => String(r)) : [],
-      scholarlyTopics: Array.isArray(parsed.scholarlyTopics) ? parsed.scholarlyTopics.slice(0, 8).map((t: any) => String(t)) : [],
+      studyQuestions: Array.isArray(parsed.studyQuestions)
+        ? parsed.studyQuestions.slice(0, 8).map((t: any) => String(t))
+        : [],
     };
+    if (Array.isArray(parsed.crossReferences)) {
+      resp.crossReferences = parsed.crossReferences.slice(0, 4).map((r: any) => String(r));
+    }
+    return resp;
   } catch (e) {
     console.error('Failed to parse Bible Background response:', e);
     throw new Error('Invalid response format from Vertex AI');
