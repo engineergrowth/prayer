@@ -6,11 +6,9 @@ import '../../../../core/models/prayer.dart';
 import '../../../../core/providers/auth_provider.dart';
 import '../widgets/prayer_request_card.dart';
 import '../widgets/prayer_task_card.dart';
-import '../widgets/prayer_request_dialog.dart';
-import '../widgets/prayer_need_dialog.dart';
+import '../widgets/prayer_request_sheet.dart';
 import '../widgets/prayer_report_dialog.dart';
-import '../widgets/prayer_celebration_dialog.dart';
-import '../widgets/prayer_message_dialog.dart';
+import '../widgets/prayer_message_inbox_dialog.dart';
 
 class PrayerPage extends ConsumerStatefulWidget {
   const PrayerPage({super.key});
@@ -190,58 +188,38 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
       final sortedMessages = List<PrayerMessage>.from(_messages)
         ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
 
-      for (final message in sortedMessages) {
-        if (!mounted) {
-          break;
-        }
-        final acknowledged = await _showPrayerCelebration(message);
-        if (acknowledged) {
-          await _markMessageAsSeen(message.id);
-          if (mounted) {
-            setState(() {
-              _messages.removeWhere((m) => m.id == message.id);
-            });
-          }
-        }
+      final acknowledgedIds = await _showPrayerMessagesInbox(sortedMessages);
+      if (acknowledgedIds.isEmpty) {
+        return;
+      }
+
+      final idSet = acknowledgedIds.toSet();
+      for (final id in idSet) {
+        await _markMessageAsSeen(id);
+      }
+
+      if (mounted) {
+        setState(() {
+          _messages.removeWhere((message) => idSet.contains(message.id));
+        });
       }
     } finally {
       _processingUnseenMessages = false;
     }
   }
 
-  Future<bool> _showPrayerCelebration(PrayerMessage message) async {
-    if (!mounted) return false;
+  Future<List<String>> _showPrayerMessagesInbox(List<PrayerMessage> messages) async {
+    if (!mounted || messages.isEmpty) {
+      return [];
+    }
 
-    final hasMessage = message.message.trim().isNotEmpty;
-    var shouldOpenMessage = false;
-
-    await showDialog(
+    final result = await showDialog<List<String>>(
       context: context,
       barrierDismissible: false,
-      builder: (context) => PrayerCelebrationDialog(
-        message: message,
-        onSeeMessage: hasMessage
-            ? () {
-                shouldOpenMessage = true;
-                if (!mounted) return;
-                Navigator.of(context).pop();
-              }
-            : null,
-      ),
+      builder: (dialogContext) => PrayerMessagesInboxDialog(messages: messages),
     );
 
-    if (!mounted) {
-      return false;
-    }
-
-    if (hasMessage && shouldOpenMessage) {
-      await showDialog(
-        context: context,
-        builder: (context) => PrayerMessageDialog(message: message),
-      );
-    }
-
-    return true;
+    return result ?? <String>[];
   }
 
   Future<void> _markMessageAsSeen(String matchId) async {
@@ -467,16 +445,16 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
       _showRequestLimitMessage();
       return;
     }
-    
-      setState(() {
+
+    setState(() {
       _isInDialogFlow = true;
     });
-    
-    _showPrayerRequestDialog();
+
+    _showPrayerRequestSheet();
   }
 
   void _showPrayerTaskModal() {
-    showModalBottomSheet(
+    final sheetFuture = showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -496,57 +474,59 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
           }
           return true;
         },
-        child: Container(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.85,
-          ),
-          decoration: BoxDecoration(
-            color: Theme.of(context).scaffoldBackgroundColor,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-          ),
-          child: PrayerTaskCard(
-            task: _currentTask!,
-            onCompleted: () {
-              // Pass the task object directly - like React props!
-              final task = _currentTask;
-              
-              if (task == null) {
-                print('ERROR: Task is null when completing');
+        child: FractionallySizedBox(
+          heightFactor: 0.72,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Theme.of(context).scaffoldBackgroundColor,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            ),
+            child: PrayerTaskCard(
+              task: _currentTask!,
+              onCompleted: () {
+                // Pass the task object directly - like React props!
+                final task = _currentTask;
+
+                if (task == null) {
+                  print('ERROR: Task is null when completing');
+                  Navigator.of(context).pop();
+                  return;
+                }
+
+                // Clear task BEFORE dismissing to prevent modal cleanup from cancelling
+                setState(() {
+                  _currentTask = null;
+                });
+
                 Navigator.of(context).pop();
-                return;
-              }
-              
-              // Clear task BEFORE dismissing to prevent modal cleanup from cancelling
-              setState(() {
-                _currentTask = null;
-              });
-              
-              Navigator.of(context).pop();
-              _onTaskCompleted(task);
-            },
-            onSkipped: () {
-              final taskId = _currentTask?.id;
-              final requestId = _currentTask?.request.id;
-              setState(() {
-                _currentTask = null;
-              });
-              Navigator.of(context).pop();
-              _onTaskSkipped(taskId, requestId);
-            },
-            onReported: () {
-              final taskId = _currentTask?.id;
-              final requestId = _currentTask?.request.id;
-              setState(() {
-                _currentTask = null;
-              });
-              Navigator.of(context).pop();
-              _onTaskReported(taskId, requestId);
-            },
-            skipsRemaining: _skipsRemaining,
+                _onTaskCompleted(task);
+              },
+              onSkipped: () {
+                final taskId = _currentTask?.id;
+                final requestId = _currentTask?.request.id;
+                setState(() {
+                  _currentTask = null;
+                });
+                Navigator.of(context).pop();
+                _onTaskSkipped(taskId, requestId);
+              },
+              onReported: () {
+                final taskId = _currentTask?.id;
+                final requestId = _currentTask?.request.id;
+                setState(() {
+                  _currentTask = null;
+                });
+                Navigator.of(context).pop();
+                _onTaskReported(taskId, requestId);
+              },
+              skipsRemaining: _skipsRemaining,
+            ),
           ),
         ),
       ),
-    ).then((_) {
+    );
+
+    sheetFuture.then((_) {
       // Modal dismissed - cleanup if task still active
       // This handles cases like user swiping away or back button
       // If _currentTask is null, it means we're completing it, so don't cancel
@@ -781,69 +761,82 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
     );
   }
 
-  void _showPrayerRequestDialog() {
-    // Cache dependencies before entering async flow to avoid accessing context after disposal.
+  void _showPrayerRequestSheet() {
     final parentContext = context;
     final scaffoldMessenger = ScaffoldMessenger.of(parentContext);
     final theme = Theme.of(parentContext);
 
-    showDialog(
+    showModalBottomSheet<bool>(
       context: parentContext,
-      barrierDismissible: false,
-      builder: (context) => PrayerRequestDialog(
-        onSubmit: (details) async {
-          // Create prayer request via API
-          try {
-            final apiClient = ref.read(apiClientProvider);
-            final response = await apiClient.createPrayerRequest(details: details);
-            
-            if (response.statusCode == 201) {
-              final responseData = response.data as Map<String, dynamic>;
-              final requestData = responseData['request'] as Map<String, dynamic>;
-              
-              final newRequest = PrayerRequest.fromJson(requestData);
-              
-              setState(() {
-                _requests.insert(0, newRequest);
-                _isInDialogFlow = false;
-              });
-              
-              // Refresh limits to get accurate counts from server
-              await _loadAllLimits();
-            } else {
-              throw Exception('Failed to create prayer request');
-            }
-          } catch (e) {
-            print('Error creating prayer request: $e');
-            if (mounted) {
-              scaffoldMessenger.showSnackBar(
-                SnackBar(
-                  content: Text('Failed to create prayer request: ${e.toString()}'),
-                  backgroundColor: theme.colorScheme.error,
-                ),
-              );
-              setState(() {
-                _isInDialogFlow = false;
-              });
-            }
-            return;
-          }
-          
-          // Only interact with Navigator / UI if the widget is still mounted.
-          if (!mounted) return;
-          Navigator.of(parentContext).pop();
-          _showRequestSuccessMessage();
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      isDismissible: false,
+      enableDrag: false,
+      builder: (sheetContext) => WillPopScope(
+        onWillPop: () async {
+          Navigator.of(sheetContext).pop(false);
+          return false;
         },
-        onCancel: () {
-          Navigator.of(parentContext).pop();
-          if (mounted) {
-            setState(() {
-              _isInDialogFlow = false;
-            });
-          }
-        },
+        child: FractionallySizedBox(
+          heightFactor: 0.72,
+          child: PrayerRequestSheet(
+            onSubmit: (details) async {
+              try {
+                final apiClient = ref.read(apiClientProvider);
+                final response = await apiClient.createPrayerRequest(details: details);
+
+                if (response.statusCode == 201) {
+                  final responseData = response.data as Map<String, dynamic>;
+                  final requestData = responseData['request'] as Map<String, dynamic>;
+
+                  final newRequest = PrayerRequest.fromJson(requestData);
+
+                  if (mounted) {
+                    setState(() {
+                      _requests.insert(0, newRequest);
+                      _isInDialogFlow = false;
+                    });
+                  }
+
+                  await _loadAllLimits();
+                  Navigator.of(sheetContext).pop(true);
+                  return true;
+                } else {
+                  throw Exception('Failed to create prayer request');
+                }
+              } catch (e) {
+                print('Error creating prayer request: $e');
+                if (mounted) {
+                  scaffoldMessenger.showSnackBar(
+                    SnackBar(
+                      content: Text('Failed to create prayer request: ${e.toString()}'),
+                      backgroundColor: theme.colorScheme.error,
+                    ),
+                  );
+                  setState(() {
+                    _isInDialogFlow = false;
+                  });
+                }
+                return false;
+              }
+            },
+            onCancel: () {
+              Navigator.of(sheetContext).pop(false);
+            },
+          ),
+        ),
       ),
-    );
+    ).then((result) {
+      if (result == true) {
+        _showRequestSuccessMessage();
+      } else {
+        if (mounted) {
+          setState(() {
+            _isInDialogFlow = false;
+          });
+        }
+      }
+    });
   }
 
   void _showThankYouMessage() {

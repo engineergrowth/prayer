@@ -86,7 +86,7 @@ class _PrayerTaskCardState extends State<PrayerTaskCard> {
             ),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -101,7 +101,7 @@ class _PrayerTaskCardState extends State<PrayerTaskCard> {
                       textAlign: TextAlign.center,
                     ),
 
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 16),
 
                     // Prayer message - beautifully styled
                     Container(
@@ -143,7 +143,7 @@ class _PrayerTaskCardState extends State<PrayerTaskCard> {
                       ),
                     ),
 
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 20),
                     
                     // Encouraging call to action
                     Container(
@@ -193,7 +193,7 @@ class _PrayerTaskCardState extends State<PrayerTaskCard> {
                       ),
                     ),
                     
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 20),
                     
                     // Complete button - warm and inviting
                     SizedBox(
@@ -237,7 +237,7 @@ class _PrayerTaskCardState extends State<PrayerTaskCard> {
                       ),
                     ),
                     
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 28),
                     
                     // Utility actions at bottom - subtle and out of the way
                     Row(

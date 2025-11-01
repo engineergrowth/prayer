@@ -835,6 +835,30 @@ router.get('/requests', authenticateToken, async (req, res, next) => {
               displayName: true,
             },
           },
+          matches: mine
+            ? {
+                where: {
+                  message: {
+                    not: null,
+                  },
+                },
+                select: {
+                  id: true,
+                  message: true,
+                  messageSeen: true,
+                  completedAt: true,
+                  createdAt: true,
+                  intercessor: {
+                    select: {
+                      displayName: true,
+                    },
+                  },
+                },
+                orderBy: {
+                  completedAt: 'desc',
+                },
+              }
+            : undefined,
         },
         orderBy: { createdAt: 'desc' },
         skip,
@@ -855,6 +879,19 @@ router.get('/requests', authenticateToken, async (req, res, next) => {
         user: {
           displayName: formatDisplayName(r.user.displayName),
         },
+        ...(mine
+          ? {
+              messages: (r.matches ?? []).map(match => ({
+                id: match.id,
+                requestId: r.id,
+                requestTitle: r.details ?? '',
+                message: match.message ?? '',
+                intercessorName: formatDisplayName(match.intercessor.displayName),
+                createdAt: match.completedAt ?? match.createdAt,
+                seen: match.messageSeen,
+              })),
+            }
+          : {}),
       })),
       pagination: {
         page,
