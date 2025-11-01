@@ -15,30 +15,122 @@ class NavPage extends ConsumerStatefulWidget {
 class _NavPageState extends ConsumerState<NavPage> {
   bool _loading = false;
 
-  final List<Map<String, String>> _topics = const [
-    {'label': 'Faith'},
-    {'label': 'Hope'},
-    {'label': 'Love'},
-    {'label': 'Forgiveness'},
-    {'label': 'Guidance'},
-    {'label': 'Strength'},
-    {'label': 'Peace'},
-    {'label': 'Healing'},
-    {'label': 'Wisdom'},
-    {'label': 'Gratitude'},
+  // Soft, varied gradients to avoid a wall of white
+  final List<List<Color>> _palette = const [
+    [Color(0xFFEEF2FF), Color(0xFFE0E7FF)], // indigo-50 to indigo-100
+    [Color(0xFFE0F2FE), Color(0xFFBAE6FD)], // sky-100 to sky-200
+    [Color(0xFFECFDF5), Color(0xFFD1FAE5)], // emerald-50 to emerald-200
+    [Color(0xFFFFF7ED), Color(0xFFFEEBC8)], // orange-50 to orange-200
+    [Color(0xFFFFF1F2), Color(0xFFFECACA)], // rose-50 to rose-200
+    [Color(0xFFF0FDFA), Color(0xFFCCFBF1)], // teal-50 to teal-200
+    [Color(0xFFF5F3FF), Color(0xFFEDE9FE)], // violet-50 to violet-100
+    [Color(0xFFFFFBEB), Color(0xFFFEF3C7)], // amber-50 to amber-200
   ];
 
-  final List<Map<String, String>> _moods = const [
-    {'label': 'Joyful'},
-    {'label': 'Thankful'},
-    {'label': 'Anxious'},
-    {'label': 'Lonely'},
-    {'label': 'Sad'},
-    {'label': 'Stressed'},
-    {'label': 'Angry'},
-    {'label': 'Weary'},
-    {'label': 'Confused'},
-    {'label': 'Hopeful'},
+  // Sectioned Topics (balanced, faith-centric)
+  final List<Map<String, dynamic>> _topicSections = const [
+    {
+      'title': 'Identity in Christ',
+      'items': [
+        'Adoption', 'New Creation', 'Grace', 'The Gospel',
+        'Assurance', 'Freedom in Christ', 'Union with Christ', 'Faith'
+      ],
+    },
+    {
+      'title': 'Character & Virtue',
+      'items': [
+        'Obedience', 'Holiness', 'Sanctification', 'Humility',
+        'Generosity', 'Stewardship', 'Gratitude', 'Self-Control'
+      ],
+    },
+    {
+      'title': 'Guidance & Wisdom',
+      'items': [
+        'Wisdom', 'Guidance', "God's Will", 'Discernment',
+        'Patience', 'Trust in God', 'Understanding', 'Waiting'
+      ],
+    },
+    {
+      'title': 'Prayer & Worship',
+      'items': [
+        'Prayer', 'Fasting', 'Worship', 'Sabbath & Rest',
+        'Scripture & Meditation', 'Community & Church', 'Praise', 'Thanksgiving'
+      ],
+    },
+    {
+      'title': 'Mission & Calling',
+      'items': [
+        'Surrender', 'Lordship of Christ', 'Discipleship', 'Calling',
+        'Mission', 'Evangelism & Witness', 'Service', 'Hospitality'
+      ],
+    },
+    {
+      'title': 'Trials & Hope',
+      'items': [
+        'Perseverance', 'Suffering', 'Peace', 'Hope',
+        'Providence', 'Sovereignty of God', 'Eternal Perspective', 'Comfort'
+      ],
+    },
+    {
+      'title': 'Mercy & Reconciliation',
+      'items': [
+        'Forgiveness', 'Reconciliation', 'Mercy', 'Justice',
+        'Compassion', 'Healing', 'Restoration', 'Renewal'
+      ],
+    },
+    {
+      'title': 'Relationships & Love',
+      'items': [
+        'Marriage', 'Family', 'Friendship', 'Unity',
+        'Love', 'Encouragement', 'Accountability', 'Community'
+      ],
+    },
+  ];
+
+  // Sectioned Moods/Feelings (balanced range)
+  final List<Map<String, dynamic>> _moodSections = const [
+    {
+      'title': 'Seeking God',
+      'items': [
+        'Hungry for God', 'Zealous', 'Bold', 'Hopeful', 'Renewed', 'Surrendered', 'Peaceful', 'Joyful', 'Thankful', 'Secure', 'Content', 'Expectant'
+      ],
+    },
+    {
+      'title': 'Struggling',
+      'items': [
+        'Distant', 'Dry', 'Numb', 'Apathetic', 'Lukewarm', 'Indifferent'
+      ],
+    },
+    {
+      'title': 'Conviction & Return',
+      'items': [
+        'Convicted', 'Repentant', 'Ashamed', 'Guilty', 'Unworthy', 'Humbled'
+      ],
+    },
+    {
+      'title': 'Pressure & Fear',
+      'items': [
+        'Overwhelmed', 'Anxious', 'Afraid', 'Restless', 'Confused', 'Doubting', 'Torn', 'Uncertain'
+      ],
+    },
+    {
+      'title': 'Weary & Burdened',
+      'items': [
+        'Weary', 'Exhausted', 'Burned Out', 'Burdened', 'Stuck', 'Hopeless'
+      ],
+    },
+    {
+      'title': 'Relational Pain',
+      'items': [
+        'Lonely', 'Isolated', 'Rejected', 'Unseen', 'Forgotten', 'Unloved'
+      ],
+    },
+    {
+      'title': 'Grief & Anger',
+      'items': [
+        'Grieving', 'Mourning', 'Brokenhearted', 'Disappointed', 'Bitter', 'Resentful', 'Angry', 'Irritable', 'Impatient', 'Frustrated', 'Jealous', 'Envious'
+      ],
+    },
   ];
 
   Future<void> _openSubjectVerses(BuildContext context, String subject, String type) async {
@@ -53,12 +145,17 @@ class _NavPageState extends ConsumerState<NavPage> {
             .map((e) => {'ref': e['ref'] as String? ?? '', 'text': e['text'] as String? ?? ''})
             .toList();
         if (!mounted) return;
+        final subtitle = type == 'mood'
+            ? "When you're feeling $subject, reflect on these."
+            : 'Scripture on $subject';
+
         await showModalBottomSheet(
           context: context,
           isScrollControlled: true,
           backgroundColor: Colors.transparent,
           builder: (_) => VersesBottomSheet(
-            title: '$subject — 3 Verses',
+            title: subject,
+            subtitle: subtitle,
             verses: verses,
           ),
         );
@@ -109,21 +206,35 @@ class _NavPageState extends ConsumerState<NavPage> {
               const SizedBox(height: 24),
               _sectionTitle(context, 'Topics'),
               const SizedBox(height: 12),
-              _grid(
-                context,
-                items: _topics,
-                icon: Icons.book_outlined,
-                onTap: (label) => _openSubjectVerses(context, label, 'topic'),
-              ),
+              ..._topicSections.map((s) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _subsectionTitle(context, s['title'] as String),
+                      const SizedBox(height: 8),
+                      _grid(
+                        context,
+                        items: (s['items'] as List<dynamic>).cast<String>(),
+                        onTap: (label) => _openSubjectVerses(context, label, 'topic'),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                  )),
               const SizedBox(height: 24),
               _sectionTitle(context, 'Moods'),
               const SizedBox(height: 12),
-              _grid(
-                context,
-                items: _moods,
-                icon: Icons.sentiment_satisfied_alt_outlined,
-                onTap: (label) => _openSubjectVerses(context, label, 'mood'),
-              ),
+              ..._moodSections.map((s) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _subsectionTitle(context, s['title'] as String),
+                      const SizedBox(height: 8),
+                      _grid(
+                        context,
+                        items: (s['items'] as List<dynamic>).cast<String>(),
+                        onTap: (label) => _openSubjectVerses(context, label, 'mood'),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                  )),
               const SizedBox(height: 24),
             ],
           ),
@@ -133,19 +244,53 @@ class _NavPageState extends ConsumerState<NavPage> {
   }
 
   Widget _sectionTitle(BuildContext context, String title) {
-    return Text(
-      title,
-      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-        fontWeight: FontWeight.w700,
-        color: const Color(0xFF111827),
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.2,
+            color: theme.colorScheme.primary,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          width: 42,
+          height: 3,
+          decoration: BoxDecoration(
+            color: theme.colorScheme.primary.withOpacity(0.25),
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _subsectionTitle(BuildContext context, String title) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.primary.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        title,
+        style: theme.textTheme.titleSmall?.copyWith(
+          fontWeight: FontWeight.w700,
+          color: theme.colorScheme.primary,
+          letterSpacing: 0.2,
+        ),
       ),
     );
   }
 
   Widget _grid(
     BuildContext context, {
-    required List<Map<String, String>> items,
-    required IconData icon,
+    required List<String> items,
     required void Function(String label) onTap,
   }) {
     return GridView.builder(
@@ -155,40 +300,83 @@ class _NavPageState extends ConsumerState<NavPage> {
         crossAxisCount: 2,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
-        childAspectRatio: 1.9,
+        childAspectRatio: 2.0,
       ),
       itemCount: items.length,
       itemBuilder: (context, index) {
-        final label = items[index]['label']!;
+        final label = items[index];
+        final colors = _palette[index % _palette.length];
+        final textColor = const Color(0xFF0F172A); // dark slate for readability
+        final subtle = Colors.black.withOpacity(0.04);
+
         return InkWell(
           onTap: _loading ? null : () => onTap(label),
           borderRadius: BorderRadius.circular(16),
           child: Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: colors,
+              ),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
-            ),
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(icon, color: Theme.of(context).colorScheme.primary, size: 24),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.06),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFF111827),
+              ],
+            ),
+            child: Stack(
+              children: [
+                // Soft decorative circle in the corner for depth
+                Positioned(
+                  right: -12,
+                  top: -12,
+                  child: Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      color: subtle,
+                      shape: BoxShape.circle,
                     ),
-                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                // Big faint initial as watermark
+                Positioned(
+                  right: 14,
+                  bottom: 10,
+                  child: Text(
+                    label.isNotEmpty ? label.characters.first.toUpperCase() : '',
+                    style: TextStyle(
+                      fontSize: 42,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.black.withOpacity(0.06),
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                ),
+                // Centered label
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.2,
+                            color: textColor,
+                          ) ?? const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.2,
+                            color: Color(0xFF0F172A),
+                          ),
+                    ),
                   ),
                 ),
               ],
@@ -199,4 +387,3 @@ class _NavPageState extends ConsumerState<NavPage> {
     );
   }
 }
-

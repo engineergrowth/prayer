@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { getBibleBooks, getBookChapters, getChapterContent, getAvailableVersions } from '../lib/bible';
 import { authenticateToken } from '../middleware/auth';
 import { getPrismaClient } from '../lib/database';
-import { generateBibleCompanionResponse, generateBibleExplore, generateSubjectVerses } from '../lib/ai';
+import { generateBibleCompanionResponse, generateBibleExplore, generateSubjectVerses, generateBibleBackground } from '../lib/ai';
 import { checkRateLimit, incrementRateLimit, getRedisClient } from '../lib/redis';
 import { ConflictError } from '../middleware/errorHandler';
 
@@ -228,6 +228,71 @@ router.post('/subject-verses', authenticateToken, async (req, res, next) => {
     const result = await generateSubjectVerses(subject, type, userTranslation);
 
     await incrementRateLimit(req.user!.id, 'bible-subject');
+
+    res.json({ success: true, ...result });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      res.status(400).json({ success: false, error: 'Invalid request', details: error.errors });
+      return;
+    }
+    next(error);
+  }
+});
+
+// Bible Background - deterministic, neutral context (shares explore rate limit)
+const backgroundSchema = z.object({
+  verseRef: z.string().min(1, 'Verse reference is required'),
+  verseText: z.string().min(1, 'Verse text is required'),
+});
+
+function buildMinimalBookFacts(bookName: string) {
+  // Minimal scaffold; expand with more details as needed
+  return {
+    book: bookName,
+    author: 'not specified',
+    audience: 'not specified',
+    purpose: 'not specified',
+    date: 'not specified',
+    placement: 'not specified',
+  };
+}
+
+router.post('/background', authenticateToken, async (req, res, next) => {
+  try {
+    const { verseRef, verseText } = backgroundSchema.parse(req.body);
+
+    // Share rate limit with explore (UI currently shows explore limits)
+    const allowed = await checkRateLimit(req.user!.id, 'bible-explore');
+    if (!allowed) {
+      throw new ConflictError('Rate limit exceeded: You can explore 100 verses per day');
+    }
+
+    const userTranslation = await getUserBibleVersion(req.user!.id);
+
+    // Cache by verse + translation + prompt version
+    const redis = getRedisClient();
+    const promptVersion = 'BG_V1';
+    const cacheKey = `bible:bg:${userTranslation}:${verseRef}:${promptVersion}`;
+    const cached = await redis.get(cacheKey);
+    if (cached) {
+      res.json({ success: true, ...(JSON.parse(cached)) });
+      return;
+    }
+
+    // Extract book name heuristically (before first digit or colon)
+    const bookMatch = verseRef.match(/^[^0-9:]+/);
+    const bookName = (bookMatch ? bookMatch[0] : verseRef).trim();
+    const bookFacts = buildMinimalBookFacts(bookName);
+
+    // Provide a conservative set of allowed cross references (empty = none)
+    const allowedCrossRefs: string[] = [];
+
+    const result = await generateBibleBackground(verseRef, verseText, bookFacts, allowedCrossRefs);
+
+    await incrementRateLimit(req.user!.id, 'bible-explore');
+
+    // Cache for 30 days
+    await redis.setex(cacheKey, 60 * 60 * 24 * 30, JSON.stringify(result));
 
     res.json({ success: true, ...result });
   } catch (error) {

@@ -801,7 +801,7 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                           setState(() => isLoading = true);
                           try {
                             final apiClient = getIt<ApiClient>();
-                            final response = await apiClient.exploreBibleVerse(
+                            final response = await apiClient.getBibleBackground(
                               verseRef: '${widget.reference}:$verseNumber',
                               verseText: verseText,
                             );
@@ -841,12 +841,12 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                                 height: 20,
                                 child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                               )
-                            : const Text('Explore This Verse'),
+                            : const Text('Background'),
                       ),
                     ),
                   ] else ...[
                     // Show explore content
-                    _buildExploreContent(context, exploreData!),
+                    _buildBackgroundOrExploreContent(context, exploreData!),
                   ],
 
                   const SizedBox(height: 24),
@@ -874,13 +874,120 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
     );
   }
 
-  Widget _buildExploreContent(BuildContext context, Map<String, dynamic> data) {
+  Widget _buildBackgroundOrExploreContent(BuildContext context, Map<String, dynamic> data) {
     final isSmallScreen = MediaQuery.of(context).size.width < 600;
+    final isBackground = data['textualContext'] != null;
     
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Translations
+        // Background mode
+        if (isBackground) ...[
+          _buildExploreSection(
+            context,
+            'Textual Context',
+            Icons.article_outlined,
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.all(isSmallScreen ? 16 : 20),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAF9),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                ),
+              ),
+              child: Text(
+                data['textualContext'] as String,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: const Color(0xFF374151),
+                      height: 1.5,
+                    ) ?? const TextStyle(fontSize: 13),
+              ),
+            ),
+          ),
+          _buildExploreSection(
+            context,
+            'Historical Context',
+            Icons.public,
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.all(isSmallScreen ? 16 : 20),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAF9),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                ),
+              ),
+              child: Text(
+                data['historicalContext'] as String,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: const Color(0xFF374151),
+                      height: 1.5,
+                    ) ?? const TextStyle(fontSize: 13),
+              ),
+            ),
+          ),
+          if (data['crossReferences'] != null && (data['crossReferences'] as List).isNotEmpty)
+            _buildExploreSection(
+              context,
+              'Cross References',
+              Icons.link,
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final refStr in (data['crossReferences'] as List))
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.primary.withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        refStr.toString(),
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: Theme.of(context).colorScheme.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          if (data['scholarlyTopics'] != null && (data['scholarlyTopics'] as List).isNotEmpty)
+            _buildExploreSection(
+              context,
+              'Christian Scholarly Topics',
+              Icons.school_outlined,
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final topic in (data['scholarlyTopics'] as List))
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF3F4F6),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: const Color(0xFFE5E7EB)),
+                      ),
+                      child: Text(
+                        topic.toString(),
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: const Color(0xFF374151),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+        // Legacy Explore fallback
+        if (!isBackground) ...[
+        // Translations (legacy Explore)
         if (data['translations'] != null) ...[
           // User's current translation
           if (data['translations']['current'] != null) ...[
@@ -919,6 +1026,7 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
               ),
             ),
           ],
+        ],
         ],
 
         // Main Explanation

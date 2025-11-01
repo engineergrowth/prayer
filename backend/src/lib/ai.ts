@@ -530,6 +530,90 @@ export async function generateBibleExplore(
   }
 }
 
+// Background (deterministic, neutral context only)
+export interface BibleBackgroundResponse {
+  textualContext: string;
+  historicalContext: string;
+  crossReferences: string[];
+  scholarlyTopics: string[];
+}
+
+export async function generateBibleBackground(
+  verseRef: string,
+  verseText: string,
+  bookFacts: Record<string, any>,
+  allowedCrossRefs: string[]
+): Promise<BibleBackgroundResponse> {
+  const projectId = 'gen-lang-client-0817718377';
+  const location = 'us-central1';
+  const model = 'gemini-2.5-flash-lite';
+
+  const prompt = `
+You are a Bible study assistant for evangelical, Trinitarian Protestant Christians.
+Provide neutral, factual background to help readers begin study of a Bible verse.
+Do not interpret, apply, or express opinions. Do not include lexical analysis.
+
+Return JSON only with these fields:
+{
+  "textualContext": "2–3 sentences about author, audience, purpose, placement",
+  "historicalContext": "2–3 sentences about cultural/political/geographical context and common date range if known",
+  "crossReferences": ["Book X:Y", "Book A:B–C"],
+  "scholarlyTopics": ["Authorship", "Purpose of writing", "Audience", "Themes", "Structure", "Date"]
+}
+
+Rules:
+- Use only these Book Facts. If a detail is not specified here, say "not specified" rather than guessing.
+- CrossReferences: choose 2–4 only from the provided Allowed Cross References list.
+- No opinions, preaching, application, or lexical/word studies.
+- JSON only. No markdown.
+
+Verse: ${verseRef}
+Text: "${verseText}"
+Book Facts: ${JSON.stringify(bookFacts)}
+Allowed Cross References: ${JSON.stringify(allowedCrossRefs)}
+`;
+
+  const url = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent?key=${process.env.VERTEX_AI_API_KEY}`;
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: {
+        temperature: 0.1,
+        topK: 1,
+        topP: 0.9,
+        maxOutputTokens: 1024,
+      },
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Vertex AI API error: ${response.status} ${errorText}`);
+  }
+
+  const data = (await response.json()) as any;
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) throw new Error('No response text from Vertex AI');
+
+  try {
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error('No JSON found in response');
+    const parsed = JSON.parse(jsonMatch[0]);
+    return {
+      textualContext: String(parsed.textualContext || ''),
+      historicalContext: String(parsed.historicalContext || ''),
+      crossReferences: Array.isArray(parsed.crossReferences) ? parsed.crossReferences.slice(0, 4).map((r: any) => String(r)) : [],
+      scholarlyTopics: Array.isArray(parsed.scholarlyTopics) ? parsed.scholarlyTopics.slice(0, 8).map((t: any) => String(t)) : [],
+    };
+  } catch (e) {
+    console.error('Failed to parse Bible Background response:', e);
+    throw new Error('Invalid response format from Vertex AI');
+  }
+}
+
 /**
  * Generate 3 verses for a given subject (topic or mood)
  * Uses user's preferred translation when possible

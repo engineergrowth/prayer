@@ -214,6 +214,17 @@ class ApiClient {
     });
   }
 
+  // Bible Background endpoint (deterministic context)
+  Future<Response> getBibleBackground({
+    required String verseRef,
+    required String verseText,
+  }) async {
+    return _dio.post('/bible/background', data: {
+      'verseRef': verseRef,
+      'verseText': verseText,
+    });
+  }
+
   Future<Response> getBibleExploreLimits() async {
     return _dio.get('/bible/explore/limits');
   }
