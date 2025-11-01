@@ -4,6 +4,7 @@ import { getBibleBooks, getBookChapters, getChapterContent, getAvailableVersions
 import { authenticateToken } from '../middleware/auth';
 import { getPrismaClient } from '../lib/database';
 import { generateBibleCompanionResponse, generateBibleExplore, generateSubjectVerses, generateBibleBackground } from '../lib/ai';
+import { getBookMetadata } from '../lib/data/bible_metadata';
 import { checkRateLimit, incrementRateLimit, getRedisClient } from '../lib/redis';
 import { ConflictError } from '../middleware/errorHandler';
 
@@ -245,15 +246,32 @@ const backgroundSchema = z.object({
   verseText: z.string().min(1, 'Verse text is required'),
 });
 
-function buildMinimalBookFacts(bookName: string) {
-  // Minimal scaffold; expand with more details as needed
+function buildBookFactsAndCrossRefs(bookName: string) {
+  const meta = getBookMetadata(bookName);
+  if (!meta) {
+    return {
+      facts: {
+        book: bookName,
+        author: 'not specified',
+        audience: 'not specified',
+        purpose: 'not specified',
+        periodLabel: 'not specified',
+        placement: 'not specified',
+      },
+      crossRefs: [] as string[],
+    };
+  }
+
   return {
-    book: bookName,
-    author: 'not specified',
-    audience: 'not specified',
-    purpose: 'not specified',
-    date: 'not specified',
-    placement: 'not specified',
+    facts: {
+      book: bookName,
+      author: meta.author ?? 'not specified',
+      audience: meta.audience ?? 'not specified',
+      purpose: meta.purpose ?? 'not specified',
+      periodLabel: meta.periodLabel ?? 'not specified',
+      placement: meta.placementNote ?? 'not specified',
+    },
+    crossRefs: meta.approvedCrossRefs ?? [],
   };
 }
 
@@ -282,10 +300,7 @@ router.post('/background', authenticateToken, async (req, res, next) => {
     // Extract book name heuristically (before first digit or colon)
     const bookMatch = verseRef.match(/^[^0-9:]+/);
     const bookName = (bookMatch ? bookMatch[0] : verseRef).trim();
-    const bookFacts = buildMinimalBookFacts(bookName);
-
-    // Provide a conservative set of allowed cross references (empty = none)
-    const allowedCrossRefs: string[] = [];
+    const { facts: bookFacts, crossRefs: allowedCrossRefs } = buildBookFactsAndCrossRefs(bookName);
 
     const result = await generateBibleBackground(verseRef, verseText, bookFacts, allowedCrossRefs);
 
