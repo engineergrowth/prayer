@@ -886,7 +886,7 @@ router.get('/requests', authenticateToken, async (req, res, next) => {
                 requestId: r.id,
                 requestTitle: r.details ?? '',
                 message: match.message ?? '',
-                intercessorName: formatDisplayName(match.intercessor.displayName),
+                intercessorName: formatDisplayName((match as any).intercessor?.displayName),
                 createdAt: match.completedAt ?? match.createdAt,
                 seen: match.messageSeen,
               })),
