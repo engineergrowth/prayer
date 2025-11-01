@@ -536,6 +536,7 @@ export interface BibleBackgroundResponse {
   historicalContext: string;
   crossReferences?: string[];
   studyQuestions: string[];
+  debatedPoints?: Array<{ topic: string; summary: string }>;
 }
 
 export async function generateBibleBackground(
@@ -558,13 +559,15 @@ Return ONLY JSON with these fields (no extra text):
   "textualContext": "2–3 hedged sentences about author, audience, purpose, and placement within the book (e.g., 'evangelical scholars commonly note…', 'often understood as…', 'not specified'). Avoid exact years.",
   "historicalContext": "2–3 hedged sentences about cultural/political/geographical setting and broad timeframe if commonly noted (e.g., 'commonly dated to…', 'some place earlier/later'). Avoid precise dating unless near‑universal; still hedge.",
   "crossReferences": ["Book X:Y", "Book A:B–C"],
-  "studyQuestions": ["4–6 neutral, research‑inviting prompts with no application"]
+  "studyQuestions": ["4–6 neutral, research‑inviting prompts with no application"],
+  "debatedPoints": [{"topic": "string", "summary": "1–2 sentence neutral description of commonly noted debate among evangelical scholars, if applicable"}]
 }
 
 Strict Rules:
 - Use ONLY the provided Book Facts. If a detail is not present, write "not specified" (do not guess).
 - CrossReferences: choose 0–4 from Allowed Cross References ONLY. If none apply, return an empty array or omit the field.
 - StudyQuestions: Write neutral prompts like "What is noted about…", "Where does this fit within…", "Which passages elsewhere echo…?" Never ask for personal application.
+- DebatedPoints: Include 0–3 items ONLY if the debate is commonly noted among evangelical scholars. If none apply, return an empty array or omit the field. Avoid skeptical framings (e.g., 'did not happen'). Prefer hedged phrasing: 'many… others…'.
 - No opinions, preaching, application, or lexical/word studies.
 
 Verse: ${verseRef}
@@ -611,6 +614,12 @@ Allowed Cross References: ${JSON.stringify(allowedCrossRefs)}
     };
     if (Array.isArray(parsed.crossReferences)) {
       resp.crossReferences = parsed.crossReferences.slice(0, 4).map((r: any) => String(r));
+    }
+    if (Array.isArray(parsed.debatedPoints)) {
+      resp.debatedPoints = parsed.debatedPoints.slice(0, 3).map((p: any) => ({
+        topic: String(p.topic || ''),
+        summary: String(p.summary || ''),
+      }));
     }
     return resp;
   } catch (e) {

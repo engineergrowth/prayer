@@ -271,7 +271,7 @@ router.post('/background', authenticateToken, async (req, res, next) => {
 
     // Cache by verse + translation + prompt version
     const redis = getRedisClient();
-    const promptVersion = 'BG_V2';
+    const promptVersion = 'BG_V3';
     const cacheKey = `bible:bg:${userTranslation}:${verseRef}:${promptVersion}`;
     const cached = await redis.get(cacheKey);
     if (cached) {

@@ -929,6 +929,72 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
               ),
             ),
           ),
+          // Debated Points (optional, but show section consistently)
+          _buildExploreSection(
+            context,
+            'Debated Points',
+            Icons.balance_outlined,
+            Builder(
+              builder: (context) {
+                final hasDebates = data['debatedPoints'] != null &&
+                    (data['debatedPoints'] as List).isNotEmpty;
+                if (!hasDebates) {
+                  return Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.all(isSmallScreen ? 14 : 16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF9FAFB),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFE5E7EB)),
+                    ),
+                    child: Text(
+                      'No commonly noted debated points for this verse.',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: const Color(0xFF6B7280),
+                            height: 1.45,
+                          ) ?? const TextStyle(fontSize: 12),
+                    ),
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final item in (data['debatedPoints'] as List)) ...[
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAF9),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFFE5E7EB)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              (item as Map<String, dynamic>)['topic']?.toString() ?? '',
+                              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: const Color(0xFF111827),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              (item as Map<String, dynamic>)['summary']?.toString() ?? '',
+                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: const Color(0xFF374151),
+                                    height: 1.5,
+                                  ) ?? const TextStyle(fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                );
+              },
+            ),
+          ),
           if (data['crossReferences'] != null && (data['crossReferences'] as List).isNotEmpty)
             _buildExploreSection(
               context,
