@@ -28,7 +28,6 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
   bool _showMyRequests = false;
   Timer? _prayerTimeoutTimer;
   bool _processingUnseenMessages = false;
-  String? _completingTaskId; // Track which task is being completed to prevent cancellation
 
   // Simple daily limits
   int _prayersRemaining = 3; // Pray for others
@@ -87,10 +86,10 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
       
       // Load all limits at once
       await _loadAllLimits();
-      
-      // Only check available requests if user has prayers remaining
-      if (_prayersRemaining > 0) {
-        await _checkAvailableRequests();
+      if (mounted) {
+        setState(() {
+          _hasAvailableRequests = _prayersRemaining > 0;
+        });
       }
       
     } catch (e) {
@@ -363,28 +362,6 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
     }
   }
 
-  Future<void> _checkAvailableRequests() async {
-    try {
-      final apiClient = ref.read(apiClientProvider);
-      final response = await apiClient.getNextPrayerTask();
-      
-      if (response.statusCode == 200) {
-        final data = response.data as Map<String, dynamic>;
-        setState(() {
-          _hasAvailableRequests = data.containsKey('match');
-        });
-      } else {
-        setState(() {
-          _hasAvailableRequests = false;
-        });
-      }
-    } catch (e) {
-      print('Error checking available requests: $e');
-      // Don't change _hasAvailableRequests on error - keep current value
-      // This prevents the UI from flickering when there are network issues
-    }
-  }
-
   Future<void> _loadNextPrayerTask() async {
     try {
       print('Calling getNextPrayerTask API...');
@@ -395,52 +372,37 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
       
       if (response.statusCode == 200) {
         final data = response.data as Map<String, dynamic>;
-        // Don't override prayer limits here - they're already loaded by _loadAllLimits()
-        // The prayerLimit data in this response might be stale
         
-        // Check if there's a match available
         if (data.containsKey('match')) {
           final matchData = data['match'] as Map<String, dynamic>;
           print('Got prayer task: ${matchData['id']}');
+          
+          if (!mounted) {
+            return;
+          }
           
           setState(() {
             _currentTask = PrayerTask(
               id: matchData['id'] as String,
               request: PrayerRequest.fromJson(matchData['request']),
             );
-            _isInDialogFlow = false; // Reset dialog flow when we get a task
+            _isInDialogFlow = false;
+            _hasAvailableRequests = true;
           });
           
-          // Start 30-minute timeout for this prayer match
           _startPrayerTimeout();
           
-          // Show modal instead of full page
           if (mounted) {
             _showPrayerTaskModal();
           }
         } else {
           print('No prayer tasks available');
-          setState(() {
-            _currentTask = null;
-            _isInDialogFlow = false;
-          });
-        }
-      } else if (response.statusCode == 200) {
-        final data = response.data as Map<String, dynamic>;
-        
-        if (!data.containsKey('match')) {
-          print('No prayer tasks available - all requests have been prayed for or skipped');
-          setState(() {
-            _currentTask = null;
-            _isInDialogFlow = false;
-            _hasAvailableRequests = false; // No more requests available
-          });
-          
-          // Don't override prayer limits here - they're already loaded by _loadAllLimits()
-          // The prayerLimit data in this response might be stale
-          
-          // Show a friendly message to the user
           if (mounted) {
+            setState(() {
+              _currentTask = null;
+              _isInDialogFlow = false;
+              _hasAvailableRequests = false;
+            });
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
                 content: Text('No more prayer requests available. All requests have been prayed for or skipped.'),
@@ -450,16 +412,27 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
             );
           }
         }
+      } else {
+        if (mounted) {
+          setState(() {
+            _currentTask = null;
+            _isInDialogFlow = false;
+            _hasAvailableRequests = false;
+          });
+        }
       }
     } catch (e) {
-      print('Error loading next prayer task: $e');
-      setState(() {
-        _currentTask = null;
-        _isInDialogFlow = false;
-        _hasAvailableRequests = false; // Assume no requests available on error
-      });
+      print('Error loading next prayer task: ${e}');
+      if (mounted) {
+        setState(() {
+          _currentTask = null;
+          _isInDialogFlow = false;
+          _hasAvailableRequests = false;
+        });
+      }
     }
   }
+
 
   void _onPrayForOthers() {
     print('Pray for Others clicked. Prayers remaining: $_prayersRemaining, Available requests: $_hasAvailableRequests');
@@ -534,24 +507,22 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
           child: PrayerTaskCard(
             task: _currentTask!,
             onCompleted: () {
-              // Capture task info before clearing
-              final taskId = _currentTask?.id;
-              final requestId = _currentTask?.request.id;
+              // Pass the task object directly - like React props!
+              final task = _currentTask;
               
-              if (taskId == null || requestId == null) {
-                print('ERROR: Task ID or Request ID is null when completing');
+              if (task == null) {
+                print('ERROR: Task is null when completing');
                 Navigator.of(context).pop();
                 return;
               }
               
-              // Mark this task as being completed to prevent cancellation
+              // Clear task BEFORE dismissing to prevent modal cleanup from cancelling
               setState(() {
-                _completingTaskId = taskId;
                 _currentTask = null;
               });
               
               Navigator.of(context).pop();
-              _onTaskCompleted(taskId, requestId);
+              _onTaskCompleted(task);
             },
             onSkipped: () {
               final taskId = _currentTask?.id;
@@ -576,54 +547,35 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
         ),
       ),
     ).then((_) {
-      // Modal dismissed - cleanup if task still active (only if not completed/skipped)
+      // Modal dismissed - cleanup if task still active
       // This handles cases like user swiping away or back button
-      // Don't cancel if we're currently completing this task
+      // If _currentTask is null, it means we're completing it, so don't cancel
       if (_currentTask != null) {
         final taskId = _currentTask!.id;
-        // Only cancel if this task is NOT being completed
-        if (_completingTaskId != taskId) {
-          final apiClient = ref.read(apiClientProvider);
-          apiClient.cancelPrayerMatch(taskId).catchError((e) {
-            print('Error cancelling prayer match: $e');
-          });
-          setState(() {
-            _currentTask = null;
-          });
-        } else {
-          // Task is being completed, just clear it without cancelling
-          setState(() {
-            _currentTask = null;
-          });
-        }
+        final apiClient = ref.read(apiClientProvider);
+        apiClient.cancelPrayerMatch(taskId).catchError((e) {
+          print('Error cancelling prayer match: $e');
+        });
+        setState(() {
+          _currentTask = null;
+        });
       }
     });
   }
 
-  void _onTaskCompleted(String? taskId, String? requestId) async {
+  void _onTaskCompleted(PrayerTask task) async {
     // Cancel the timeout timer
     _prayerTimeoutTimer?.cancel();
 
-    if (taskId == null || requestId == null) {
-      print('ERROR: Task ID or Request ID is null in _onTaskCompleted');
-      setState(() {
-        _isInDialogFlow = false;
-        _completingTaskId = null;
-        _currentTask = null;
-      });
-      return;
-    }
-
     setState(() {
       _isInDialogFlow = false;
-      // Keep _completingTaskId set until completion dialog finishes
     });
 
     // Small delay to let modal dismiss smoothly
     await Future.delayed(const Duration(milliseconds: 300));
     
     if (mounted) {
-      _showPrayerCompletionDialog(taskId, requestId);
+      _showPrayerCompletionDialog(task);
     }
   }
 
@@ -648,13 +600,20 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
           // Refresh all limits to ensure UI is up to date
           await _loadAllLimits();
           
-          // Refresh available requests check and load the next prayer task only if we still have prayers remaining
+          // Refresh available requests and load the next prayer task only if we still have prayers remaining
           if (_prayersRemaining > 0) {
-            await _checkAvailableRequests();
+            if (mounted) {
+              setState(() {
+                _hasAvailableRequests = true;
+              });
+            }
             _loadNextPrayerTask();
           } else {
-            // If no prayers remaining, just check available requests to update UI
-            await _checkAvailableRequests();
+            if (mounted) {
+              setState(() {
+                _hasAvailableRequests = false;
+              });
+            }
           }
         } else if (response.statusCode == 429) {
           // Skip limit reached
@@ -676,13 +635,20 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
             ),
           );
           
-          // Refresh available requests check and load the next prayer task only if we still have prayers remaining
+          // Refresh available requests and load the next prayer task only if we still have prayers remaining
           if (_prayersRemaining > 0) {
-            await _checkAvailableRequests();
+            if (mounted) {
+              setState(() {
+                _hasAvailableRequests = true;
+              });
+            }
             _loadNextPrayerTask();
           } else {
-            // If no prayers remaining, just check available requests to update UI
-            await _checkAvailableRequests();
+            if (mounted) {
+              setState(() {
+                _hasAvailableRequests = false;
+              });
+            }
           }
         }
       } catch (e) {
@@ -746,76 +712,83 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
           );
         }
       }
-    }
   }
 
-  void _showPrayerCompletionDialog(String? taskId, String? requestId) {
+  void _showPrayerCompletionDialog(PrayerTask task) {
+    // Save context and theme data BEFORE showing dialog to avoid deactivated widget errors
+    final parentContext = context;
+    final primaryColor = Theme.of(context).colorScheme.primary;
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+    
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => PrayerCompletionDialog(
-        taskId: taskId,
+      builder: (dialogContext) => PrayerCompletionDialog(
+        task: task, // Pass the task object directly!
         onMessageSubmitted: (message) async {
           if (!mounted) return;
-          Navigator.of(context).pop();
-          
-          setState(() {
-            _currentTask = null;
-            _isInDialogFlow = false;
-            _completingTaskId = null; // Clear completion flag
-          });
+          Navigator.of(dialogContext).pop();
           
           // Refresh limits and check for new tasks
           await _loadAllLimits();
-          await _checkAvailableRequests();
-          
-          // Show thank you message
           if (mounted) {
-            _showSnackBar(
+            setState(() {
+              _hasAvailableRequests = _prayersRemaining > 0;
+            });
+          }
+          
+          // Show thank you message using saved messenger (no context access needed)
+          if (mounted) {
+            scaffoldMessenger.showSnackBar(
               SnackBar(
                 content: const Text('Thank you for praying! Your encouragement has been sent.'),
-                backgroundColor: Theme.of(context).colorScheme.primary,
+                backgroundColor: primaryColor,
                 duration: const Duration(seconds: 3),
               ),
             );
+            setState(() {
+              _isInDialogFlow = false;
+            });
           }
-          
-          // Return to main screen - let user choose to pray again
         },
         onSkip: () async {
           if (!mounted) return;
-          Navigator.of(context).pop();
-          
-          setState(() {
-            _currentTask = null;
-            _isInDialogFlow = false;
-            _completingTaskId = null; // Clear completion flag
-          });
+          Navigator.of(dialogContext).pop();
           
           // Refresh limits and check for new tasks
           await _loadAllLimits();
-          await _checkAvailableRequests();
-          
-          // Show thank you message
           if (mounted) {
-            _showSnackBar(
+            setState(() {
+              _hasAvailableRequests = _prayersRemaining > 0;
+            });
+          }
+          
+          // Show thank you message using saved messenger (no context access needed)
+          if (mounted) {
+            scaffoldMessenger.showSnackBar(
               SnackBar(
                 content: const Text('Thank you for praying! God bless you.'),
-                backgroundColor: Theme.of(context).colorScheme.primary,
+                backgroundColor: primaryColor,
                 duration: const Duration(seconds: 3),
               ),
             );
+            setState(() {
+              _isInDialogFlow = false;
+            });
           }
-          
-          // Return to main screen - let user choose to pray again
         },
       ),
     );
   }
 
   void _showPrayerRequestDialog() {
+    // Cache dependencies before entering async flow to avoid accessing context after disposal.
+    final parentContext = context;
+    final scaffoldMessenger = ScaffoldMessenger.of(parentContext);
+    final theme = Theme.of(parentContext);
+
     showDialog(
-      context: context,
+      context: parentContext,
       barrierDismissible: false,
       builder: (context) => PrayerRequestDialog(
         onSubmit: (details) async {
@@ -843,29 +816,31 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
           } catch (e) {
             print('Error creating prayer request: $e');
             if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
+              scaffoldMessenger.showSnackBar(
                 SnackBar(
                   content: Text('Failed to create prayer request: ${e.toString()}'),
-                  backgroundColor: Theme.of(context).colorScheme.error,
+                  backgroundColor: theme.colorScheme.error,
                 ),
               );
+              setState(() {
+                _isInDialogFlow = false;
+              });
             }
-            setState(() {
-              _isInDialogFlow = false;
-            });
             return;
           }
           
           // Only interact with Navigator / UI if the widget is still mounted.
           if (!mounted) return;
-          Navigator.of(context).pop();
+          Navigator.of(parentContext).pop();
           _showRequestSuccessMessage();
         },
         onCancel: () {
-          Navigator.of(context).pop();
-    setState(() {
-            _isInDialogFlow = false;
-          });
+          Navigator.of(parentContext).pop();
+          if (mounted) {
+            setState(() {
+              _isInDialogFlow = false;
+            });
+          }
         },
       ),
     );
@@ -2100,13 +2075,13 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
 }
 
 class PrayerCompletionDialog extends ConsumerStatefulWidget {
-  final String? taskId;
+  final PrayerTask task; // Pass the task object instead of just ID
   final Function(String) onMessageSubmitted;
   final VoidCallback onSkip;
 
   const PrayerCompletionDialog({
     super.key,
-    required this.taskId,
+    required this.task,
     required this.onMessageSubmitted,
     required this.onSkip,
   });
@@ -2139,16 +2114,12 @@ class _PrayerCompletionDialogState extends ConsumerState<PrayerCompletionDialog>
     });
 
     try {
-      if (widget.taskId != null) {
-        // Complete the prayer match with message via API
-        final apiClient = ref.read(apiClientProvider);
-        await apiClient.completePrayerMatch(widget.taskId!, message: message);
-        print('Prayer match completed with message');
+      // Complete the prayer match with message via API
+      final apiClient = ref.read(apiClientProvider);
+      await apiClient.completePrayerMatch(widget.task.id, message: message);
+      print('Prayer match completed with message');
 
-        widget.onMessageSubmitted(message);
-      } else {
-        throw Exception('No task ID available');
-      }
+      widget.onMessageSubmitted(message);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -2173,16 +2144,12 @@ class _PrayerCompletionDialogState extends ConsumerState<PrayerCompletionDialog>
     });
 
     try {
-      if (widget.taskId != null) {
-        // Complete the prayer match without message via API
-        final apiClient = ref.read(apiClientProvider);
-        await apiClient.completePrayerMatch(widget.taskId!);
-        print('Prayer match completed without message');
+      // Complete the prayer match without message via API
+      final apiClient = ref.read(apiClientProvider);
+      await apiClient.completePrayerMatch(widget.task.id);
+      print('Prayer match completed without message');
 
-        widget.onSkip();
-      } else {
-        throw Exception('No task ID available');
-      }
+      widget.onSkip();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
