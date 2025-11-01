@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { getBibleBooks, getBookChapters, getChapterContent, getAvailableVersions } from '../lib/bible';
 import { authenticateToken } from '../middleware/auth';
 import { getPrismaClient } from '../lib/database';
-import { generateBibleCompanionResponse, generateBibleExplore } from '../lib/ai';
+import { generateBibleCompanionResponse, generateBibleExplore, generateSubjectVerses } from '../lib/ai';
 import { checkRateLimit, incrementRateLimit, getRedisClient } from '../lib/redis';
 import { ConflictError } from '../middleware/errorHandler';
 
@@ -204,3 +204,37 @@ router.post('/explore', authenticateToken, async (req, res, next) => {
 });
 
 export { router as bibleRoutes };
+
+/**
+ * Bible Nav - Get 3 verses for a topic or mood
+ * Rate limited to 100 per day (separate key)
+ */
+const subjectSchema = z.object({
+  subject: z.string().min(1, 'Subject is required').max(40, 'Subject too long'),
+  type: z.enum(['topic', 'mood']).optional().default('topic'),
+});
+
+router.post('/subject-verses', authenticateToken, async (req, res, next) => {
+  try {
+    const { subject, type } = subjectSchema.parse(req.body);
+
+    // Rate limit: 100 per day for subject lookup
+    const allowed = await checkRateLimit(req.user!.id, 'bible-subject');
+    if (!allowed) {
+      throw new ConflictError('Rate limit exceeded: You can request 100 subject verse lookups per day');
+    }
+
+    const userTranslation = await getUserBibleVersion(req.user!.id);
+    const result = await generateSubjectVerses(subject, type, userTranslation);
+
+    await incrementRateLimit(req.user!.id, 'bible-subject');
+
+    res.json({ success: true, ...result });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      res.status(400).json({ success: false, error: 'Invalid request', details: error.errors });
+      return;
+    }
+    next(error);
+  }
+});

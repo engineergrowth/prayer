@@ -220,24 +220,33 @@ class ApiClient {
 
   // Testimonies endpoints
   Future<Response> getTestimonies() async {
-    return _dio.get('/testimonies');
+    throw UnimplementedError('Testimonies removed');
   }
 
   Future<Response> getTestimony(String testimonyId) async {
-    return _dio.get('/testimonies/$testimonyId');
+    throw UnimplementedError('Testimonies removed');
   }
 
   Future<Response> likeTestimony(String testimonyId) async {
-    return _dio.post('/testimonies/$testimonyId/like');
+    throw UnimplementedError('Testimonies removed');
   }
 
   Future<Response> unlikeTestimony(String testimonyId) async {
-    return _dio.delete('/testimonies/$testimonyId/like');
+    throw UnimplementedError('Testimonies removed');
   }
 
   Future<Response> postComment(String testimonyId, String content) async {
-    return _dio.post('/testimonies/$testimonyId/comments', data: {
-      'content': content,
+    throw UnimplementedError('Testimonies removed');
+  }
+
+  // Bible Nav - Subject verses
+  Future<Response> getSubjectVerses({
+    required String subject,
+    String type = 'topic',
+  }) async {
+    return _dio.post('/bible/subject-verses', data: {
+      'subject': subject,
+      'type': type,
     });
   }
 

@@ -20,6 +20,7 @@ class PrayerPage extends ConsumerStatefulWidget {
 class _PrayerPageState extends ConsumerState<PrayerPage> {
   final List<PrayerRequest> _requests = [];
   final List<PrayerMessage> _messages = [];
+  final Map<String, List<PrayerMessage>> _requestMessages = {};
   PrayerTask? _currentTask;
   bool _isLoading = false;
   bool _isInDialogFlow = false;
@@ -72,13 +73,17 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
       if (requestsResponse.statusCode == 200) {
         final requestsData = requestsResponse.data as Map<String, dynamic>;
         final requestsList = requestsData['requests'] as List<dynamic>;
-        
-      setState(() {
+        final messagesMap = _buildRequestMessagesMap(requestsList);
+
+        setState(() {
           _requests.clear();
           _requests.addAll(requestsList.map((json) => PrayerRequest.fromJson(json)));
+          _requestMessages
+            ..clear()
+            ..addAll(messagesMap);
         });
       }
-      
+
       // Load messages
       await _loadMessages();
       
@@ -138,19 +143,84 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
       if (requestsResponse.statusCode == 200) {
         final requestsData = requestsResponse.data as Map<String, dynamic>;
         final requestsList = requestsData['requests'] as List<dynamic>;
-        
+        final messagesMap = _buildRequestMessagesMap(requestsList);
+
         setState(() {
           _requests.clear();
           _requests.addAll(requestsList.map((json) => PrayerRequest.fromJson(json)));
+          _requestMessages
+            ..clear()
+            ..addAll(messagesMap);
         });
       }
-      
+
       await _loadMessages();
     } catch (e) {
       print('Error loading my requests: $e');
     }
   }
   
+  Map<String, List<PrayerMessage>> _buildRequestMessagesMap(List<dynamic> requestJsonList) {
+    final map = <String, List<PrayerMessage>>{};
+
+    for (final raw in requestJsonList) {
+      if (raw is! Map<String, dynamic>) {
+        continue;
+      }
+      final requestId = raw['id'];
+      if (requestId is! String) {
+        continue;
+      }
+
+      final messagesRaw = raw['messages'];
+      if (messagesRaw is! List) {
+        continue;
+      }
+
+      final requestTitle = (raw['title'] as String?)?.trim();
+      final fallbackTitle = (raw['details'] as String?)?.trim();
+      final List<PrayerMessage> parsed = [];
+
+      for (final messageRaw in messagesRaw) {
+        if (messageRaw is! Map<String, dynamic>) {
+          continue;
+        }
+        final data = Map<String, dynamic>.from(messageRaw);
+        data['requestId'] = data['requestId'] ?? requestId;
+        data['requestTitle'] = data['requestTitle'] ?? requestTitle ?? fallbackTitle ?? '';
+        try {
+          parsed.add(PrayerMessage.fromJson(data));
+        } catch (e) {
+          print('Failed to parse prayer message for request $requestId: $e');
+        }
+      }
+
+      if (parsed.isNotEmpty) {
+        parsed.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        map[requestId] = parsed;
+      }
+    }
+
+    return map;
+  }
+
+  void _mergeMessagesIntoRequestMap(List<PrayerMessage> newMessages) {
+    if (newMessages.isEmpty) {
+      return;
+    }
+
+    for (final message in newMessages) {
+      final requestId = message.requestId;
+      final existing = List<PrayerMessage>.from(_requestMessages[requestId] ?? const []);
+      final hasMessage = existing.any((m) => m.id == message.id);
+      if (!hasMessage) {
+        existing.add(message);
+        existing.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        _requestMessages[requestId] = existing;
+      }
+    }
+  }
+
   Future<void> _loadMessages() async {
     try {
       final apiClient = ref.read(apiClientProvider);
@@ -159,10 +229,14 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
       if (messagesResponse.statusCode == 200) {
         final messagesData = messagesResponse.data as Map<String, dynamic>;
         final messagesList = messagesData['messages'] as List<dynamic>;
+        final parsedMessages = messagesList
+            .map((json) => PrayerMessage.fromJson(json as Map<String, dynamic>))
+            .toList();
 
         setState(() {
           _messages.clear();
-          _messages.addAll(messagesList.map((json) => PrayerMessage.fromJson(json)));
+          _messages.addAll(parsedMessages);
+          _mergeMessagesIntoRequestMap(parsedMessages);
         });
 
         if (mounted) {
@@ -194,12 +268,15 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
       }
 
       final idSet = acknowledgedIds.toSet();
+      final acknowledgedMessages = sortedMessages.where((message) => idSet.contains(message.id)).toList();
+
       for (final id in idSet) {
         await _markMessageAsSeen(id);
       }
 
       if (mounted) {
         setState(() {
+          _mergeMessagesIntoRequestMap(acknowledgedMessages);
           _messages.removeWhere((message) => idSet.contains(message.id));
         });
       }
@@ -1528,6 +1605,8 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
   }
 
   Widget _buildMyRequestsView() {
+    final totalMessages = _requestMessages.values.fold<int>(0, (sum, msgs) => sum + msgs.length);
+
     return SafeArea(
       child: Column(
         children: [
@@ -1662,7 +1741,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        'Encouraging Messages (${_messages.length})',
+                        'Encouraging Messages (${totalMessages})',
                         style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           color: Theme.of(context).colorScheme.primary,
                           fontWeight: FontWeight.bold,
@@ -1672,14 +1751,16 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'You have received ${_messages.length} encouraging message${_messages.length == 1 ? '' : 's'} from people who prayed for you. 💝',
+                    totalMessages > 0
+                        ? 'You have received ${totalMessages} encouraging message${totalMessages == 1 ? '' : 's'} from people who prayed for you. 💝'
+                        : 'When someone prays for you, their encouragement will appear here. 💝',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
                     ),
                   ),
                   const SizedBox(height: 12),
                   ElevatedButton.icon(
-                    onPressed: () => _showMessagesDialog(),
+                    onPressed: totalMessages > 0 ? _showMessagesDialog : null,
                     icon: const Icon(Icons.favorite, size: 18),
                     label: const Text('Read Encouraging Words'),
                     style: ElevatedButton.styleFrom(
@@ -1698,12 +1779,13 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
           
               // Prayer requests
               ..._requests.map((request) {
-                final messageCount = _messages.where((m) => m.requestId == request.id).length;
+                final requestMessages = List<PrayerMessage>.from(_requestMessages[request.id] ?? const []);
+                final messageCount = requestMessages.length;
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 16),
                   child: PrayerRequestCard(
                     request: request,
-                    messageCount: messageCount,
+                    messages: requestMessages,
                     onViewMessages: messageCount > 0 ? () => _showMessagesForRequest(request.id) : null,
                     onDelete: () => _deletePrayerRequest(
                       request.id,
@@ -1722,6 +1804,11 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
   }
   
   void _showMessagesDialog() {
+    final allMessages = _requestMessages.values
+        .expand((messages) => messages)
+        .toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -1743,7 +1830,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
         content: SizedBox(
           width: double.maxFinite,
           height: 400,
-          child: _messages.isEmpty
+          child: allMessages.isEmpty
               ? Center(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -1772,9 +1859,9 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                   ),
                 )
               : ListView.builder(
-                  itemCount: _messages.length,
+                  itemCount: allMessages.length,
                   itemBuilder: (context, index) {
-                    final message = _messages[index];
+                    final message = allMessages[index];
                     return Container(
                       margin: const EdgeInsets.only(bottom: 16),
                       decoration: BoxDecoration(
@@ -1790,7 +1877,6 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // Header with heart icon and request title
                             Row(
                               children: [
                                 Container(
@@ -1818,8 +1904,6 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                               ],
                             ),
                             const SizedBox(height: 12),
-                            
-                            // Message content with quote styling
                             Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
@@ -1830,22 +1914,15 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                                   width: 1,
                                 ),
                               ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    '"${message.message}"',
-                                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                      fontStyle: FontStyle.italic,
-                                      height: 1.4,
-                                    ),
-                                  ),
-                                ],
+                              child: Text(
+                                '"${message.message}"',
+                                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                  fontStyle: FontStyle.italic,
+                                  height: 1.4,
+                                ),
                               ),
                             ),
                             const SizedBox(height: 12),
-                            
-                            // Footer with sender and date
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
@@ -1896,9 +1973,9 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
       ),
     );
   }
-  
   void _showMessagesForRequest(String requestId) {
-    final requestMessages = _messages.where((m) => m.requestId == requestId).toList();
+    final requestMessages = List<PrayerMessage>.from(_requestMessages[requestId] ?? const []);
+    requestMessages.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     final request = _requests.firstWhere((r) => r.id == requestId);
     
     showDialog(

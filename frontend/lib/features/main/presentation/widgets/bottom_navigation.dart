@@ -81,13 +81,13 @@ class BottomNavigation extends StatelessWidget {
               BottomNavigationBarItem(
                 icon: Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(Icons.video_library_outlined, size: 24),
+                  child: Icon(Icons.category_outlined, size: 24),
                 ),
                 activeIcon: Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(Icons.video_library, size: 24),
+                  child: Icon(Icons.category, size: 24),
                 ),
-                label: 'Testimonies',
+                label: 'Nav',
               ),
               BottomNavigationBarItem(
                 icon: Padding(

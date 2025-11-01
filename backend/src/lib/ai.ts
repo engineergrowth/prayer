@@ -529,3 +529,81 @@ export async function generateBibleExplore(
     throw new Error('Invalid response format from Vertex AI');
   }
 }
+
+/**
+ * Generate 3 verses for a given subject (topic or mood)
+ * Uses user's preferred translation when possible
+ */
+export interface SubjectVersesResponse {
+  subject: string;
+  type: 'topic' | 'mood';
+  verses: Array<{ ref: string; text: string }>;
+}
+
+export async function generateSubjectVerses(
+  subject: string,
+  type: 'topic' | 'mood',
+  userTranslation: string
+): Promise<SubjectVersesResponse> {
+  const projectId = 'gen-lang-client-0817718377';
+  const location = 'us-central1';
+  const model = 'gemini-2.5-flash-lite';
+
+  const prompt = `
+    You are a Bible verse guide. Provide exactly 3 Bible verses relevant to this ${type}:
+    Subject: ${subject}
+
+    Requirements:
+    - Return exactly THREE distinct verses from the Protestant canon (no apocrypha)
+    - Prefer the ${userTranslation} translation in clear, contemporary language if you can; otherwise use modern wording
+    - Each item must include a canonical reference like "Philippians 4:6" and the verse text
+    - Keep the verse text to the single verse (no long passages)
+    - No commentary, no greetings, no extra prose
+
+    CRITICAL: Return ONLY valid JSON in this exact format and nothing else:
+    {
+      "subject": "${subject}",
+      "type": "${type}",
+      "verses": [
+        { "ref": "Book X:Y", "text": "Verse text in ${userTranslation} or modern wording" },
+        { "ref": "Book X:Y", "text": "..." },
+        { "ref": "Book X:Y", "text": "..." }
+      ]
+    }
+  `;
+
+  const url = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent?key=${process.env.VERTEX_AI_API_KEY}`;
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.5, topK: 40, topP: 0.95, maxOutputTokens: 1024 },
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Vertex AI API error: ${response.status} ${errorText}`);
+  }
+
+  const data = (await response.json()) as any;
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) throw new Error('No response text from Vertex AI');
+
+  try {
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error('No JSON found in response');
+    const parsed = JSON.parse(jsonMatch[0]);
+    const verses = Array.isArray(parsed.verses) ? parsed.verses.slice(0, 3) : [];
+    return {
+      subject: parsed.subject || subject,
+      type: (parsed.type === 'mood' ? 'mood' : 'topic'),
+      verses: verses.map((v: any) => ({ ref: String(v.ref || ''), text: String(v.text || '') })),
+    };
+  } catch (error) {
+    console.error('Failed to parse SubjectVerses response:', error);
+    throw new Error('Invalid response format from Vertex AI');
+  }
+}

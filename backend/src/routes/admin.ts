@@ -415,52 +415,6 @@ router.get('/stats', authenticateToken, requireAdmin, async (req, res, next) => 
 });
 
 // GET /api/admin/messages - Get all messages (admin only)
-router.get('/testimonies', authenticateToken, requireAdmin, async (req, res, next) => {
-  try {
-    const prisma = getPrismaClient();
-
-    const testimonies = await prisma.testimony.findMany({
-      orderBy: { createdAt: 'desc' },
-      include: {
-        _count: {
-          select: {
-            likes: true,
-            comments: { where: { moderationStatus: 'APPROVED' } },
-          },
-        },
-      },
-    });
-
-    res.json({ testimonies });
-  } catch (error) {
-    next(error);
-  }
-});
-
-// GET /api/admin/testimonies/:id/comments - Get all comments for a testimony including flagged (admin only)
-router.get('/testimonies/:id/comments', authenticateToken, requireAdmin, async (req, res, next) => {
-  try {
-    const { id } = req.params;
-    const prisma = getPrismaClient();
-
-    const comments = await prisma.comment.findMany({
-      where: { testimonyId: id },
-      orderBy: { createdAt: 'desc' },
-      include: {
-        user: {
-          select: {
-            id: true,
-            displayName: true,
-            email: true,
-          },
-        },
-      },
-    });
-
-    res.json({ comments });
-  } catch (error) {
-    next(error);
-  }
-});
+// Removed testimonies admin endpoints
 
 export { router as adminRoutes };
