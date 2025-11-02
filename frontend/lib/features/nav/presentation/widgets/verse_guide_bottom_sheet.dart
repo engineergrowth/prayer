@@ -55,7 +55,7 @@ class VerseGuideBottomSheet extends StatelessWidget {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Icon(
-                            Icons.bolt,
+                            Icons.menu_book,
                             color: theme.colorScheme.primary,
                             size: 20,
                           ),
@@ -105,15 +105,16 @@ class VerseGuideBottomSheet extends StatelessWidget {
                       children: [
                         Icon(
                           Icons.menu_book,
-                          size: 18,
+                          size: 22,
                           color: theme.colorScheme.primary,
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 10),
                         Text(
                           'Bible Study Jump Start',
-                          style: theme.textTheme.titleSmall?.copyWith(
+                          style: theme.textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.bold,
                             color: theme.colorScheme.primary,
+                            fontSize: 20,
                           ),
                         ),
                       ],
@@ -191,8 +192,8 @@ class VerseGuideBottomSheet extends StatelessWidget {
                 style: theme.textTheme.bodyLarge?.copyWith(
                       color: const Color(0xFF374151),
                       height: 1.7,
-                      fontSize: 17,
-                    ) ?? const TextStyle(fontSize: 17),
+                      fontSize: 16,
+                    ) ?? const TextStyle(fontSize: 16),
               ),
             ),
           ),
@@ -215,78 +216,54 @@ class VerseGuideBottomSheet extends StatelessWidget {
                 style: theme.textTheme.bodyLarge?.copyWith(
                       color: const Color(0xFF374151),
                       height: 1.7,
-                      fontSize: 17,
-                    ) ?? const TextStyle(fontSize: 17),
+                      fontSize: 16,
+                    ) ?? const TextStyle(fontSize: 16),
               ),
             ),
           ),
-          // Debated Points
-          _buildExploreSection(
-            context,
-            'Debated Points',
-            Icons.balance_outlined,
-            Builder(
-              builder: (context) {
-                final hasDebates = data['debatedPoints'] != null &&
-                    (data['debatedPoints'] as List).isNotEmpty;
-                if (!hasDebates) {
-                  return Container(
-                    width: double.infinity,
-                    padding: EdgeInsets.all(isSmallScreen ? 14 : 16),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF9FAFB),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFE5E7EB)),
-                    ),
-                    child: Text(
-                      'No commonly noted debated points for this verse.',
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                            color: const Color(0xFF6B7280),
-                            height: 1.6,
-                            fontSize: 16,
-                          ) ?? const TextStyle(fontSize: 16),
-                    ),
-                  );
-                }
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final item in (data['debatedPoints'] as List)) ...[
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAF9),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFE5E7EB)),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              (item as Map<String, dynamic>)['topic']?.toString() ?? '',
-                              style: theme.textTheme.labelLarge?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                color: const Color(0xFF111827),
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              (item as Map<String, dynamic>)['summary']?.toString() ?? '',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                    color: const Color(0xFF374151),
-                                    height: 1.5,
-                                  ) ?? const TextStyle(fontSize: 12),
-                            ),
-                          ],
-                        ),
+          // Debated Points (only show if there are any)
+          if (data['debatedPoints'] != null && (data['debatedPoints'] as List).isNotEmpty)
+            _buildExploreSection(
+              context,
+              'Debated Points',
+              Icons.balance_outlined,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final item in (data['debatedPoints'] as List)) ...[
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAF9),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFE5E7EB)),
                       ),
-                    ],
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            (item as Map<String, dynamic>)['topic']?.toString() ?? '',
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: const Color(0xFF111827),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            (item as Map<String, dynamic>)['summary']?.toString() ?? '',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                                  color: const Color(0xFF374151),
+                                  height: 1.5,
+                                ) ?? const TextStyle(fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
-                );
-              },
+                ],
+              ),
             ),
-          ),
           if (data['crossReferences'] != null && (data['crossReferences'] as List).isNotEmpty)
             _buildExploreSection(
               context,
@@ -367,8 +344,8 @@ class VerseGuideBottomSheet extends StatelessWidget {
               style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: theme.colorScheme.primary,
-                    fontSize: 16,
-                  ) ?? const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                    fontSize: 15,
+                  ) ?? const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
             ),
           ],
         ),
