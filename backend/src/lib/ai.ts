@@ -6,6 +6,38 @@ export interface AIResponse {
   responseText: string;
 }
 
+/**
+ * Retry helper for AI API calls - retries on JSON parsing errors
+ * Uses exponential backoff: 200ms, 400ms, 800ms
+ */
+async function retryAICall<T>(
+  fn: () => Promise<T>,
+  maxRetries: number = 3,
+  retryableError: (error: Error) => boolean = (e) => e.message.includes('Invalid response format') || e.message.includes('JSON')
+): Promise<T> {
+  let lastError: Error;
+  
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await fn();
+    } catch (error) {
+      lastError = error as Error;
+      
+      // Only retry on JSON parsing errors, not on API errors or other issues
+      if (!retryableError(lastError) || attempt === maxRetries) {
+        throw lastError;
+      }
+      
+      // Exponential backoff: 200ms, 400ms, 800ms
+      const delay = 200 * Math.pow(2, attempt);
+      console.warn(`AI call failed (attempt ${attempt + 1}/${maxRetries + 1}), retrying in ${delay}ms:`, lastError.message);
+      await new Promise(resolve => setTimeout(resolve, delay));
+    }
+  }
+  
+  throw lastError!;
+}
+
 export async function generateReflectionResponse(
   reflectionText: string,
   mood: string | null,
@@ -82,52 +114,53 @@ export async function generateReflectionResponseWithGoogleAI(
 
   const url = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent?key=${process.env.VERTEX_AI_API_KEY}`;
 
-  
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      contents: [{
-        role: 'user',
-        parts: [{
-          text: prompt
+  return retryAICall(async () => {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        contents: [{
+          role: 'user',
+          parts: [{
+            text: prompt
+          }]
         }]
-      }]
-    })
-  });
+      })
+    });
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`Vertex AI API error: ${response.status} ${errorText}`);
-  }
-
-  const data = await response.json() as any;
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-
-  if (!text) {
-    throw new Error('No response text from Vertex AI');
-  }
-
-  console.log('Vertex AI response received:', text.substring(0, 200) + '...');
-
-  try {
-    const jsonMatch = text.match(/\{[\s\S]*\}/);
-    if (jsonMatch) {
-      const parsed = JSON.parse(jsonMatch[0]);
-      return {
-        scriptureRef: parsed.scriptureRef || 'John 3:16',
-        scriptureText: parsed.scriptureText || 'For God so loved the world...',
-        responseText: parsed.responseText || 'Thank you for sharing your heart.',
-      };
-    } else {
-      throw new Error('No JSON found in response');
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Vertex AI API error: ${response.status} ${errorText}`);
     }
-  } catch (error) {
-    console.error('Failed to parse Vertex AI response:', error);
-    throw new Error('Invalid response format from Vertex AI');
-  }
+
+    const data = await response.json() as any;
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+
+    if (!text) {
+      throw new Error('No response text from Vertex AI');
+    }
+
+    console.log('Vertex AI response received:', text.substring(0, 200) + '...');
+
+    try {
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        const parsed = JSON.parse(jsonMatch[0]);
+        return {
+          scriptureRef: parsed.scriptureRef || 'John 3:16',
+          scriptureText: parsed.scriptureText || 'For God so loved the world...',
+          responseText: parsed.responseText || 'Thank you for sharing your heart.',
+        };
+      } else {
+        throw new Error('No JSON found in response');
+      }
+    } catch (error) {
+      console.error('Failed to parse Vertex AI response:', error);
+      throw new Error('Invalid response format from Vertex AI');
+    }
+  });
 }
 
 export interface BibleExploreResponse {
@@ -216,63 +249,65 @@ export async function generateBibleExplore(
 
   const url = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent?key=${process.env.VERTEX_AI_API_KEY}`;
 
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      contents: [{
-        role: 'user',
-        parts: [{
-          text: prompt
-        }]
-      }],
-      generationConfig: {
-        temperature: 0.7,
-        topK: 40,
-        topP: 0.95,
-        maxOutputTokens: 4096,
-      }
-    })
-  });
+  return retryAICall(async () => {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        contents: [{
+          role: 'user',
+          parts: [{
+            text: prompt
+          }]
+        }],
+        generationConfig: {
+          temperature: 0.7,
+          topK: 40,
+          topP: 0.95,
+          maxOutputTokens: 4096,
+        }
+      })
+    });
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`Vertex AI API error: ${response.status} ${errorText}`);
-  }
-
-  const data = await response.json() as any;
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-
-  if (!text) {
-    throw new Error('No response text from Vertex AI');
-  }
-
-  console.log('Bible Explore response received:', text.substring(0, 500) + '...');
-
-  try {
-    const jsonMatch = text.match(/\{[\s\S]*\}/);
-    if (jsonMatch) {
-      const parsed = JSON.parse(jsonMatch[0]);
-      console.log('Parsed explore data - has explanation:', !!parsed.explanation);
-      console.log('Parsed explore data - has translations:', !!parsed.translations);
-      
-      if (!parsed.explanation) {
-        console.error('WARNING: No explanation in parsed response. Full parsed object:', JSON.stringify(parsed, null, 2));
-      }
-      
-      return {
-        translations: parsed.translations,
-        explanation: parsed.explanation || 'Unable to generate explanation for this verse.',
-      };
-    } else {
-      throw new Error('No JSON found in response');
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Vertex AI API error: ${response.status} ${errorText}`);
     }
-  } catch (error) {
-    console.error('Failed to parse Bible Explore response:', error);
-    throw new Error('Invalid response format from Vertex AI');
-  }
+
+    const data = await response.json() as any;
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+
+    if (!text) {
+      throw new Error('No response text from Vertex AI');
+    }
+
+    console.log('Bible Explore response received:', text.substring(0, 500) + '...');
+
+    try {
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        const parsed = JSON.parse(jsonMatch[0]);
+        console.log('Parsed explore data - has explanation:', !!parsed.explanation);
+        console.log('Parsed explore data - has translations:', !!parsed.translations);
+        
+        if (!parsed.explanation) {
+          console.error('WARNING: No explanation in parsed response. Full parsed object:', JSON.stringify(parsed, null, 2));
+        }
+        
+        return {
+          translations: parsed.translations,
+          explanation: parsed.explanation || 'Unable to generate explanation for this verse.',
+        };
+      } else {
+        throw new Error('No JSON found in response');
+      }
+    } catch (error) {
+      console.error('Failed to parse Bible Explore response:', error);
+      throw new Error('Invalid response format from Vertex AI');
+    }
+  });
 }
 
 // Background (deterministic, neutral context only)
@@ -323,54 +358,56 @@ Allowed Cross References: ${JSON.stringify(allowedCrossRefs)}
 
   const url = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent?key=${process.env.VERTEX_AI_API_KEY}`;
 
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.1,
-        topK: 1,
-        topP: 0.9,
-        maxOutputTokens: 1024,
-      },
-    }),
+  return retryAICall(async () => {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.1,
+          topK: 1,
+          topP: 0.9,
+          maxOutputTokens: 1024,
+        },
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Vertex AI API error: ${response.status} ${errorText}`);
+    }
+
+    const data = (await response.json()) as any;
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!text) throw new Error('No response text from Vertex AI');
+
+    try {
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error('No JSON found in response');
+      const parsed = JSON.parse(jsonMatch[0]);
+      const resp: BibleBackgroundResponse = {
+        textualContext: String(parsed.textualContext || ''),
+        historicalContext: String(parsed.historicalContext || ''),
+        studyQuestions: Array.isArray(parsed.studyQuestions)
+          ? parsed.studyQuestions.slice(0, 8).map((t: any) => String(t))
+          : [],
+      };
+      if (Array.isArray(parsed.crossReferences)) {
+        resp.crossReferences = parsed.crossReferences.slice(0, 4).map((r: any) => String(r));
+      }
+      if (Array.isArray(parsed.debatedPoints)) {
+        resp.debatedPoints = parsed.debatedPoints.slice(0, 3).map((p: any) => ({
+          topic: String(p.topic || ''),
+          summary: String(p.summary || ''),
+        }));
+      }
+      return resp;
+    } catch (e) {
+      console.error('Failed to parse Bible Background response:', e);
+      throw new Error('Invalid response format from Vertex AI');
+    }
   });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`Vertex AI API error: ${response.status} ${errorText}`);
-  }
-
-  const data = (await response.json()) as any;
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new Error('No response text from Vertex AI');
-
-  try {
-    const jsonMatch = text.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) throw new Error('No JSON found in response');
-    const parsed = JSON.parse(jsonMatch[0]);
-    const resp: BibleBackgroundResponse = {
-      textualContext: String(parsed.textualContext || ''),
-      historicalContext: String(parsed.historicalContext || ''),
-      studyQuestions: Array.isArray(parsed.studyQuestions)
-        ? parsed.studyQuestions.slice(0, 8).map((t: any) => String(t))
-        : [],
-    };
-    if (Array.isArray(parsed.crossReferences)) {
-      resp.crossReferences = parsed.crossReferences.slice(0, 4).map((r: any) => String(r));
-    }
-    if (Array.isArray(parsed.debatedPoints)) {
-      resp.debatedPoints = parsed.debatedPoints.slice(0, 3).map((p: any) => ({
-        topic: String(p.topic || ''),
-        summary: String(p.summary || ''),
-      }));
-    }
-    return resp;
-  } catch (e) {
-    console.error('Failed to parse Bible Background response:', e);
-    throw new Error('Invalid response format from Vertex AI');
-  }
 }
 
 /**
@@ -422,37 +459,39 @@ export async function generateSubjectVerses(
 
   const url = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent?key=${process.env.VERTEX_AI_API_KEY}`;
 
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.5, topK: 40, topP: 0.95, maxOutputTokens: 1024 },
-    }),
+  return retryAICall(async () => {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.5, topK: 40, topP: 0.95, maxOutputTokens: 1024 },
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Vertex AI API error: ${response.status} ${errorText}`);
+    }
+
+    const data = (await response.json()) as any;
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!text) throw new Error('No response text from Vertex AI');
+
+    try {
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error('No JSON found in response');
+      const parsed = JSON.parse(jsonMatch[0]);
+      // Only take the first verse (should be exactly 1)
+      const verses = Array.isArray(parsed.verses) ? parsed.verses.slice(0, 1) : [];
+      return {
+        subject: parsed.subject || subject,
+        type: (parsed.type === 'mood' ? 'mood' : 'topic'),
+        verses: verses.map((v: any) => ({ ref: String(v.ref || ''), text: String(v.text || '') })),
+      };
+    } catch (error) {
+      console.error('Failed to parse SubjectVerses response:', error);
+      throw new Error('Invalid response format from Vertex AI');
+    }
   });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`Vertex AI API error: ${response.status} ${errorText}`);
-  }
-
-  const data = (await response.json()) as any;
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new Error('No response text from Vertex AI');
-
-  try {
-    const jsonMatch = text.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) throw new Error('No JSON found in response');
-    const parsed = JSON.parse(jsonMatch[0]);
-    // Only take the first verse (should be exactly 1)
-    const verses = Array.isArray(parsed.verses) ? parsed.verses.slice(0, 1) : [];
-    return {
-      subject: parsed.subject || subject,
-      type: (parsed.type === 'mood' ? 'mood' : 'topic'),
-      verses: verses.map((v: any) => ({ ref: String(v.ref || ''), text: String(v.text || '') })),
-    };
-  } catch (error) {
-    console.error('Failed to parse SubjectVerses response:', error);
-    throw new Error('Invalid response format from Vertex AI');
-  }
 }
