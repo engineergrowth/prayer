@@ -312,6 +312,8 @@ export async function generateBibleExplore(
 
 // Background (deterministic, neutral context only)
 export interface BibleBackgroundResponse {
+  literaryGenre: string;
+  bookStructure: string;
   textualContext: string;
   historicalContext: string;
   crossReferences?: string[];
@@ -336,8 +338,10 @@ Do not interpret, apply, or express opinions. Do not include lexical/word studie
 
 Return ONLY JSON with these fields (no extra text):
 {
+  "literaryGenre": "The literary genre of this passage (e.g., 'Narrative', 'Poetry/Psalms', 'Epistolary (Letter)', 'Prophecy', 'Wisdom Literature', 'Gospel Narrative', 'Apocalyptic'). If uncertain, use a general category.",
+  "bookStructure": "1–2 sentences describing where this verse fits within the book's structure or thematic section (e.g., 'This verse appears in the section on [theme]', 'Part of [larger passage/teaching]', 'Within the narrative about [event]'). If uncertain, write 'Placement within book structure is not clearly specified.'",
   "textualContext": "2–3 hedged sentences about author, audience, purpose, and placement within the book (e.g., 'evangelical scholars commonly note…', 'often understood as…', 'not specified'). Avoid exact years.",
-  "historicalContext": "2–3 hedged sentences about cultural/political/geographical setting and broad timeframe if commonly noted (e.g., 'commonly dated to…', 'some place earlier/later'). Avoid precise dating unless near‑universal; still hedge.",
+  "historicalContext": "2–3 hedged sentences about cultural/political/geographical setting and broad timeframe if commonly noted (e.g., 'commonly dated to…', 'some place earlier/later'). Avoid precise dating unless near‑universal; still hedge. If specific historical context is not available, write 'Historical context for this passage is not widely documented' rather than saying it doesn't exist.",
   "crossReferences": ["Book X:Y", "Book A:B–C"],
   "studyQuestions": ["4–6 neutral, research‑inviting prompts with no application"],
   "debatedPoints": [{"topic": "string", "summary": "1–2 sentence neutral description of commonly noted debate among evangelical scholars, if applicable"}]
@@ -387,8 +391,10 @@ Allowed Cross References: ${JSON.stringify(allowedCrossRefs)}
       if (!jsonMatch) throw new Error('No JSON found in response');
       const parsed = JSON.parse(jsonMatch[0]);
       const resp: BibleBackgroundResponse = {
+        literaryGenre: String(parsed.literaryGenre || 'Not specified'),
+        bookStructure: String(parsed.bookStructure || 'Placement within book structure is not clearly specified.'),
         textualContext: String(parsed.textualContext || ''),
-        historicalContext: String(parsed.historicalContext || ''),
+        historicalContext: String(parsed.historicalContext || 'Historical context for this passage is not widely documented.'),
         studyQuestions: Array.isArray(parsed.studyQuestions)
           ? parsed.studyQuestions.slice(0, 8).map((t: any) => String(t))
           : [],

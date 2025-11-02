@@ -730,6 +730,57 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
           ),
           _buildExploreSection(
             context,
+            'Literary Genre',
+            Icons.menu_book,
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.all(isSmallScreen ? 16 : 20),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAF9),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                ),
+              ),
+              child: Text(
+                data['literaryGenre'] as String? ?? 'Not specified',
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: const Color(0xFF374151),
+                      height: 1.7,
+                      fontSize: 17,
+                    ) ?? const TextStyle(fontSize: 17),
+              ),
+            ),
+          ),
+          if (data['bookStructure'] != null && 
+              (data['bookStructure'] as String).isNotEmpty && 
+              !(data['bookStructure'] as String).toLowerCase().contains('not clearly specified'))
+            _buildExploreSection(
+              context,
+              'Book Structure',
+              Icons.account_tree,
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.all(isSmallScreen ? 16 : 20),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAF9),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                  ),
+                ),
+                child: Text(
+                  data['bookStructure'] as String,
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: const Color(0xFF374151),
+                        height: 1.7,
+                        fontSize: 17,
+                      ) ?? const TextStyle(fontSize: 17),
+                ),
+              ),
+            ),
+          _buildExploreSection(
+            context,
             'Historical Context',
             Icons.public,
             Container(

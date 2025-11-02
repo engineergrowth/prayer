@@ -199,6 +199,57 @@ class VerseGuideBottomSheet extends StatelessWidget {
           ),
           _buildExploreSection(
             context,
+            'Literary Genre',
+            Icons.menu_book,
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.all(isSmallScreen ? 16 : 20),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAF9),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: theme.colorScheme.primary.withOpacity(0.2),
+                ),
+              ),
+              child: Text(
+                data['literaryGenre'] as String? ?? 'Not specified',
+                style: theme.textTheme.bodyLarge?.copyWith(
+                      color: const Color(0xFF374151),
+                      height: 1.7,
+                      fontSize: 16,
+                    ) ?? const TextStyle(fontSize: 16),
+              ),
+            ),
+          ),
+          if (data['bookStructure'] != null && 
+              (data['bookStructure'] as String).isNotEmpty && 
+              !(data['bookStructure'] as String).toLowerCase().contains('not clearly specified'))
+            _buildExploreSection(
+              context,
+              'Book Structure',
+              Icons.account_tree,
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.all(isSmallScreen ? 16 : 20),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAF9),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: theme.colorScheme.primary.withOpacity(0.2),
+                  ),
+                ),
+                child: Text(
+                  data['bookStructure'] as String,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                        color: const Color(0xFF374151),
+                        height: 1.7,
+                        fontSize: 16,
+                      ) ?? const TextStyle(fontSize: 16),
+                ),
+              ),
+            ),
+          _buildExploreSection(
+            context,
             'Historical Context',
             Icons.public,
             Container(
