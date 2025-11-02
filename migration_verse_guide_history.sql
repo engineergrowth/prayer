@@ -53,8 +53,8 @@ ON "VerseGuideHistory"("userId", "verseRef");
 -- ========================================================
 
 SELECT 
-  schemaname, 
-  tablename, 
+  table_schema, 
+  table_name, 
   column_name,
   data_type,
   is_nullable
@@ -72,8 +72,7 @@ ORDER BY ordinal_position;
 SELECT 
   schemaname, 
   tablename, 
-  indexname,
-  pg_size_pretty(pg_relation_size(indexname::regclass)) as index_size
+  indexname
 FROM pg_indexes 
 WHERE schemaname = 'public' 
 AND tablename = 'VerseGuideHistory'
