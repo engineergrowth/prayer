@@ -17,7 +17,7 @@ class ExplorePage extends StatelessWidget {
               children: [
                 const SizedBox(height: 20),
                 Text(
-                  'Explore',
+                  'More',
                   style: Theme.of(context).textTheme.displaySmall?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: Theme.of(context).colorScheme.primary,
@@ -27,7 +27,7 @@ class ExplorePage extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Discover more ways to grow your faith',
+                  'More features for your faith',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: const Color(0xFF9CA3AF),
                     fontSize: 15,
@@ -38,7 +38,7 @@ class ExplorePage extends StatelessWidget {
               // Explore options as cards
               _buildExploreCard(
                 context,
-                icon: Icons.menu_book_outlined,
+                icon: Icons.library_books_outlined,
                 title: 'Books',
                 subtitle: 'Recommended reading',
                 onTap: () => context.go('/main/books'),

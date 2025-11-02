@@ -174,7 +174,7 @@ class _PrayerRequestSheetState extends State<PrayerRequestSheet> {
                               const SizedBox(width: 14),
                               Expanded(
                                 child: Text(
-                                  'Your request will appear for others to pray within moments.',
+                                  'Your request will appear for someone to pray within moments.',
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: theme.colorScheme.onSurface.withOpacity(0.65),
                                     height: 1.4,
@@ -184,7 +184,58 @@ class _PrayerRequestSheetState extends State<PrayerRequestSheet> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 16),
+                        // Primary action button (same style as other green buttons)
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 500),
+                          child: Container(
+                            width: double.infinity,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  theme.colorScheme.primary,
+                                  theme.colorScheme.primary.withOpacity(0.85),
+                                ],
+                              ),
+                              borderRadius: BorderRadius.circular(16),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: theme.colorScheme.primary.withOpacity(0.3),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: ElevatedButton(
+                              onPressed: _isSubmitting ? null : _handleSubmit,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.transparent,
+                                foregroundColor: Colors.white,
+                                shadowColor: Colors.transparent,
+                                padding: const EdgeInsets.symmetric(vertical: 20),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                              ),
+                              child: _isSubmitting
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                                    )
+                                  : const Text(
+                                      'Send',
+                                      style: TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w600,
+                                        letterSpacing: 0.3,
+                                      ),
+                                    ),
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -199,49 +250,19 @@ class _PrayerRequestSheetState extends State<PrayerRequestSheet> {
               child: SafeArea(
                 top: false,
                 child: SizedBox(
-                  height: 64,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton(
-                          onPressed: _isSubmitting ? null : widget.onCancel,
-                          style: TextButton.styleFrom(
-                            foregroundColor: const Color(0xFF6B7280),
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                          ),
-                          child: const Text(
-                            'Cancel',
-                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-                          ),
-                        ),
+                  height: 56,
+                  child: Center(
+                    child: TextButton(
+                      onPressed: _isSubmitting ? null : widget.onCancel,
+                      style: TextButton.styleFrom(
+                        foregroundColor: const Color(0xFF6B7280),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                       ),
-                      Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(minWidth: 180),
-                          child: ElevatedButton(
-                            onPressed: _isSubmitting ? null : _handleSubmit,
-                            style: ElevatedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            child: _isSubmitting
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                  )
-                                : const Text(
-                                    'Send',
-                                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-                                  ),
-                          ),
-                        ),
+                      child: const Text(
+                        'Cancel',
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),

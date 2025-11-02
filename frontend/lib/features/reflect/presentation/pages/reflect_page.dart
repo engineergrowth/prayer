@@ -254,8 +254,8 @@ class _ReflectPageState extends State<ReflectPage> {
 
                 // App logo with warm presentation
                 Container(
-                  width: 100,
-                  height: 100,
+                  width: 124,
+                  height: 124,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     boxShadow: [
@@ -273,62 +273,28 @@ class _ReflectPageState extends State<ReflectPage> {
                 ),
                 const SizedBox(height: 24),
 
-                // Warm welcome message
+                // Header
                 Text(
-                  'Welcome!',
+                  'Daily Reflection',
                   style: Theme.of(context).textTheme.displaySmall?.copyWith(
                     color: Theme.of(context).colorScheme.primary,
                     fontWeight: FontWeight.bold,
                     letterSpacing: -0.5,
-                    fontSize: 32,
+                    fontSize: 30,
                   ),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 8),
-
-                // Personal, inviting message
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                  child: Text(
-                    'We\'re glad you\'re here',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      color: const Color(0xFF6B7280),
-                      height: 1.4,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w500,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                const SizedBox(height: 20),
-
-                // Warm description
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                  child: Text(
-                    'Take a moment to reflect on your day. Share what\'s on your heart, and receive encouragement from Scripture to guide your path.',
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: const Color(0xFF9CA3AF),
-                      height: 1.6,
-                      fontSize: 15,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                const SizedBox(height: 32),
+                const SizedBox(height: 24),
 
                 // Modern text input with soft styling
                 Container(
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAF9),
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: const Color(0xFFE5E7EB),
-                      width: 1,
-                    ),
+                    border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.03),
+                        color: Colors.black.withOpacity(0.04),
                         blurRadius: 10,
                         offset: const Offset(0, 2),
                       ),
@@ -336,15 +302,30 @@ class _ReflectPageState extends State<ReflectPage> {
                   ),
                   child: TextField(
                     controller: _reflectionController,
-                    maxLines: 9,
+                    minLines: 6,
+                    maxLines: 10,
+                    textAlignVertical: TextAlignVertical.top,
+                    scrollPadding: const EdgeInsets.only(bottom: 120),
                     decoration: InputDecoration(
-                      hintText: 'Share your thoughts, feelings, or anything you\'d like to reflect on...',
+                      hintText: 'Share what\'s on your heart…',
+                      hintMaxLines: 3,
                       hintStyle: const TextStyle(
-                        color: Color(0xFFBDBDBD),
+                        color: Color(0xFF9CA3AF),
                         fontSize: 15,
                         height: 1.5,
                       ),
-                      border: InputBorder.none,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
+                      ),
                       contentPadding: const EdgeInsets.all(20),
                     ),
                     style: const TextStyle(
@@ -356,23 +337,60 @@ class _ReflectPageState extends State<ReflectPage> {
                 ),
                 const SizedBox(height: 24),
 
-                // Submit button with warm styling
+                // Submit button styled to match Prayer buttons (minus icon)
                 Column(
                   children: [
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: (_isSubmitting || _remainingReflections <= 0) ? null : _submitReflection,
-                        child: _isSubmitting
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  color: Colors.white,
-                                  strokeWidth: 2.5,
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 500),
+                      child: Container(
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Theme.of(context).colorScheme.primary,
+                              Theme.of(context).colorScheme.primary.withOpacity(0.85),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: ElevatedButton(
+                          onPressed: (_isSubmitting || _remainingReflections <= 0) ? null : _submitReflection,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.transparent,
+                            foregroundColor: Colors.white,
+                            shadowColor: Colors.transparent,
+                            padding: const EdgeInsets.symmetric(vertical: 20),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          child: _isSubmitting
+                              ? const SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(
+                                    color: Colors.white,
+                                    strokeWidth: 2.5,
+                                  ),
+                                )
+                              : const Text(
+                                  'Submit Reflection',
+                                  style: TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 0.3,
+                                  ),
                                 ),
-                              )
-                            : const Text('Submit Reflection'),
+                        ),
                       ),
                     ),
                     if (_remainingReflections <= 0) ...[
@@ -408,14 +426,14 @@ class _ReflectPageState extends State<ReflectPage> {
                         ),
                       ),
                     ],
-                    // AI Disclaimer
+                    // Disclaimer
                     const SizedBox(height: 16),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 8.0),
                       child: Text(
-                        'Our Reflect feature is thoroughly tested, but it is just a tool to help you find verses that can relate to this season of your life. It is powered by guided AI and can make mistakes. An AI should never replace Bible study or reaching out to a pastor. The Bible is the ultimate source of truth.',
-                        style: TextStyle(
-                          color: const Color(0xFF6B7280),
+                        'Reflect is a helpful tool to connect Scripture with your life, but it should never replace conversations with a pastor or your church community.',
+                        style: const TextStyle(
+                          color: Color(0xFF6B7280),
                           fontSize: 12,
                           height: 1.5,
                         ),
