@@ -240,34 +240,34 @@ class _NavPageState extends ConsumerState<NavPage> {
               ),
               const SizedBox(height: 24),
               _sectionTitle(context, 'Topics'),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               ..._topicSections.map((s) => Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _subsectionTitle(context, s['title'] as String),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
                       _grid(
                         context,
                         items: (s['items'] as List<dynamic>).cast<String>(),
                         onTap: (label) => _openSubjectVerses(context, label, 'topic'),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 18),
                     ],
                   )),
               const SizedBox(height: 24),
               _sectionTitle(context, 'Moods'),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               ..._moodSections.map((s) => Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _subsectionTitle(context, s['title'] as String),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
                       _grid(
                         context,
                         items: (s['items'] as List<dynamic>).cast<String>(),
                         onTap: (label) => _openSubjectVerses(context, label, 'mood'),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 18),
                     ],
                   )),
               const SizedBox(height: 24),
@@ -280,24 +280,21 @@ class _NavPageState extends ConsumerState<NavPage> {
 
   Widget _sectionTitle(BuildContext context, String title) {
     final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
       children: [
-        Text(
-          title,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.2,
-            color: theme.colorScheme.primary,
-          ),
-        ),
-        const SizedBox(height: 8),
         Container(
-          width: 42,
-          height: 3,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
-            color: theme.colorScheme.primary.withOpacity(0.25),
-            borderRadius: BorderRadius.circular(2),
+            color: theme.colorScheme.primary.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            title,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.2,
+              color: theme.colorScheme.primary,
+            ),
           ),
         ),
       ],

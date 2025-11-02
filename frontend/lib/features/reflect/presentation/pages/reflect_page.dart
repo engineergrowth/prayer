@@ -25,9 +25,6 @@ class _ReflectPageState extends State<ReflectPage> {
   bool _hasMoreReflections = true;
   bool _isLoadingMore = false;
   int _remainingReflections = 3;
-  String? _deepDiveText;
-  bool _isLoadingDeepDive = false;
-  bool _showDeepDive = false;
 
   @override
   void initState() {
@@ -169,9 +166,6 @@ class _ReflectPageState extends State<ReflectPage> {
           _currentResponse = data['response'];
           _remainingReflections = data['remainingReflections'] as int? ?? 0;
           _showReflectionResult = true;
-          _deepDiveText = null;
-          _showDeepDive = false;
-          _isLoadingDeepDive = false;
         });
       }
     } catch (e) {
@@ -189,38 +183,6 @@ class _ReflectPageState extends State<ReflectPage> {
     } finally {
       setState(() {
         _isSubmitting = false;
-      });
-    }
-  }
-
-  Future<void> _loadDeepDive() async {
-    if (_currentReflection == null) return;
-
-    setState(() {
-      _isLoadingDeepDive = true;
-    });
-
-    try {
-      final apiClient = getIt<ApiClient>();
-      final response = await apiClient.getDeepDive(_currentReflection!.id);
-
-      if (response.statusCode == 200) {
-        final data = response.data as Map<String, dynamic>;
-        setState(() {
-          _deepDiveText = data['deepDiveText'] as String;
-          _showDeepDive = true;
-        });
-      }
-    } catch (e) {
-      print('Error loading deep dive: $e');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to load deep dive. Please try again.')),
-        );
-      }
-    } finally {
-      setState(() {
-        _isLoadingDeepDive = false;
       });
     }
   }
@@ -699,72 +661,6 @@ class _ReflectPageState extends State<ReflectPage> {
               ),
               const SizedBox(height: 32),
 
-              // Deep Dive button
-              if (!_showDeepDive && !_isLoadingDeepDive)
-                Center(
-                  child: OutlinedButton.icon(
-                    onPressed: _loadDeepDive,
-                    icon: const Icon(Icons.school_outlined),
-                    label: const Text('Deep Dive'),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                      side: BorderSide(color: Theme.of(context).colorScheme.primary),
-                    ),
-                  ),
-                ),
-
-              // Loading indicator
-              if (_isLoadingDeepDive)
-                const Center(
-                  child: Column(
-                    children: [
-                      CircularProgressIndicator(),
-                      SizedBox(height: 16),
-                      Text('Generating deep dive...'),
-                    ],
-                  ),
-                ),
-
-              // Deep dive content
-              if (_showDeepDive && _deepDiveText != null)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.green.withOpacity(0.05),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.green.withOpacity(0.2)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(Icons.school, color: Colors.green[700]),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Deep Dive Bible Study',
-                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              color: Colors.green[700],
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        _deepDiveText!,
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          height: 1.8,
-                          color: Colors.grey[800],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-              const SizedBox(height: 32),
-
               // Action button
               Column(
                 children: [
@@ -773,14 +669,11 @@ class _ReflectPageState extends State<ReflectPage> {
                     child: ElevatedButton(
                       onPressed: _remainingReflections > 0
                           ? () {
-                              setState(() {
-                                _showReflectionResult = false;
-                                _currentReflection = null;
-                                _currentResponse = null;
-                                _deepDiveText = null;
-                                _showDeepDive = false;
-                                _isLoadingDeepDive = false;
-                              });
+        setState(() {
+          _showReflectionResult = false;
+          _currentReflection = null;
+          _currentResponse = null;
+        });
                             }
                           : null,
                       style: ElevatedButton.styleFrom(

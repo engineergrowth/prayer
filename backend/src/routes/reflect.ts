@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { getPrismaClient } from '../lib/database';
-import { generateReflectionResponse, generateDeepDive } from '../lib/ai';
+import { generateReflectionResponse } from '../lib/ai';
 import { authenticateToken } from '../middleware/auth';
 import { ValidationError, NotFoundError, ConflictError } from '../middleware/errorHandler';
 import { checkRateLimit, incrementRateLimit, getRedisClient } from '../lib/redis';
@@ -298,7 +298,6 @@ router.get('/entries', authenticateToken, async (req, res, next) => {
           scriptureRef: r.response.scriptureRef,
           scriptureText: r.response.scriptureText,
           responseText: r.response.responseText,
-          deepDiveText: r.response.deepDiveText,
         } : null,
       })),
       pagination: {
@@ -313,80 +312,6 @@ router.get('/entries', authenticateToken, async (req, res, next) => {
       next(new ValidationError('Invalid query parameters', error.errors[0]?.path.join('.')));
       return;
     }
-    next(error);
-  }
-});
-
-/**
- * @swagger
- * /api/reflect/entries/{id}/deep-dive:
- *   post:
- *     summary: Generate a deep dive Bible study for a reflection verse
- *     tags: [Reflect]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: string
- *         description: Reflection ID
- *     responses:
- *       200:
- *         description: Deep dive generated successfully
- *       404:
- *         description: Reflection not found
- *       401:
- *         description: Unauthorized
- */
-router.post('/entries/:id/deep-dive', authenticateToken, async (req, res, next) => {
-  try {
-    const { id } = req.params;
-    const prisma = getPrismaClient();
-
-    // Get reflection with response
-    const reflection = await prisma.reflection.findFirst({
-      where: {
-        id,
-        userId: req.user!.id,
-      },
-      include: {
-        response: true,
-      },
-    });
-
-    if (!reflection || !reflection.response) {
-      throw new NotFoundError('Reflection or response');
-    }
-
-    // Check if deep dive already exists
-    if (reflection.response.deepDiveText) {
-      res.json({
-        deepDiveText: reflection.response.deepDiveText,
-      });
-      return;
-    }
-
-    // Generate deep dive using AI
-    const deepDive = await generateDeepDive(
-      reflection.text,
-      reflection.response.scriptureRef,
-      reflection.response.scriptureText
-    );
-
-    // Save to database
-    await prisma.reflectionResponse.update({
-      where: { id: reflection.response.id },
-      data: {
-        deepDiveText: deepDive.deepDiveText,
-      },
-    });
-
-    res.json({
-      deepDiveText: deepDive.deepDiveText,
-    });
-  } catch (error) {
     next(error);
   }
 });

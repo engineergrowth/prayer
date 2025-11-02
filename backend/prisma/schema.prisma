@@ -122,7 +122,6 @@ model ReflectionResponse {
   scriptureRef  String     // e.g., "John 3:16" - Used for tracking
   scriptureText String
   responseText  String     // The encouraging text
-  deepDiveText  String?    // Optional deep dive Bible study on the verse
   createdAt     DateTime   @default(now())
 }
 

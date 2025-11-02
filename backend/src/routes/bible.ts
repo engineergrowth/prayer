@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { getBibleBooks, getBookChapters, getChapterContent, getAvailableVersions } from '../lib/bible';
 import { authenticateToken } from '../middleware/auth';
 import { getPrismaClient } from '../lib/database';
-import { generateBibleCompanionResponse, generateBibleExplore, generateSubjectVerses, generateBibleBackground } from '../lib/ai';
+import { generateBibleExplore, generateSubjectVerses, generateBibleBackground } from '../lib/ai';
 import { getBookMetadata } from '../lib/data/bible_metadata';
 import { checkRateLimit, incrementRateLimit, getRedisClient } from '../lib/redis';
 import { ConflictError } from '../middleware/errorHandler';
@@ -78,52 +78,6 @@ router.get('/chapters/:chapterId', authenticateToken, async (req, res, next) => 
     const content = await getChapterContent(chapterId, version);
     res.json(content);
   } catch (error) {
-    next(error);
-  }
-});
-
-/**
- * Bible Companion - Ask questions about specific verses
- * Rate limited to 15 questions per day
- */
-const companionSchema = z.object({
-  verseRef: z.string().min(1, 'Verse reference is required'),
-  verseText: z.string().min(1, 'Verse text is required'),
-  question: z.string().min(3, 'Question must be at least 3 characters').max(500, 'Question too long'),
-});
-
-router.post('/companion', authenticateToken, async (req, res, next) => {
-  try {
-    const { verseRef, verseText, question } = companionSchema.parse(req.body);
-
-    // Rate limit: 15 questions per day
-    const allowed = await checkRateLimit(req.user!.id, 'bible-companion');
-    if (!allowed) {
-      throw new ConflictError('Rate limit exceeded: You can ask 15 questions per day');
-    }
-
-    // Generate AI response
-    const response = await generateBibleCompanionResponse(verseRef, verseText, question);
-
-    // Only increment rate limit if question was accepted (not rejected)
-    if (!response.isRejected) {
-      await incrementRateLimit(req.user!.id, 'bible-companion');
-    }
-
-    res.json({
-      success: true,
-      answer: response.answer,
-      isRejected: response.isRejected,
-    });
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      res.status(400).json({
-        success: false,
-        error: 'Invalid request',
-        details: error.errors,
-      });
-      return;
-    }
     next(error);
   }
 });

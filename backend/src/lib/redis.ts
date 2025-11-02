@@ -46,7 +46,6 @@ const RATE_LIMITS = {
   REQUESTS: 3,          // Prayer requests: 3 per day
   REFLECTIONS: 20,      // Reflections: 20 per day
   SKIPS: 5,             // Skip prayers: 5 per day
-  BIBLE_COMPANION: 50,  // Bible Companion questions: 50 per day (for testing)
   BIBLE_EXPLORE: 100,   // Bible Explore: 100 per day
   BIBLE_SUBJECT: 100,   // Bible Nav subject lookups: 100 per day
 };
@@ -65,7 +64,7 @@ function getSecondsUntilMidnight(): number {
  */
 export async function checkRateLimit(
   userId: string,
-  action: 'prayers' | 'requests' | 'reflections' | 'skips' | 'bible-companion' | 'bible-explore' | 'bible-subject'
+  action: 'prayers' | 'requests' | 'reflections' | 'skips' | 'bible-explore' | 'bible-subject'
 ): Promise<boolean> {
   try {
     const redis = getRedisClient();
@@ -90,7 +89,7 @@ export async function checkRateLimit(
  */
 export async function incrementRateLimit(
   userId: string,
-  action: 'prayers' | 'requests' | 'reflections' | 'skips' | 'bible-companion' | 'bible-explore' | 'bible-subject'
+  action: 'prayers' | 'requests' | 'reflections' | 'skips' | 'bible-explore' | 'bible-subject'
 ): Promise<void> {
   try {
     const redis = getRedisClient();

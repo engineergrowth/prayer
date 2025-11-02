@@ -18,8 +18,6 @@ class ReflectionCard extends StatefulWidget {
 }
 
 class _ReflectionCardState extends State<ReflectionCard> {
-  bool _showDeepDive = false;
-
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -186,64 +184,6 @@ class _ReflectionCardState extends State<ReflectionCard> {
                 ),
               ),
 
-              // Deep Dive section if exists
-              if (widget.reflection.response!.deepDiveText != null) ...[
-                const SizedBox(height: 12),
-                Center(
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      setState(() {
-                        _showDeepDive = !_showDeepDive;
-                      });
-                    },
-                    icon: Icon(_showDeepDive ? Icons.expand_less : Icons.school_outlined),
-                    label: Text(_showDeepDive ? 'Hide Deep Dive' : 'Deep Dive'),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                      side: BorderSide(color: Theme.of(context).colorScheme.primary),
-                    ),
-                  ),
-                ),
-
-                if (_showDeepDive) ...[
-                  const SizedBox(height: 12),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: Colors.green.withOpacity(0.05),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.green.withOpacity(0.2)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(Icons.school, color: Colors.green[700]),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Deep Dive Bible Study',
-                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                color: Colors.green[700],
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          widget.reflection.response!.deepDiveText!,
-                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                            height: 1.8,
-                            color: Colors.grey[800],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ],
             ],
           ],
         ),

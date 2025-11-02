@@ -47,9 +47,6 @@ class ApiClient {
     return _dio.get('/reflect/stats');
   }
 
-  Future<Response> getDeepDive(String reflectionId) async {
-    return _dio.post('/reflect/entries/$reflectionId/deep-dive');
-  }
 
   // Prayer endpoints
   Future<Response> getNextPrayerTask() async {
@@ -188,19 +185,6 @@ class ApiClient {
 
   Future<Response> deleteVerseNote(String id) async {
     return _dio.delete('/verse-notes/$id');
-  }
-
-  // Bible Companion endpoints
-  Future<Response> askBibleCompanion({
-    required String verseRef,
-    required String verseText,
-    required String question,
-  }) async {
-    return _dio.post('/bible/companion', data: {
-      'verseRef': verseRef,
-      'verseText': verseText,
-      'question': question,
-    });
   }
 
   // Bible Explore endpoints
