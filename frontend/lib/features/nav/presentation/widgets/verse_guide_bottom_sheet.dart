@@ -45,7 +45,7 @@ class VerseGuideBottomSheet extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Header
+                    // Header - matches Jump Start format
                     Row(
                       children: [
                         Container(
@@ -62,27 +62,13 @@ class VerseGuideBottomSheet extends StatelessWidget {
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                verseRef,
-                                style: theme.textTheme.titleLarge?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: theme.colorScheme.primary,
-                                      fontSize: 18,
-                                    ) ?? const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-                              ),
-                              if (subtitle != null) ...[
-                                const SizedBox(height: 4),
-                                Text(
-                                  subtitle!,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurface.withOpacity(0.6),
-                                  ),
-                                ),
-                              ],
-                            ],
+                          child: Text(
+                            verseRef,
+                            style: theme.textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: theme.colorScheme.primary,
+                                  fontSize: 18,
+                                ) ?? const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                           ),
                         ),
                       ],
@@ -114,7 +100,27 @@ class VerseGuideBottomSheet extends StatelessWidget {
                     ),
                     const SizedBox(height: 20),
 
-                    // Background content
+                    // Bible Study Jump Start section header (matches Jump Start format)
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.menu_book,
+                          size: 18,
+                          color: theme.colorScheme.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Bible Study Jump Start',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Background content (same structure as Jump Start)
                     _buildBackgroundContent(context, background, isSmallScreen),
 
                     // Disclaimer

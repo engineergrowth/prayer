@@ -243,9 +243,8 @@ router.post('/subject-verses', authenticateToken, async (req, res, next) => {
 
     const excludedVerses = recentVerses.map(r => r.verseRef);
 
-    const userTranslation = await getUserBibleVersion(req.user!.id);
-    
     // Generate 1 verse (instead of 3)
+    const userTranslation = await getUserBibleVersion(req.user!.id);
     const result = await generateSubjectVerses(subject, type, userTranslation, excludedVerses);
 
     // Should have exactly 1 verse
@@ -255,12 +254,30 @@ router.post('/subject-verses', authenticateToken, async (req, res, next) => {
 
     const verse = result.verses[0];
 
-    // Get background info for the verse (will use cache if available)
-    const bookMatch = verse.ref.match(/^[^0-9:]+/);
-    const bookName = (bookMatch ? bookMatch[0] : verse.ref).trim();
-    const { facts: bookFacts, crossRefs: allowedCrossRefs } = buildBookFactsAndCrossRefs(bookName);
+    // Get background info for the verse (uses same cache as Jump Start)
+    const userTranslation = await getUserBibleVersion(req.user!.id);
+    
+    // Cache by verse + translation + prompt version (same as Jump Start)
+    const redis = getRedisClient();
+    const promptVersion = 'BG_V3';
+    const cacheKey = `bible:bg:${userTranslation}:${verse.ref}:${promptVersion}`;
+    const cached = await redis.get(cacheKey);
+    
+    let background;
+    if (cached) {
+      // Use cached background
+      background = JSON.parse(cached);
+    } else {
+      // Generate and cache background
+      const bookMatch = verse.ref.match(/^[^0-9:]+/);
+      const bookName = (bookMatch ? bookMatch[0] : verse.ref).trim();
+      const { facts: bookFacts, crossRefs: allowedCrossRefs } = buildBookFactsAndCrossRefs(bookName);
 
-    const background = await generateBibleBackground(verse.ref, verse.text, bookFacts, allowedCrossRefs);
+      background = await generateBibleBackground(verse.ref, verse.text, bookFacts, allowedCrossRefs);
+      
+      // Cache for 30 days (same as Jump Start)
+      await redis.setex(cacheKey, 60 * 60 * 24 * 30, JSON.stringify(background));
+    }
 
     // Save to history
     await prisma.verseGuideHistory.create({
