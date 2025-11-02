@@ -207,7 +207,8 @@ router.post('/explore', authenticateToken, async (req, res, next) => {
 export { router as bibleRoutes };
 
 /**
- * Bible Nav - Get 3 verses for a topic or mood
+ * Bible Nav - Get 1 verse with background for a topic or mood
+ * Excludes last 60 verses shown to user to avoid repetition
  * Rate limited to 100 per day (separate key)
  */
 const subjectSchema = z.object({
@@ -218,6 +219,7 @@ const subjectSchema = z.object({
 router.post('/subject-verses', authenticateToken, async (req, res, next) => {
   try {
     const { subject, type } = subjectSchema.parse(req.body);
+    const prisma = getPrismaClient();
 
     // Rate limit: 100 per day for subject lookup
     const allowed = await checkRateLimit(req.user!.id, 'bible-subject');
@@ -225,12 +227,65 @@ router.post('/subject-verses', authenticateToken, async (req, res, next) => {
       throw new ConflictError('Rate limit exceeded: You can request 100 subject verse lookups per day');
     }
 
+    // Get user's recent verse guide history to avoid repetition (last 60 verses)
+    const recentVerses = await prisma.verseGuideHistory.findMany({
+      where: {
+        userId: req.user!.id,
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+      take: 60,
+      select: {
+        verseRef: true,
+      },
+    });
+
+    const excludedVerses = recentVerses.map(r => r.verseRef);
+
     const userTranslation = await getUserBibleVersion(req.user!.id);
-    const result = await generateSubjectVerses(subject, type, userTranslation);
+    
+    // Generate 1 verse (instead of 3)
+    const result = await generateSubjectVerses(subject, type, userTranslation, excludedVerses);
+
+    // Should have exactly 1 verse
+    if (!result.verses || result.verses.length === 0) {
+      throw new Error('No verse generated');
+    }
+
+    const verse = result.verses[0];
+
+    // Get background info for the verse (will use cache if available)
+    const bookMatch = verse.ref.match(/^[^0-9:]+/);
+    const bookName = (bookMatch ? bookMatch[0] : verse.ref).trim();
+    const { facts: bookFacts, crossRefs: allowedCrossRefs } = buildBookFactsAndCrossRefs(bookName);
+
+    const background = await generateBibleBackground(verse.ref, verse.text, bookFacts, allowedCrossRefs);
+
+    // Save to history
+    await prisma.verseGuideHistory.create({
+      data: {
+        userId: req.user!.id,
+        verseRef: verse.ref,
+        verseText: verse.text,
+        subject: subject,
+        type: type || 'topic',
+      },
+    });
 
     await incrementRateLimit(req.user!.id, 'bible-subject');
 
-    res.json({ success: true, ...result });
+    // Return 1 verse with background info
+    res.json({
+      success: true,
+      subject: result.subject,
+      type: result.type,
+      verse: {
+        ref: verse.ref,
+        text: verse.text,
+      },
+      background: background,
+    });
   } catch (error) {
     if (error instanceof z.ZodError) {
       res.status(400).json({ success: false, error: 'Invalid request', details: error.errors });

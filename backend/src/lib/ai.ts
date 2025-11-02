@@ -629,8 +629,9 @@ Allowed Cross References: ${JSON.stringify(allowedCrossRefs)}
 }
 
 /**
- * Generate 3 verses for a given subject (topic or mood)
+ * Generate 1 verse for a given subject (topic or mood)
  * Uses user's preferred translation when possible
+ * Excludes recently shown verses to avoid repetition
  */
 export interface SubjectVersesResponse {
   subject: string;
@@ -641,21 +642,27 @@ export interface SubjectVersesResponse {
 export async function generateSubjectVerses(
   subject: string,
   type: 'topic' | 'mood',
-  userTranslation: string
+  userTranslation: string,
+  excludedVerses: string[] = []
 ): Promise<SubjectVersesResponse> {
   const projectId = 'gen-lang-client-0817718377';
   const location = 'us-central1';
   const model = 'gemini-2.5-flash-lite';
 
+  const excludedList = excludedVerses.length > 0 
+    ? ` (avoid these recently used: ${excludedVerses.join(', ')})`
+    : '';
+
   const prompt = `
-    You are a Bible verse guide. Provide exactly 3 Bible verses relevant to this ${type}:
-    Subject: ${subject}
+    You are a Bible verse guide. Provide exactly 1 Bible verse relevant to this ${type}:
+    Subject: ${subject}${excludedList}
 
     Requirements:
-    - Return exactly THREE distinct verses from the Protestant canon (no apocrypha)
+    - Return exactly ONE distinct verse from the Protestant canon (no apocrypha)
     - Prefer the ${userTranslation} translation in clear, contemporary language if you can; otherwise use modern wording
-    - Each item must include a canonical reference like "Philippians 4:6" and the verse text
+    - Must include a canonical reference like "Philippians 4:6" and the verse text
     - Keep the verse text to the single verse (no long passages)
+    - Choose a verse that best matches the ${type} and is different from any excluded verses
     - No commentary, no greetings, no extra prose
 
     CRITICAL: Return ONLY valid JSON in this exact format and nothing else:
@@ -663,9 +670,7 @@ export async function generateSubjectVerses(
       "subject": "${subject}",
       "type": "${type}",
       "verses": [
-        { "ref": "Book X:Y", "text": "Verse text in ${userTranslation} or modern wording" },
-        { "ref": "Book X:Y", "text": "..." },
-        { "ref": "Book X:Y", "text": "..." }
+        { "ref": "Book X:Y", "text": "Verse text in ${userTranslation} or modern wording" }
       ]
     }
   `;
@@ -694,7 +699,8 @@ export async function generateSubjectVerses(
     const jsonMatch = text.match(/\{[\s\S]*\}/);
     if (!jsonMatch) throw new Error('No JSON found in response');
     const parsed = JSON.parse(jsonMatch[0]);
-    const verses = Array.isArray(parsed.verses) ? parsed.verses.slice(0, 3) : [];
+    // Only take the first verse (should be exactly 1)
+    const verses = Array.isArray(parsed.verses) ? parsed.verses.slice(0, 1) : [];
     return {
       subject: parsed.subject || subject,
       type: (parsed.type === 'mood' ? 'mood' : 'topic'),
