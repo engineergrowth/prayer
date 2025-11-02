@@ -243,8 +243,9 @@ router.post('/subject-verses', authenticateToken, async (req, res, next) => {
 
     const excludedVerses = recentVerses.map(r => r.verseRef);
 
-    // Generate 1 verse (instead of 3)
     const userTranslation = await getUserBibleVersion(req.user!.id);
+    
+    // Generate 1 verse (instead of 3)
     const result = await generateSubjectVerses(subject, type, userTranslation, excludedVerses);
 
     // Should have exactly 1 verse
@@ -255,7 +256,6 @@ router.post('/subject-verses', authenticateToken, async (req, res, next) => {
     const verse = result.verses[0];
 
     // Get background info for the verse (uses same cache as Jump Start)
-    const userTranslation = await getUserBibleVersion(req.user!.id);
     
     // Cache by verse + translation + prompt version (same as Jump Start)
     const redis = getRedisClient();
