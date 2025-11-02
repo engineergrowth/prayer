@@ -7,6 +7,7 @@ import '../../providers/bible_provider.dart';
 import '../../providers/verse_notes_provider.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/storage/preferences_service.dart';
 import '../../../main/presentation/widgets/bottom_navigation.dart';
 
 class ChapterContentPage extends ConsumerStatefulWidget {
@@ -33,7 +34,22 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
   @override
   void initState() {
     super.initState();
+    _loadFontPreference();
     _loadNotes();
+  }
+
+  Future<void> _loadFontPreference() async {
+    try {
+      final prefs = getIt<PreferencesService>();
+      final fs = prefs.getBibleFontSize();
+      if (mounted) {
+        setState(() {
+          _fontSize = fs;
+        });
+      }
+    } catch (e) {
+      print('Error loading local bible font size: $e');
+    }
   }
 
   void _loadNotes() async {
@@ -360,7 +376,7 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
             const SizedBox(height: 12),
             _buildActionButton(
               context: context,
-              icon: Icons.explore,
+              icon: Icons.bolt,
               title: 'Jump Start',
               subtitle: 'Quick background on this verse',
               onTap: () {
@@ -731,7 +747,7 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Icon(
-                          Icons.explore,
+                          Icons.bolt,
                           color: Theme.of(context).colorScheme.primary,
                           size: 20,
                         ),
@@ -1768,7 +1784,15 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () async {
+              try {
+                final prefs = getIt<PreferencesService>();
+                await prefs.setBibleFontSize(_fontSize);
+              } catch (e) {
+                print('Failed to save local bible font size: $e');
+              }
+              if (mounted) Navigator.pop(context);
+            },
             child: const Text('Done'),
           ),
         ],

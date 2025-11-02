@@ -6,6 +6,7 @@ class PreferencesService {
   static const String _onboardingCompleteKey = 'onboarding_complete';
   static const String _themeModeKey = 'theme_mode';
   static const String _bibleTranslationKey = 'bible_translation';
+  static const String _bibleFontSizeKey = 'bible_font_size';
   
   PreferencesService(this._prefs);
   
@@ -34,5 +35,13 @@ class PreferencesService {
   
   String getBibleTranslation() {
     return _prefs.getString(_bibleTranslationKey) ?? 'BSB';
+  }
+
+  Future<void> setBibleFontSize(double size) async {
+    await _prefs.setDouble(_bibleFontSizeKey, size);
+  }
+
+  double getBibleFontSize() {
+    return _prefs.getDouble(_bibleFontSizeKey) ?? 18.0;
   }
 }
