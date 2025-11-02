@@ -332,10 +332,11 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                 ),
                 child: Text(
                   verseText.trim().replaceAll('\n', ' '),
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                     color: const Color(0xFF6B7280),
                     fontStyle: FontStyle.italic,
-                    height: 1.5,
+                    height: 1.6,
+                    fontSize: 16,
                   ),
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
@@ -360,8 +361,8 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
             _buildActionButton(
               context: context,
               icon: Icons.explore,
-              title: 'Explore',
-              subtitle: 'Deep dive into this verse',
+              title: 'Jump Start',
+              subtitle: 'Quick background on this verse',
               onTap: () {
                 Navigator.pop(context);
                 _showExploreDialog(verseNumber, verseText);
@@ -413,17 +414,19 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                 children: [
                   Text(
                     title,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF111827),
-                    ),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF111827),
+                          fontSize: 16,
+                        ) ?? const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF111827)),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: const Color(0xFF6B7280),
-                    ),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: const Color(0xFF6B7280),
+                          fontSize: 14,
+                        ) ?? const TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
                   ),
                 ],
               ),
@@ -737,10 +740,11 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                       Expanded(
                         child: Text(
                           '${widget.reference}:$verseNumber',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: Theme.of(context).colorScheme.primary,
+                                fontSize: 18,
+                              ) ?? const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                         ),
                       ),
                     ],
@@ -764,9 +768,9 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         fontStyle: FontStyle.italic,
                         color: const Color(0xFF374151),
-                        height: 1.6,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w500,
+                        height: 1.7,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -794,7 +798,26 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                     
                     // Initial state - show explore button
                     Center(
-                      child: ElevatedButton(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Theme.of(context).colorScheme.primary,
+                              Theme.of(context).colorScheme.primary.withOpacity(0.85),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: ElevatedButton(
                         onPressed: (isLoading || exploresRemaining <= 0)
                             ? null
                             : () async {
@@ -830,9 +853,12 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                           }
                         },
                         style: ElevatedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+                          backgroundColor: Colors.transparent,
+                          foregroundColor: Colors.white,
+                          shadowColor: Colors.transparent,
+                          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 20),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(16),
                           ),
                         ),
                         child: isLoading
@@ -841,8 +867,16 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                                 height: 20,
                                 child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                               )
-                            : const Text('Background'),
+                            : const Text(
+                                'Jump Start',
+                                style: TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.3,
+                                ),
+                              ),
                       ),
+                    ),
                     ),
                   ] else ...[
                     // Show explore content
@@ -899,10 +933,11 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
               ),
               child: Text(
                 data['textualContext'] as String,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                       color: const Color(0xFF374151),
-                      height: 1.5,
-                    ) ?? const TextStyle(fontSize: 13),
+                      height: 1.7,
+                      fontSize: 17,
+                    ) ?? const TextStyle(fontSize: 17),
               ),
             ),
           ),
@@ -922,10 +957,11 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
               ),
               child: Text(
                 data['historicalContext'] as String,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                       color: const Color(0xFF374151),
-                      height: 1.5,
-                    ) ?? const TextStyle(fontSize: 13),
+                      height: 1.7,
+                      fontSize: 17,
+                    ) ?? const TextStyle(fontSize: 17),
               ),
             ),
           ),
@@ -949,10 +985,11 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                     ),
                     child: Text(
                       'No commonly noted debated points for this verse.',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                             color: const Color(0xFF6B7280),
-                            height: 1.45,
-                          ) ?? const TextStyle(fontSize: 12),
+                            height: 1.6,
+                            fontSize: 16,
+                          ) ?? const TextStyle(fontSize: 16),
                     ),
                   );
                 }
@@ -1039,13 +1076,14 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: const Color(0xFFE5E7EB)),
                       ),
-                      child: Text(
-                        topic.toString(),
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: const Color(0xFF374151),
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                       child: Text(
+                         topic.toString(),
+                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                               color: const Color(0xFF374151),
+                               fontWeight: FontWeight.w700,
+                               fontSize: 16,
+                             ) ?? const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                       ),
                     ),
                 ],
               ),
@@ -1152,12 +1190,12 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'This guide is generated by AI as a starting point for your Bible study. It\'s meant to spark deeper exploration of Scripture, not replace personal study, prayer, or teaching from your church.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: const Color(0xFF6B7280),
-                    height: 1.4,
-                    fontSize: 12,
-                  ),
+                  'Jump Start is a helpful tool to begin your study. It should never replace personal study, prayer, or guidance from your church. Please double-check for accuracy.',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: const Color(0xFF6B7280),
+                        height: 1.5,
+                        fontSize: 14,
+                      ) ?? const TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
                 ),
               ),
             ],
@@ -1177,10 +1215,10 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
       widgets.add(
         Text(
           paragraphs[i].trim(),
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
             color: const Color(0xFF374151),
             height: 1.7,
-            fontSize: 15,
+            fontSize: 16,
           ),
         ),
       );
@@ -1209,10 +1247,11 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
             const SizedBox(width: 8),
             Text(
               title,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: Theme.of(context).colorScheme.primary,
-              ),
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).colorScheme.primary,
+                    fontSize: 16,
+                  ) ?? const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
           ],
         ),
