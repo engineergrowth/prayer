@@ -213,7 +213,7 @@ router.post('/subject-verses', authenticateToken, async (req, res, next) => {
     
     // Cache by verse + translation + prompt version (same as Jump Start)
     const redis = getRedisClient();
-    const promptVersion = 'BG_V3';
+    const promptVersion = 'BG_V4';
     const cacheKey = `bible:bg:${userTranslation}:${verse.ref}:${promptVersion}`;
     const cached = await redis.get(cacheKey);
     
@@ -315,7 +315,7 @@ router.post('/background', authenticateToken, async (req, res, next) => {
 
     // Cache by verse + translation + prompt version
     const redis = getRedisClient();
-    const promptVersion = 'BG_V3';
+    const promptVersion = 'BG_V4';
     const cacheKey = `bible:bg:${userTranslation}:${verseRef}:${promptVersion}`;
     const cached = await redis.get(cacheKey);
     if (cached) {
