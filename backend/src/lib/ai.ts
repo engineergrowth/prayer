@@ -336,9 +336,18 @@ You are a Bible study assistant for evangelical, Trinitarian Protestant Christia
 Provide neutral, factual background to help readers begin study of a Bible verse.
 Do not interpret, apply, or express opinions. Do not include lexical/word studies.
 
+CRITICAL: Determine literary genre based on the BOOK the verse is from. Use these classifications:
+- Law/Torah: Genesis, Exodus, Leviticus, Numbers, Deuteronomy
+- Historical Narrative: Joshua, Judges, Ruth, 1 Samuel, 2 Samuel, 1 Kings, 2 Kings, 1 Chronicles, 2 Chronicles, Ezra, Nehemiah, Esther
+- Poetry: Psalms, Song of Songs (Song of Solomon)
+- Wisdom Literature: Proverbs, Ecclesiastes, Job
+- Prophecy: Isaiah, Jeremiah, Lamentations, Ezekiel, Daniel (prophetic sections), Hosea, Joel, Amos, Obadiah, Jonah, Micah, Nahum, Habakkuk, Zephaniah, Haggai, Zechariah, Malachi
+- Gospel: Matthew, Mark, Luke, John
+- Epistolary (Letter): Romans, 1 Corinthians, 2 Corinthians, Galatians, Ephesians, Philippians, Colossians, 1 Thessalonians, 2 Thessalonians, 1 Timothy, 2 Timothy, Titus, Philemon, Hebrews, James, 1 Peter, 2 Peter, 1 John, 2 John, 3 John, Jude
+- Apocalyptic: Daniel (apocalyptic sections), Revelation
+
 Return ONLY JSON with these fields (no extra text):
 {
-  "literaryGenre": "The literary genre of this passage (e.g., 'Narrative', 'Poetry/Psalms', 'Epistolary (Letter)', 'Prophecy', 'Wisdom Literature', 'Gospel Narrative', 'Apocalyptic'). If uncertain, use a general category.",
   "bookStructure": "1–2 sentences describing where this verse fits within the book's structure or thematic section (e.g., 'This verse appears in the section on [theme]', 'Part of [larger passage/teaching]', 'Within the narrative about [event]'). If uncertain, write 'Placement within book structure is not clearly specified.'",
   "textualContext": "2–3 hedged sentences about author, audience, purpose, and placement within the book (e.g., 'evangelical scholars commonly note…', 'often understood as…', 'not specified'). Avoid exact years.",
   "historicalContext": "2–3 hedged sentences about cultural/political/geographical setting and broad timeframe if commonly noted (e.g., 'commonly dated to…', 'some place earlier/later'). Avoid precise dating unless near‑universal; still hedge. If specific historical context is not available, write 'Historical context for this passage is not widely documented' rather than saying it doesn't exist.",
@@ -390,8 +399,49 @@ Allowed Cross References: ${JSON.stringify(allowedCrossRefs)}
       const jsonMatch = text.match(/\{[\s\S]*\}/);
       if (!jsonMatch) throw new Error('No JSON found in response');
       const parsed = JSON.parse(jsonMatch[0]);
+      
+      // Derive literary genre directly from book name (factual, no AI needed)
+      const bookMatch = verseRef.match(/^[^0-9:]+/);
+      const bookName = (bookMatch ? bookMatch[0] : verseRef).trim();
+      
+      const bookToGenre: Record<string, string> = {
+        // Law/Torah
+        'Genesis': 'Law/Torah', 'Exodus': 'Law/Torah', 'Leviticus': 'Law/Torah', 
+        'Numbers': 'Law/Torah', 'Deuteronomy': 'Law/Torah',
+        // Historical Narrative
+        'Joshua': 'Historical Narrative', 'Judges': 'Historical Narrative', 'Ruth': 'Historical Narrative',
+        '1 Samuel': 'Historical Narrative', '2 Samuel': 'Historical Narrative',
+        '1 Kings': 'Historical Narrative', '2 Kings': 'Historical Narrative',
+        '1 Chronicles': 'Historical Narrative', '2 Chronicles': 'Historical Narrative',
+        'Ezra': 'Historical Narrative', 'Nehemiah': 'Historical Narrative', 'Esther': 'Historical Narrative',
+        // Poetry
+        'Psalms': 'Poetry', 'Psalm': 'Poetry', 'Song of Songs': 'Poetry', 'Song of Solomon': 'Poetry',
+        // Wisdom Literature
+        'Proverbs': 'Wisdom Literature', 'Ecclesiastes': 'Wisdom Literature', 'Job': 'Wisdom Literature',
+        // Prophecy
+        'Isaiah': 'Prophecy', 'Jeremiah': 'Prophecy', 'Lamentations': 'Prophecy', 'Ezekiel': 'Prophecy',
+        'Daniel': 'Prophecy', 'Hosea': 'Prophecy', 'Joel': 'Prophecy', 'Amos': 'Prophecy',
+        'Obadiah': 'Prophecy', 'Jonah': 'Prophecy', 'Micah': 'Prophecy', 'Nahum': 'Prophecy',
+        'Habakkuk': 'Prophecy', 'Zephaniah': 'Prophecy', 'Haggai': 'Prophecy', 'Zechariah': 'Prophecy', 'Malachi': 'Prophecy',
+        // Gospel
+        'Matthew': 'Gospel', 'Mark': 'Gospel', 'Luke': 'Gospel', 'John': 'Gospel',
+        // Epistolary (Letter)
+        'Romans': 'Epistolary (Letter)', '1 Corinthians': 'Epistolary (Letter)', '2 Corinthians': 'Epistolary (Letter)',
+        'Galatians': 'Epistolary (Letter)', 'Ephesians': 'Epistolary (Letter)', 'Philippians': 'Epistolary (Letter)',
+        'Colossians': 'Epistolary (Letter)', '1 Thessalonians': 'Epistolary (Letter)', '2 Thessalonians': 'Epistolary (Letter)',
+        '1 Timothy': 'Epistolary (Letter)', '2 Timothy': 'Epistolary (Letter)', 'Titus': 'Epistolary (Letter)',
+        'Philemon': 'Epistolary (Letter)', 'Hebrews': 'Epistolary (Letter)', 'James': 'Epistolary (Letter)',
+        '1 Peter': 'Epistolary (Letter)', '2 Peter': 'Epistolary (Letter)', '1 John': 'Epistolary (Letter)',
+        '2 John': 'Epistolary (Letter)', '3 John': 'Epistolary (Letter)', 'Jude': 'Epistolary (Letter)',
+        // Apocalyptic
+        'Revelation': 'Apocalyptic'
+      };
+      
+      // Get genre directly from book name (100% consistent, no AI variance)
+      const genre = bookToGenre[bookName] || 'Historical Narrative'; // Default to most common
+      
       const resp: BibleBackgroundResponse = {
-        literaryGenre: String(parsed.literaryGenre || 'Not specified'),
+        literaryGenre: genre,
         bookStructure: String(parsed.bookStructure || 'Placement within book structure is not clearly specified.'),
         textualContext: String(parsed.textualContext || ''),
         historicalContext: String(parsed.historicalContext || 'Historical context for this passage is not widely documented.'),
