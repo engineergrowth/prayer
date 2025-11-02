@@ -122,14 +122,6 @@ class PrayerRequestCard extends StatelessWidget {
             if (_hasMessages) ...[
               _LatestMessagePreview(message: _latestMessage!),
               const SizedBox(height: 16),
-            ] else ...[
-              Text(
-                'No encouragement has been shared yet — your community will see this soon.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurface.withOpacity(0.6),
-                ),
-              ),
-              const SizedBox(height: 16),
             ],
             const SizedBox.shrink(),
           ],
