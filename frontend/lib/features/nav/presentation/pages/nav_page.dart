@@ -187,7 +187,7 @@ class _NavPageState extends ConsumerState<NavPage> {
             children: [
               const SizedBox(height: 12),
               Text(
-                'Bible Nav',
+                'Verse Guide',
                 style: theme.textTheme.displaySmall?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: theme.colorScheme.primary,

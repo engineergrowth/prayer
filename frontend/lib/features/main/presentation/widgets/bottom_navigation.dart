@@ -87,7 +87,7 @@ class BottomNavigation extends StatelessWidget {
                   padding: EdgeInsets.only(bottom: 4),
                   child: Icon(Icons.explore, size: 24),
                 ),
-                label: 'Nav',
+                label: 'Guide',
               ),
               BottomNavigationBarItem(
                 icon: Padding(
