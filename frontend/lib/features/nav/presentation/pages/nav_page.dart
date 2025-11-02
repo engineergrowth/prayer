@@ -198,9 +198,10 @@ class _NavPageState extends ConsumerState<NavPage> {
               const SizedBox(height: 8),
               Text(
                 'Find verses by topic or mood',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: const Color(0xFF9CA3AF),
-                  fontSize: 15,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: theme.colorScheme.onSurface.withOpacity(0.7),
+                  fontSize: 16,
+                  height: 1.35,
                 ),
               ),
               const SizedBox(height: 24),
@@ -272,18 +273,24 @@ class _NavPageState extends ConsumerState<NavPage> {
   Widget _subsectionTitle(BuildContext context, String title) {
     final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: theme.colorScheme.primary.withOpacity(0.08),
-        borderRadius: BorderRadius.circular(8),
+        color: theme.colorScheme.primary.withOpacity(0.06),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
       ),
       child: Text(
         title,
-        style: theme.textTheme.titleSmall?.copyWith(
-          fontWeight: FontWeight.w700,
-          color: theme.colorScheme.primary,
-          letterSpacing: 0.2,
-        ),
+        style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: theme.colorScheme.primary,
+              letterSpacing: 0.1,
+              fontSize: 14,
+            ) ?? const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF1B5E20),
+            ),
       ),
     );
   }
@@ -300,7 +307,7 @@ class _NavPageState extends ConsumerState<NavPage> {
         crossAxisCount: 2,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
-        childAspectRatio: 2.0,
+        childAspectRatio: 2.1,
       ),
       itemCount: items.length,
       itemBuilder: (context, index) {
