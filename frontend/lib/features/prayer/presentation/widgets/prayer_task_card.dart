@@ -237,50 +237,61 @@ class _PrayerTaskCardState extends State<PrayerTaskCard> {
                       ),
                     ),
                     
-                    const SizedBox(height: 28),
-                    
-                    // Utility actions at bottom - subtle and out of the way
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        if (widget.onSkipped != null && widget.skipsRemaining > 0) ...[
-                          TextButton.icon(
-                            onPressed: widget.onSkipped,
-                            icon: const Icon(Icons.skip_next, size: 18),
-                            label: const Text('Skip'),
-                            style: TextButton.styleFrom(
-                              foregroundColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                        ],
-                        if (widget.onReported != null) ...[
-                          TextButton.icon(
-                            onPressed: widget.onReported,
-                            icon: const Icon(Icons.flag_outlined, size: 18),
-                            label: const Text('Report'),
-                            style: TextButton.styleFrom(
-                              foregroundColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                        ],
+                    const SizedBox(height: 8),
+                  ],
+                ),
+              ),
+            ),
+            // Sticky bottom action row
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: Border(top: BorderSide(color: Theme.of(context).dividerColor.withOpacity(0.5))),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (widget.onSkipped != null && widget.skipsRemaining > 0) ...[
                         TextButton.icon(
-                          onPressed: () {
-                            Navigator.of(context).pop();
-                          },
-                          icon: const Icon(Icons.close, size: 18),
-                          label: const Text('Close'),
+                          onPressed: widget.onSkipped,
+                          icon: const Icon(Icons.skip_next, size: 18),
+                          label: const Text('Skip'),
                           style: TextButton.styleFrom(
                             foregroundColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                           ),
                         ),
+                        const SizedBox(width: 8),
                       ],
-                    ),
-                  ],
+                      if (widget.onReported != null) ...[
+                        TextButton.icon(
+                          onPressed: widget.onReported,
+                          icon: const Icon(Icons.flag_outlined, size: 18),
+                          label: const Text('Report'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      TextButton.icon(
+                        onPressed: () {
+                          Navigator.of(context).pop();
+                        },
+                        icon: const Icon(Icons.close, size: 18),
+                        label: const Text('Close'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

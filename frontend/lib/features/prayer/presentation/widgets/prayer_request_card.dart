@@ -27,7 +27,8 @@ class PrayerRequestCard extends StatelessWidget {
     final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
     final statusColor = _isAnswered ? Colors.green[700] ?? primary : primary;
-    final borderColor = (_isAnswered ? Colors.green : primary).withOpacity(0.18);
+    // Neutral border color to avoid green tint
+    final borderColor = const Color(0xFFE5E7EB);
     final detailsText = request.details?.trim();
     final titleText = request.title?.trim();
 
@@ -36,11 +37,11 @@ class PrayerRequestCard extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: borderColor),
-        boxShadow: [
+        boxShadow: const [
           BoxShadow(
-            color: borderColor.withOpacity(0.3),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
+            color: Color(0x1A000000), // soft neutral shadow
+            blurRadius: 12,
+            offset: Offset(0, 6),
           ),
         ],
       ),
@@ -52,7 +53,7 @@ class PrayerRequestCard extends StatelessWidget {
             Row(
               children: [
                 _StatusChip(
-                  label: _isAnswered ? 'Answered' : 'In Prayer',
+                  label: _isAnswered ? 'Answered' : 'Requested',
                   color: statusColor,
                   icon: _isAnswered ? Icons.check_circle : Icons.favorite,
                 ),
@@ -66,11 +67,17 @@ class PrayerRequestCard extends StatelessWidget {
                 ),
                 if (onDelete != null && request.status != 'CLOSED') ...[
                   const SizedBox(width: 8),
-                  IconButton(
-                    tooltip: 'Delete request',
-                    onPressed: onDelete,
-                    icon: const Icon(Icons.delete_outline),
-                    color: theme.colorScheme.error.withOpacity(0.7),
+                  InkWell(
+                    onTap: onDelete,
+                    borderRadius: BorderRadius.circular(6),
+                    child: const Padding(
+                      padding: EdgeInsets.all(4),
+                      child: Icon(
+                        Icons.close,
+                        size: 20,
+                        color: Color(0xFF9CA3AF),
+                      ),
+                    ),
                   ),
                 ],
               ],
@@ -91,15 +98,15 @@ class PrayerRequestCard extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: primary.withOpacity(0.06),
+                  color: const Color(0xFFF3F4F6), // neutral background for request text
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: primary.withOpacity(0.12)),
+                  border: Border.all(color: borderColor),
                 ),
                 child: Text(
                   detailsText,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    height: 1.55,
-                    color: const Color(0xFF1F2937),
+                    height: 1.6,
+                    color: const Color(0xFF374151),
                   ),
                 ),
               )
@@ -124,46 +131,7 @@ class PrayerRequestCard extends StatelessWidget {
               ),
               const SizedBox(height: 16),
             ],
-            Row(
-              children: [
-                if (_hasMessages) ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: primary.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.message_rounded, size: 16, color: primary),
-                        const SizedBox(width: 6),
-                        Text(
-                          '${messages.length} message${messages.length == 1 ? '' : 's'}',
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: primary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                const Spacer(),
-                OutlinedButton.icon(
-                  onPressed: onViewMessages,
-                  icon: const Icon(Icons.favorite_outline, size: 18),
-                  label: Text(_hasMessages ? 'View messages' : 'Share with others'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: primary,
-                    side: BorderSide(color: primary.withOpacity(0.4), width: 1.2),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            const SizedBox.shrink(),
           ],
         ),
       ),
@@ -239,17 +207,17 @@ class _LatestMessagePreview extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: primary.withOpacity(0.05),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: primary.withOpacity(0.12)),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Latest encouragement',
+            'Message Received',
             style: theme.textTheme.titleSmall?.copyWith(
-              color: primary,
+              color: const Color(0xFF065F46),
               fontWeight: FontWeight.w600,
             ),
           ),

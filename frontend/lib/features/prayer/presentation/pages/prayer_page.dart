@@ -535,8 +535,9 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      isDismissible: false,
-      enableDrag: false,
+      useSafeArea: true,
+      isDismissible: true,
+      enableDrag: true,
       builder: (context) => WillPopScope(
         onWillPop: () async {
           // Handle back button - cancel the match
@@ -552,7 +553,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
           return true;
         },
         child: FractionallySizedBox(
-          heightFactor: 0.72,
+          heightFactor: 0.9,
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: Theme.of(context).scaffoldBackgroundColor,
@@ -847,15 +848,16 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
       context: parentContext,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      isDismissible: false,
-      enableDrag: false,
+      useSafeArea: true,
+      isDismissible: true,
+      enableDrag: true,
       builder: (sheetContext) => WillPopScope(
         onWillPop: () async {
           Navigator.of(sheetContext).pop(false);
           return false;
         },
         child: FractionallySizedBox(
-          heightFactor: 0.72,
+          heightFactor: 0.9,
           child: PrayerRequestSheet(
             onSubmit: (details) async {
               try {
@@ -1608,7 +1610,9 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
     final totalMessages = _requestMessages.values.fold<int>(0, (sum, msgs) => sum + msgs.length);
 
     return SafeArea(
-      child: Column(
+      child: Container(
+        color: Theme.of(context).colorScheme.background,
+        child: Column(
         children: [
           // Premium header matching Reflect's "Your Journey" style
           Container(
@@ -1800,6 +1804,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
           ),
         ],
       ),
+    ),
     );
   }
   
