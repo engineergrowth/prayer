@@ -16,16 +16,16 @@ class NavPage extends ConsumerStatefulWidget {
 class _NavPageState extends ConsumerState<NavPage> {
   bool _loading = false;
 
-  // Soft, varied gradients to avoid a wall of white
+  // Green-themed gradients matching app theme - variations of forest green
   final List<List<Color>> _palette = const [
-    [Color(0xFFEEF2FF), Color(0xFFE0E7FF)], // indigo-50 to indigo-100
-    [Color(0xFFE0F2FE), Color(0xFFBAE6FD)], // sky-100 to sky-200
-    [Color(0xFFECFDF5), Color(0xFFD1FAE5)], // emerald-50 to emerald-200
-    [Color(0xFFFFF7ED), Color(0xFFFEEBC8)], // orange-50 to orange-200
-    [Color(0xFFFFF1F2), Color(0xFFFECACA)], // rose-50 to rose-200
-    [Color(0xFFF0FDFA), Color(0xFFCCFBF1)], // teal-50 to teal-200
-    [Color(0xFFF5F3FF), Color(0xFFEDE9FE)], // violet-50 to violet-100
-    [Color(0xFFFFFBEB), Color(0xFFFEF3C7)], // amber-50 to amber-200
+    [Color(0xFFE8F5E9), Color(0xFFC8E6C9)], // Light green-50 to green-100 (forest green tint)
+    [Color(0xFFF1F8E9), Color(0xFFDCEDC8)], // Light green-50 to light-green-100
+    [Color(0xFFE8F5E9), Color(0xFFB2DFDB)], // Light green with subtle teal
+    [Color(0xFFF5F5DC), Color(0xFFE8F5E9)], // Beige-green blend (subtle warmth)
+    [Color(0xFFDCEDC8), Color(0xFFC8E6C9)], // Light-green-100 to green-100
+    [Color(0xFFE0F2F1), Color(0xFFC8E6C9)], // Teal-green blend
+    [Color(0xFFF1F8E9), Color(0xFFE8F5E9)], // Very light green gradient
+    [Color(0xFFC8E6C9), Color(0xFFB2DFDB)], // Green-100 to teal-100 (darker green)
   ];
 
   // Sectioned Topics (balanced, faith-centric)
@@ -307,21 +307,23 @@ class _NavPageState extends ConsumerState<NavPage> {
   Widget _subsectionTitle(BuildContext context, String title) {
     final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(
         color: theme.colorScheme.primary.withOpacity(0.06),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0xFFE5E7EB)),
       ),
       child: Text(
         title,
+        textAlign: TextAlign.center,
         style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w700,
               color: theme.colorScheme.primary,
               letterSpacing: 0.1,
-              fontSize: 14,
+              fontSize: 15,
             ) ?? const TextStyle(
-              fontSize: 14,
+              fontSize: 15,
               fontWeight: FontWeight.w700,
               color: Color(0xFF1B5E20),
             ),
@@ -341,7 +343,7 @@ class _NavPageState extends ConsumerState<NavPage> {
         crossAxisCount: 2,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
-        childAspectRatio: 2.1,
+        childAspectRatio: 2.8,
       ),
       itemCount: items.length,
       itemBuilder: (context, index) {
@@ -386,12 +388,12 @@ class _NavPageState extends ConsumerState<NavPage> {
                 ),
                 // Big faint initial as watermark
                 Positioned(
-                  right: 14,
-                  bottom: 10,
+                  right: 12,
+                  bottom: 8,
                   child: Text(
                     label.isNotEmpty ? label.characters.first.toUpperCase() : '',
                     style: TextStyle(
-                      fontSize: 42,
+                      fontSize: 36,
                       fontWeight: FontWeight.w800,
                       color: Colors.black.withOpacity(0.06),
                       letterSpacing: -0.5,
@@ -401,20 +403,21 @@ class _NavPageState extends ConsumerState<NavPage> {
                 // Centered label
                 Center(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                     child: Text(
                       label,
                       textAlign: TextAlign.center,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w800,
-                            letterSpacing: 0.2,
+                            letterSpacing: 0.1,
                             color: textColor,
+                            fontSize: 16,
                           ) ?? const TextStyle(
-                            fontSize: 20,
+                            fontSize: 16,
                             fontWeight: FontWeight.w800,
-                            letterSpacing: 0.2,
+                            letterSpacing: 0.1,
                             color: Color(0xFF0F172A),
                           ),
                     ),
