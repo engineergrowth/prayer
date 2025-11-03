@@ -127,7 +127,7 @@ class _PrayerMessagesInboxDialogState extends State<PrayerMessagesInboxDialog> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Prayer you shared',
+                      'Prayer request you shared',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurface.withOpacity(0.6),
                         fontWeight: FontWeight.w600,

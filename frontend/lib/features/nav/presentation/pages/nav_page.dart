@@ -16,16 +16,18 @@ class NavPage extends ConsumerStatefulWidget {
 class _NavPageState extends ConsumerState<NavPage> {
   bool _loading = false;
 
-  // Green-themed gradients matching app theme - variations of forest green
+  // Green-themed gradients - more focused on green tones (removed yellow/beige)
   final List<List<Color>> _palette = const [
-    [Color(0xFFE8F5E9), Color(0xFFC8E6C9)], // Light green-50 to green-100 (forest green tint)
-    [Color(0xFFF1F8E9), Color(0xFFDCEDC8)], // Light green-50 to light-green-100
-    [Color(0xFFE8F5E9), Color(0xFFB2DFDB)], // Light green with subtle teal
-    [Color(0xFFF5F5DC), Color(0xFFE8F5E9)], // Beige-green blend (subtle warmth)
+    [Color(0xFFE8F5E9), Color(0xFFC8E6C9)], // Light green-50 to green-100
     [Color(0xFFDCEDC8), Color(0xFFC8E6C9)], // Light-green-100 to green-100
+    [Color(0xFFE8F5E9), Color(0xFFB2DFDB)], // Light green with subtle teal
+    [Color(0xFFC8E6C9), Color(0xFFA5D6A7)], // Green-100 to green-200 (more saturated)
     [Color(0xFFE0F2F1), Color(0xFFC8E6C9)], // Teal-green blend
-    [Color(0xFFF1F8E9), Color(0xFFE8F5E9)], // Very light green gradient
-    [Color(0xFFC8E6C9), Color(0xFFB2DFDB)], // Green-100 to teal-100 (darker green)
+    [Color(0xFFDCEDC8), Color(0xFFB2DFDB)], // Light-green-100 to teal-100
+    [Color(0xFFE8F5E9), Color(0xFFDCEDC8)], // Light green gradient
+    [Color(0xFFC8E6C9), Color(0xFFB2DFDB)], // Green-100 to teal-100
+    [Color(0xFFB2DFDB), Color(0xFFA5D6A7)], // Teal-100 to green-200
+    [Color(0xFFE8F5E9), Color(0xFFA5D6A7)], // Light green to green-200
   ];
 
   // Sectioned Topics (balanced, faith-centric)
@@ -239,8 +241,6 @@ class _NavPageState extends ConsumerState<NavPage> {
                 ),
               ),
               const SizedBox(height: 24),
-              _sectionTitle(context, 'Topics'),
-              const SizedBox(height: 16),
               ..._topicSections.map((s) => Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -255,8 +255,6 @@ class _NavPageState extends ConsumerState<NavPage> {
                     ],
                   )),
               const SizedBox(height: 24),
-              _sectionTitle(context, 'Moods'),
-              const SizedBox(height: 16),
               ..._moodSections.map((s) => Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -275,29 +273,6 @@ class _NavPageState extends ConsumerState<NavPage> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _sectionTitle(BuildContext context, String title) {
-    final theme = Theme.of(context);
-    return Row(
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.primary.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Text(
-            title,
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.2,
-              color: theme.colorScheme.primary,
-            ),
-          ),
-        ),
-      ],
     );
   }
 
@@ -340,7 +315,7 @@ class _NavPageState extends ConsumerState<NavPage> {
         crossAxisCount: 2,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
-        childAspectRatio: 2.8,
+        childAspectRatio: 2.4, // Taller cards to accommodate longer text and prevent cutoff
       ),
       itemCount: items.length,
       itemBuilder: (context, index) {
@@ -400,23 +375,28 @@ class _NavPageState extends ConsumerState<NavPage> {
                 // Centered label
                 Center(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                    child: Text(
-                      label,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.1,
-                            color: textColor,
-                            fontSize: 16,
-                          ) ?? const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.1,
-                            color: Color(0xFF0F172A),
-                          ),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        maxLines: 3, // Allow up to 3 lines
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.05,
+                              color: textColor,
+                              fontSize: 13, // Reduced from 16 to 13
+                              height: 1.15, // Tighter line height for better fit
+                            ) ?? const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.05,
+                              color: Color(0xFF0F172A),
+                              height: 1.15,
+                            ),
+                      ),
                     ),
                   ),
                 ),

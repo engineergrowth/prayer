@@ -11,7 +11,9 @@ import '../widgets/prayer_report_dialog.dart';
 import '../widgets/prayer_message_inbox_dialog.dart';
 
 class PrayerPage extends ConsumerStatefulWidget {
-  const PrayerPage({super.key});
+  final bool isActive;
+  
+  const PrayerPage({super.key, this.isActive = false});
 
   @override
   ConsumerState<PrayerPage> createState() => _PrayerPageState();
@@ -27,6 +29,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
   bool _showMyRequests = false;
   Timer? _prayerTimeoutTimer;
   bool _processingUnseenMessages = false;
+  bool _wasActive = false; // Track previous active state
 
   // Simple daily limits (loaded from backend API)
   int _prayersRemaining = 0; // Pray for others
@@ -40,7 +43,21 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
   @override
   void initState() {
     super.initState();
+    _wasActive = widget.isActive;
     _loadData();
+  }
+
+  @override
+  void didUpdateWidget(PrayerPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // If tab just became active (wasn't active before, now is), reload messages to check for new ones
+    if (!oldWidget.isActive && widget.isActive && !_isInDialogFlow) {
+      _wasActive = true;
+      // Reload messages when navigating back to Prayer tab
+      _loadMessages();
+    } else if (!widget.isActive) {
+      _wasActive = false;
+    }
   }
 
   @override

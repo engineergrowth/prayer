@@ -20,8 +20,8 @@ class TabNavigator extends StatelessWidget {
   Widget build(BuildContext context) {
     return IndexedStack(
       index: currentIndex,
-      children: const [
-        PrayerPage(),
+      children: [
+        PrayerPage(isActive: currentIndex == 0), // Pass active state to PrayerPage
         ReflectPage(),
         BiblePage(),
         NavPage(),
