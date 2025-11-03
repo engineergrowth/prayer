@@ -51,9 +51,10 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
   void didUpdateWidget(PrayerPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     // If tab just became active (wasn't active before, now is), reload messages to check for new ones
+    // But don't auto-show popup - let the button notify them instead
     if (!oldWidget.isActive && widget.isActive && !_isInDialogFlow) {
       _wasActive = true;
-      // Reload messages when navigating back to Prayer tab
+      // Reload messages when navigating back to Prayer tab (button will update if new messages exist)
       _loadMessages();
     } else if (!widget.isActive) {
       _wasActive = false;
@@ -259,9 +260,9 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
           _mergeMessagesIntoRequestMap(parsedMessages);
         });
 
-        if (mounted) {
-          Future.microtask(_handleUnseenMessages);
-        }
+        // Don't auto-show popup - let the button notify users instead
+        // Button will show "You have a new message" if unseen messages exist
+        // User can click button when ready to view messages
       }
     } catch (e) {
       print('Error loading messages: $e');
@@ -1583,23 +1584,29 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
               ),
             ),
             const SizedBox(height: 24),
-                  // My Prayer Requests button at the bottom
+                  // My Prayer Requests button at the bottom - shows "You have a new message" if unseen messages exist
                   if (_requests.isNotEmpty) ...[
                     SizedBox(
                       width: double.infinity,
                       child: TextButton.icon(
                         onPressed: () {
-                          setState(() {
-                            _showMyRequests = true;
-                          });
+                          // If there are unseen messages, show the message inbox dialog
+                          if (_messages.isNotEmpty) {
+                            _handleUnseenMessages();
+                          } else {
+                            // Otherwise, show the requests view as usual
+                            setState(() {
+                              _showMyRequests = true;
+                            });
+                          }
                         },
                         icon: Icon(
-                          Icons.list_alt,
+                          _messages.isNotEmpty ? Icons.message : Icons.list_alt,
                           color: Theme.of(context).colorScheme.primary,
                           size: 20,
                         ),
                         label: Text(
-                          'My Prayer Requests',
+                          _messages.isNotEmpty ? 'You have a new message' : 'My Prayer Requests',
                           style: TextStyle(
                             color: Theme.of(context).colorScheme.primary,
                             fontSize: 16,
