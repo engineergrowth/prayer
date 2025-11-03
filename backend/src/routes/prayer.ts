@@ -689,8 +689,11 @@ router.get('/limits', authenticateToken, async (req, res, next) => {
     
     res.json({
       prayersRemaining: Math.max(0, RATE_LIMITS.PRAYERS - todayPrayerCount),
+      prayersLimit: RATE_LIMITS.PRAYERS,
       requestsRemaining: Math.max(0, RATE_LIMITS.REQUESTS - todayRequestCount),
+      requestsLimit: RATE_LIMITS.REQUESTS,
       skipsRemaining: Math.max(0, RATE_LIMITS.SKIPS - todaySkipCount),
+      skipsLimit: RATE_LIMITS.SKIPS,
     });
     return;
   } catch (error) {

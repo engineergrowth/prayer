@@ -28,10 +28,13 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
   Timer? _prayerTimeoutTimer;
   bool _processingUnseenMessages = false;
 
-  // Simple daily limits
-  int _prayersRemaining = 3; // Pray for others
-  int _requestsRemaining = 3; // Post prayer requests
-  int _skipsRemaining = 5; // Skip prayer requests
+  // Simple daily limits (loaded from backend API)
+  int _prayersRemaining = 0; // Pray for others
+  int _prayersLimit = 15; // Default fallback, updated from API
+  int _requestsRemaining = 0; // Post prayer requests
+  int _requestsLimit = 3; // Default fallback, updated from API
+  int _skipsRemaining = 0; // Skip prayer requests
+  int _skipsLimit = 5; // Default fallback, updated from API
   bool _hasAvailableRequests = true; // Whether there are prayer requests available to pray for
 
   @override
@@ -384,8 +387,11 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
         final data = response.data as Map<String, dynamic>;
         setState(() {
           _prayersRemaining = data['prayersRemaining'] as int;
+          _prayersLimit = data['prayersLimit'] as int? ?? 15;
           _requestsRemaining = data['requestsRemaining'] as int;
+          _requestsLimit = data['requestsLimit'] as int? ?? 3;
           _skipsRemaining = data['skipsRemaining'] as int;
+          _skipsLimit = data['skipsLimit'] as int? ?? 5;
         });
       }
     } catch (e) {
@@ -689,7 +695,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
           
           _showSnackBar(
             SnackBar(
-              content: const Text('You have reached your daily skip limit of 5. Please try again tomorrow.'),
+              content: Text('You have reached your daily skip limit of $_skipsLimit. Please try again tomorrow.'),
               backgroundColor: Theme.of(context).colorScheme.primary,
             ),
           );
@@ -1135,7 +1141,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
             ),
             const SizedBox(height: 12),
             Text(
-              'You have reached your daily limit of 3 prayers for others. You can still share your own prayer needs.',
+              'You have reached your daily limit of $_prayersLimit prayers for others. You can still share your own prayer needs.',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 height: 1.4,
                 color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
@@ -1242,7 +1248,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
 
   String _getPrayerMessage() {
     if (_prayersRemaining <= 0) {
-      return 'You have reached your daily limit of 3 prayers for others.';
+      return 'You have reached your daily limit of $_prayersLimit prayers for others.';
     } else if (_prayersRemaining == 1) {
       return 'You can pray for someone else 1 more time today.';
     } else {
@@ -1252,7 +1258,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
 
   String _getRequestMessage() {
     if (_requestsRemaining <= 0) {
-      return 'You have reached your daily limit of 3 prayer requests.';
+      return 'You have reached your daily limit of $_requestsLimit prayer requests.';
     } else if (_requestsRemaining == 1) {
       return 'You can request prayer 1 more time today.';
     } else {
