@@ -1,0 +1,835 @@
+# Christ Growth - Comprehensive Guide for AI Assistants
+
+This document provides comprehensive information about the Christ Growth application architecture, features, and implementation details to assist future AI development.
+
+---
+
+## Table of Contents
+
+1. [Application Overview](#application-overview)
+2. [Architecture & Tech Stack](#architecture--tech-stack)
+3. [Database Models (Prisma)](#database-models-prisma)
+4. [Redis Usage](#redis-usage)
+5. [AI Integration (Vertex AI / Gemini)](#ai-integration-vertex-ai--gemini)
+6. [Frontend Structure (Flutter)](#frontend-structure-flutter)
+7. [Backend Structure (Node.js/Express)](#backend-structure-nodejsexpress)
+8. [Authentication (Firebase)](#authentication-firebase)
+9. [Admin CMS](#admin-cms)
+10. [Features & Functionality](#features--functionality)
+11. [Styling & Theming](#styling--theming)
+12. [Caching Strategies](#caching-strategies)
+13. [Rate Limiting](#rate-limiting)
+14. [API Endpoints](#api-endpoints)
+15. [Error Handling & Retry Logic](#error-handling--retry-logic)
+16. [Development Workflow](#development-workflow)
+
+---
+
+## Application Overview
+
+**Christ Growth** is a faith-based community application designed for evangelical, Trinitarian Protestant Christians. The app focuses on:
+
+- **Community Prayer**: Queue-based prayer request system where users can submit requests and pray for others
+- **Daily Reflections**: AI-powered reflections with personalized Bible verse responses
+- **Bible Study**: Full Bible reader with translations, verse notes, and AI-powered study tools
+- **Verse Guide**: Topic/mood-based verse discovery with Bible study "Jump Start" backgrounds
+- **Content Discovery**: Books, concerts, and educational content (Bible 101)
+
+The app uses a **monorepo** structure with:
+- **Frontend**: Flutter mobile/web app
+- **Backend**: Node.js/Express REST API
+- **Admin**: React-based CMS for content management
+- **Infrastructure**: Docker Compose (PostgreSQL + Redis)
+
+---
+
+## Architecture & Tech Stack
+
+### Frontend (Flutter)
+- **Framework**: Flutter 3.x with Dart
+- **State Management**: Riverpod (ConsumerStatefulWidget, ref.watch, ref.read)
+- **Navigation**: GoRouter for deep linking and navigation
+- **HTTP Client**: Dio with interceptors for authentication
+- **Dependency Injection**: GetIt
+- **Data Models**: Freezed for immutable classes
+- **Theming**: Google Fonts (Literata) with custom green color palette
+- **Asset Management**: Images in `assets/images/`, environment config in `assets/config.env`
+
+### Backend (Node.js/Express)
+- **Runtime**: Node.js 18+
+- **Language**: TypeScript
+- **Framework**: Express.js
+- **ORM**: Prisma with PostgreSQL
+- **Validation**: Zod schemas
+- **Caching**: Redis (ioredis)
+- **AI**: Vertex AI REST API (Gemini 2.5 Flash Lite)
+- **Bible API**: api.scripture.api.bible (free tier)
+- **Storage**: Cloudflare R2 for book/concert images
+- **Authentication**: Firebase Admin SDK
+
+### Infrastructure
+- **Database**: PostgreSQL 15 (Railway in production)
+- **Cache**: Redis 7 (Railway in production)
+- **File Storage**: Cloudflare R2
+- **Auth**: Firebase Authentication
+- **Deployment**: Railway (backend), Netlify (admin), Flutter Web (frontend)
+
+### Admin CMS (React)
+- **Framework**: React 18 with TypeScript
+- **UI Library**: shadcn/ui (built on Radix UI)
+- **Styling**: Tailwind CSS
+- **State Management**: React Query (TanStack Query)
+- **Routing**: React Router
+- **Auth**: Firebase Authentication (admin role required)
+
+---
+
+## Database Models (Prisma)
+
+All models use UUIDs as primary keys and include `createdAt`/`updatedAt` timestamps. Relationships use cascade deletes.
+
+### Core Models
+
+#### User
+- `id`, `email` (unique), `firebaseUid` (unique), `displayName`, `role` (USER/ADMIN), `isBanned`, `canComment`
+- Related: reflections, prayerRequests, deviceTokens, profile, matchesAsIntercessor, reports, skips, verseNotes, verseGuideHistory
+
+#### UserProfile
+- `userId` (unique), `denominations` (string[]), `bibleTranslation` (default: "BSB"), `bibleFontSize` (default: 18.0), `includeApocrypha` (default: false)
+
+#### Reflection
+- `userId`, `mood` (optional), `text`, `createdAt`
+- One-to-one with `ReflectionResponse` (AI-generated response)
+
+#### ReflectionResponse
+- `reflectionId` (unique), `scriptureRef` (e.g., "John 3:16"), `scriptureText`, `responseText`
+- Tracks verse history to avoid repetition (excludes last 15 verses)
+
+#### PrayerRequest
+- `userId`, `details` (optional), `status` (ACTIVE/IN_PRAYER/CLOSED), `isAnswered`, `createdAt`
+- Related: matches (PrayerMatch[]), reports, skips
+- Indexed on `userId, createdAt` and `status, createdAt` for efficient queue queries
+
+#### PrayerMatch
+- `requestId`, `intercessorUserId`, `status` (PENDING/COMPLETED/EXPIRED), `message` (optional), `messageSeen`, `completedAt`, `createdAt`
+- Indexed on `status, createdAt` for cleanup of abandoned matches (30-minute timeout)
+- Abandoned PENDING matches are automatically restored to queue
+
+#### PrayerReport
+- `requestId`, `reporterId`, `reason` (enum), `description`, `status` (PENDING/REVIEWED/RESOLVED/DISMISSED), `reviewedBy`, `resolution`
+
+#### PrayerSkip
+- `requestId`, `intercessorUserId`, `createdAt`
+- Tracks which requests a user has skipped (rate limited to 5/day)
+
+#### VerseNote
+- `userId`, `verseRef` (e.g., "John 3:16"), `verseText`, `note` (user's journal entry), `createdAt`, `updatedAt`
+- Indexed on `userId, verseRef` for quick lookup
+
+#### VerseGuideHistory
+- `userId`, `verseRef`, `verseText`, `subject` (topic/mood searched), `type` ("topic" or "mood"), `createdAt`
+- Used to exclude last 60 verses shown to avoid repetition in Verse Guide
+- Indexed on `userId, createdAt` and `userId, verseRef`
+
+#### Book
+- `title`, `author`, `description`, `imageUrl`, `amazonLink`, `category` (optional: Foundations/Inner Life/Faith in Action/Deep Dive/Timeless Classics), `isFeatured`, `featuredOrder` (optional)
+
+#### Concert
+- `artist`, `tourName` (optional), `city`, `state` (optional), `country`, `ticketUrl`, `imageUrl` (optional), `date` (date only), `isFeatured`, `featuredOrder` (optional)
+
+---
+
+## Redis Usage
+
+Redis serves two primary purposes: **rate limiting** and **AI response caching**.
+
+### Rate Limiting
+
+Rate limits reset at **midnight UTC** using TTL (time-to-live) counters. Keys format: `ratelimit:{userId}:{action}`
+
+**Rate Limits:**
+- **Prayers**: 15/day (praying for others)
+- **Requests**: 3/day (submitting prayer requests)
+- **Reflections**: 20/day (creating reflections)
+- **Skips**: 5/day (skipping prayer requests)
+- **Bible Explore**: 100/day (Bible background/explore lookups)
+- **Bible Subject**: 100/day (Verse Guide topic/mood lookups)
+
+**Implementation:**
+- `checkRateLimit(userId, action)` - Returns `true` if under limit (does NOT increment)
+- `incrementRateLimit(userId, action)` - Increments counter after successful action
+- First action sets TTL to seconds until midnight; subsequent actions preserve TTL
+
+### AI Response Caching
+
+AI-generated responses are cached for **30 days** to reduce API calls and improve performance.
+
+**Cache Keys:**
+- **Bible Background (Jump Start)**: `bible:bg:{translation}:{verseRef}:{promptVersion}`
+  - Example: `bible:bg:BSB:John 3:16:BG_V4`
+  - Prompt version (`BG_V4`) invalidates old cache when AI response format changes
+- **Bible Explore**: Not currently cached (future optimization)
+
+**Cache Strategy:**
+- Check cache before calling AI API
+- Cache for 30 days (`60 * 60 * 24 * 30` seconds)
+- Same cache shared between "Jump Start" (Bible tab) and "Verse Guide" (Nav tab) for consistency
+
+---
+
+## AI Integration (Vertex AI / Gemini)
+
+### Model
+- **Model**: `gemini-2.5-flash-lite`
+- **Project ID**: `gen-lang-client-0817718377`
+- **Location**: `us-central1`
+- **API**: Vertex AI REST API (not SDK)
+
+### AI Features
+
+#### 1. Reflection Responses (`generateReflectionResponse`)
+- **Input**: User's reflection text, optional mood, excluded verses (last 15)
+- **Output**: JSON with `scriptureRef`, `scriptureText`, `responseText` (one flowing paragraph, <200 words)
+- **Temperature**: 0.7
+- **Requirements**: Contemporary language, avoid excluded verses, one paragraph, reference verse by name (don't quote inline), Trinitarian theology, sincere tone
+- **Caching**: Not cached (user-specific content)
+
+#### 2. Bible Background / Jump Start (`generateBibleBackground`)
+- **Input**: Verse reference, verse text, book facts (metadata), allowed cross references
+- **Output**: JSON with:
+  - `literaryGenre` (programmatically derived from book name, NOT AI-generated)
+  - `bookStructure` (1-2 sentences, conditional - only shown if specific info found)
+  - `textualContext` (2-3 hedged sentences)
+  - `historicalContext` (2-3 hedged sentences, fallback: "Historical context for this passage is not widely documented")
+  - `crossReferences` (0-4 from approved list)
+  - `studyQuestions` (4-6 neutral prompts)
+  - `debatedPoints` (0-3 items, conditional - only shown if not empty)
+- **Temperature**: 0.1 (low for factual accuracy)
+- **Caching**: 30 days, key: `bible:bg:{translation}:{verseRef}:BG_V4`
+- **Genre Derivation**: Programmatic lookup table (Law/Torah, Historical Narrative, Poetry, Wisdom Literature, Prophecy, Gospel, Epistolary, Apocalyptic)
+
+#### 3. Bible Explore (`generateBibleExplore`)
+- **Input**: Verse reference, verse text, user translation, alternate translations
+- **Output**: JSON with `explanation` (150-250 words, 2-3 paragraphs) and `translations` (current + alternates)
+- **Temperature**: 0.7
+- **Purpose**: Deeper study with original language insights when relevant
+- **Caching**: Not currently cached
+
+#### 4. Verse Guide / Subject Verses (`generateSubjectVerses`)
+- **Input**: Subject (topic or mood), type ("topic" or "mood"), user translation, excluded verses (last 60)
+- **Output**: JSON with exactly 1 verse: `{ subject, type, verses: [{ ref, text }] }`
+- **Temperature**: 0.5
+- **Requirements**: Protestant canon only, prefer user's translation, avoid excluded verses, no commentary
+- **Usage**: Returns 1 verse, then calls `generateBibleBackground` to get Jump Start data (uses same cache)
+
+### Retry Logic
+
+All AI API calls are wrapped in `retryAICall()` helper:
+- **Max Retries**: 3 attempts
+- **Backoff**: Exponential (200ms, 400ms, 800ms)
+- **Retryable Errors**: Only JSON parsing errors (`Invalid response format`, `JSON`)
+- **Non-retryable**: API errors, network errors, etc.
+
+### Prompt Versioning
+
+AI prompts are versioned using cache keys (e.g., `BG_V4`). When prompt structure changes:
+1. Update version constant (e.g., `BG_V4` → `BG_V5`)
+2. Old cache entries are ignored (new key format)
+3. Cache rebuilds naturally over time
+
+---
+
+## Frontend Structure (Flutter)
+
+### Project Structure
+
+```
+frontend/lib/
+├── core/
+│   ├── config/          # API configuration, environment variables
+│   ├── models/           # Freezed data models
+│   ├── network/          # API client, interceptors
+│   ├── providers/        # Riverpod providers (auth, etc.)
+│   └── theme/            # AppTheme (colors, typography)
+├── features/
+│   ├── account/          # Account settings, profile
+│   ├── auth/             # Firebase authentication
+│   ├── bible/            # Bible reader, chapter content, notes
+│   ├── bible101/         # Bible 101 educational content
+│   ├── books/            # Book listings, details
+│   ├── concerts/          # Concert listings, details
+│   ├── explore/           # Explore menu (account, bible101, books, etc.)
+│   ├── home/             # Landing/home page
+│   ├── main/              # Bottom navigation, tab navigator
+│   ├── nav/               # Verse Guide (topics/moods)
+│   ├── prayer/            # Prayer requests, prayer tasks
+│   └── reflect/           # Reflections, AI responses
+└── main.dart              # App entry point, Firebase initialization
+```
+
+### State Management
+
+- **Riverpod**: Primary state management
+  - `ConsumerStatefulWidget` for stateful widgets
+  - `ref.watch()` to listen to providers
+  - `ref.read()` for one-time reads/actions
+  - `ref.invalidate()` to refresh providers
+
+### Navigation
+
+- **Bottom Navigation**: 5 tabs (Pray, Reflect, Bible, Nav, Explore)
+  - Tab order: Pray (index 0), Reflect (1), Bible (2), Nav (3), Explore (4)
+- **GoRouter**: Deep linking, route guards, navigation state
+- **IndexedStack**: Preserves tab state (doesn't rebuild on switch)
+
+### Key Features UI
+
+#### Prayer Page
+- **Landing**: Cross image (`assets/images/cross.PNG`), "Christ Growth" title, welcome message
+- **Tabs**: "Pray for Others" and "Request Prayer"
+- **My Prayer Requests**: Button at bottom (only if user has requests)
+- **Count Messages**: Displayed at bottom of Prayer Task Card and Request Prayer Sheet
+
+#### Verse Guide (Nav Page)
+- **Topics**: Grid of cards (green gradients), clickable topics
+- **Moods**: Grid of cards (green gradients), clickable moods
+- **Bottom Sheet**: `VerseGuideBottomSheet` with verse + Jump Start background
+- **Icon**: `Icons.menu_book` (top-left)
+
+#### Bible Reader
+- **Chapter View**: Formatted verses, superscript numbers, section titles, cross-references
+- **Jump Start**: Button opens bottom sheet with AI-generated background
+- **Notes**: Add/edit verse notes, saved per user per verse
+- **Translation Selector**: Dropdown with user preference saved in database
+
+---
+
+## Backend Structure (Node.js/Express)
+
+### Project Structure
+
+```
+backend/src/
+├── lib/
+│   ├── ai.ts              # AI generation functions (Gemini)
+│   ├── bible.ts           # Bible API integration (scripture.api.bible)
+│   ├── database.ts        # Prisma client singleton
+│   ├── firebase.ts        # Firebase Admin SDK initialization
+│   ├── redis.ts           # Redis client, rate limiting, caching
+│   └── data/
+│       └── bible_metadata.ts  # Book metadata (facts, cross references)
+├── middleware/
+│   ├── auth.ts            # Firebase token verification
+│   ├── admin.ts           # Admin role check
+│   └── errorHandler.ts    # Error handling, custom errors
+├── routes/
+│   ├── auth.ts            # Authentication endpoints
+│   ├── bible.ts           # Bible reader, Jump Start, Verse Guide
+│   ├── books.ts           # Books CRUD, featured books
+│   ├── concerts.ts         # Concerts CRUD, featured concerts
+│   ├── prayer.ts           # Prayer requests, tasks, matches
+│   ├── reflect.ts          # Reflections, AI responses
+│   ├── admin.ts            # Admin-only endpoints (reports, users)
+│   └── users.ts            # User profile endpoints
+└── index.ts                # Express app setup, route registration
+```
+
+### Middleware
+
+- **authenticateToken**: Verifies Firebase ID token, sets `req.user`
+- **requireAdmin**: Checks `req.user.role === 'ADMIN'`
+- **requireRole**: Generic role check middleware
+
+### Error Handling
+
+- Custom error classes: `ValidationError`, `NotFoundError`, `ConflictError`, `ForbiddenError`
+- Error handler middleware converts to HTTP responses
+- AI errors propagate with retry logic at AI layer
+
+---
+
+## Authentication (Firebase)
+
+### Frontend
+- **Firebase Auth**: Email/password, OAuth-ready (Google/Apple)
+- **Token Management**: Auto-refresh, stored in memory (not persisted)
+- **Interceptors**: `AuthInterceptor` adds `Authorization: Bearer {token}` to requests
+
+### Backend
+- **Firebase Admin SDK**: Verifies ID tokens from frontend
+- **User Sync**: `/api/auth/sync` endpoint creates/updates user in database on first login
+- **Database Link**: `User.firebaseUid` links Firebase user to database user
+
+### Admin CMS
+- **Login**: Firebase email/password, then verify admin role via `/api/auth/admin/login`
+- **Protected Routes**: `ProtectedRoute` component checks Firebase auth + admin role
+
+---
+
+## Admin CMS
+
+### Purpose
+Content management system for admins to manage:
+- **Books**: CRUD, featured books, categories, images (R2 upload)
+- **Concerts**: CRUD, featured concerts, autocomplete for artist/tour
+- **Users**: View/edit users, ban/unban, comment bans
+- **Review**: Review prayer reports, mark as resolved/dismissed
+
+### Navigation (Sidebar)
+- Home (dashboard)
+- Books (Add/Edit Books, Featured Books)
+- Concerts (Add/Edit Concerts, Featured Concerts)
+- Users (Add/Edit Users)
+- Review (prayer reports)
+
+### Tech Stack
+- **React 18** + **TypeScript**
+- **shadcn/ui** components (Radix UI primitives)
+- **Tailwind CSS** for styling
+- **React Query** for server state
+- **React Router** for navigation
+
+---
+
+## Features & Functionality
+
+### 1. Prayer System
+
+**Flow:**
+1. User submits prayer request → Status: ACTIVE
+2. Another user requests next task → System assigns oldest ACTIVE request
+3. Match created (PENDING) → Request status: IN_PRAYER
+4. Intercessor completes → Match status: COMPLETED, optional message
+5. Abandoned matches (30 min) → Automatically restored to queue
+
+**Rate Limits:**
+- 15 prayers/day (praying for others)
+- 3 requests/day (submitting requests)
+- 5 skips/day (skipping requests)
+
+**Queue Logic:**
+- FIFO (first-in-first-out) - oldest ACTIVE request first
+- Excludes requests user has already skipped
+- Excludes user's own requests
+
+### 2. Reflections
+
+**Flow:**
+1. User writes reflection text (optional mood)
+2. Backend checks Redis rate limit (20/day)
+3. Fetches last 15 verses shown to user
+4. Calls AI to generate response (excludes those verses)
+5. Saves reflection + response to database
+6. Returns reflection with AI response
+
+**AI Response:**
+- One flowing paragraph (<200 words)
+- References verse by name (doesn't quote inline)
+- Provides biblical context (who wrote it, their situation)
+- Connects to user's reflection naturally
+- Trinitarian theology, sincere tone
+
+### 3. Bible Reader
+
+**Features:**
+- Browse all 66 books
+- Chapter-by-chapter reading
+- Multiple translations (BSB, WEB, KJV, ASV, LSV, EMT)
+- Formatted verses (superscript numbers, paragraphs)
+- Section titles, cross-references
+- User preference saved (default: BSB)
+
+**Jump Start Feature:**
+- Click "Jump Start" on any verse
+- Shows AI-generated background:
+  - Literary Genre (always shown, programmatic)
+  - Book Structure (conditional - only if specific info found)
+  - Textual Context
+  - Historical Context (or "not widely documented")
+  - Cross References (0-4)
+  - Study Questions (4-6)
+  - Debated Points (conditional - only if not empty)
+- Cached for 30 days
+- Rate limited to 100/day
+
+### 4. Verse Guide (Nav Tab)
+
+**Flow:**
+1. User clicks topic or mood card
+2. Backend fetches last 60 verses shown (from VerseGuideHistory)
+3. Calls AI to get 1 relevant verse (excludes those 60)
+4. Calls `generateBibleBackground` for Jump Start data (uses cache if available)
+5. Saves to VerseGuideHistory
+6. Displays verse + Jump Start in bottom sheet
+
+**Topics/Moods:**
+- Topics: Predefined list (e.g., "Peace", "Faith", "Hope")
+- Moods: Predefined list (e.g., "Anxious", "Grateful", "Sad")
+- Both use same UI (grid of cards)
+
+**Rate Limits:**
+- 100 subject lookups/day (separate from Bible Explore)
+
+### 5. Bible 101
+
+**Content:**
+- Static JSON file: `frontend/assets/bible101.json`
+- Structure: Sections → Lessons
+- Content: Educational material about Bible basics
+- Estimated reading time per lesson
+
+**UI:**
+- List of sections
+- Expandable lessons
+- Markdown rendering for content
+
+---
+
+## Styling & Theming
+
+### Color Palette (Green Theme)
+
+**Primary Colors:**
+- `primaryColor`: `#1B5E20` (Rich forest green)
+- `primaryLight`: `#4CAF50` (Vibrant green)
+- `primaryDark`: `#0D3818` (Deep emerald)
+- `secondaryColor`: `#66BB6A` (Fresh green accent)
+- `accentColor`: `#FFD54F` (Warm gold)
+
+**Neutral Colors:**
+- `surfaceColor`: `#F8FAF9` (Subtle green tint)
+- `backgroundColor`: `#FFFFFF`
+- `textPrimary`: `#1A1A1A`
+- `textSecondary`: `#6B7280`
+
+### Typography
+
+- **Font Family**: Google Fonts - Literata
+- **Scale**: Display Large (32) → Label Small (10)
+- **Weights**: Normal, Medium (500), Semi-bold (600), Bold
+
+### Components
+
+**Cards:**
+- Border radius: 16px
+- Border: 1px light gray
+- Shadow: Soft (0x0F000000)
+- Padding: 16px horizontal, 8px vertical
+
+**Buttons:**
+- Border radius: 12px
+- Elevation: 0 (flat design)
+- Primary: Green background, white text
+- Outlined: Green border, green text
+
+**Input Fields:**
+- Border radius: 12px
+- Filled background
+- Focus: Green border (2px)
+
+---
+
+## Caching Strategies
+
+### 1. AI Response Caching (Redis)
+
+**Bible Background Cache:**
+- Key: `bible:bg:{translation}:{verseRef}:{promptVersion}`
+- TTL: 30 days
+- Shared between Jump Start and Verse Guide
+- Versioned (`BG_V4`) to invalidate old cache on prompt changes
+
+**Cache Flow:**
+1. Check Redis before AI call
+2. If cached → Return immediately
+3. If not cached → Call AI, cache result, return
+
+### 2. Verse History (Database)
+
+**Purpose**: Avoid repeating verses
+
+**Reflection Responses:**
+- Excludes last 15 verses (from ReflectionResponse table)
+- Query: `ORDER BY createdAt DESC LIMIT 15`
+
+**Verse Guide:**
+- Excludes last 60 verses (from VerseGuideHistory table)
+- Query: `ORDER BY createdAt DESC LIMIT 60`
+
+### 3. User Preferences
+
+**Bible Translation:**
+- Stored in `UserProfile.bibleTranslation`
+- Default: "BSB"
+- Cached in user session (fetched per request)
+
+---
+
+## Rate Limiting
+
+### Implementation
+
+**Redis Keys:**
+- Format: `ratelimit:{userId}:{action}`
+- Value: Counter (integer)
+- TTL: Seconds until midnight UTC
+
+**Functions:**
+- `checkRateLimit(userId, action)`: Returns boolean (doesn't increment)
+- `incrementRateLimit(userId, action)`: Increments after successful action
+
+### Limits Summary
+
+| Action | Limit | Purpose |
+|--------|-------|---------|
+| Prayers | 15/day | Community engagement, prevent abuse |
+| Requests | 3/day | Prevent spam |
+| Reflections | 20/day | AI cost control |
+| Skips | 5/day | Prevent skipping abuse |
+| Bible Explore | 100/day | AI cost control |
+| Bible Subject | 100/day | AI cost control |
+
+### Reset Logic
+
+- TTL calculated: seconds until midnight UTC
+- First action: Set counter to 1 with TTL
+- Subsequent actions: Increment counter (TTL preserved)
+- After midnight: Key expires, counter resets
+
+---
+
+## API Endpoints
+
+### Authentication
+- `POST /api/auth/sync` - Sync Firebase user to database
+- `GET /api/auth/me` - Get current user
+- `POST /api/auth/admin/login` - Admin login (verify role)
+
+### Reflections
+- `GET /api/reflect/entries` - List reflections (paginated, 10 per page)
+- `POST /api/reflect/entries` - Create reflection (returns AI response)
+- `DELETE /api/reflect/entries/:id` - Delete reflection
+- `GET /api/reflect/stats` - Get remaining reflections for today
+
+### Prayer
+- `GET /api/prayer/requests` - List user's prayer requests
+- `POST /api/prayer/requests` - Create prayer request (3/day limit)
+- `GET /api/prayer/tasks/next` - Get next prayer task (15/day limit)
+- `POST /api/prayer/matches/:id/complete` - Complete prayer task (optional message)
+- `POST /api/prayer/skip` - Skip prayer request (5/day limit)
+- `GET /api/prayer/limits` - Get daily limits status
+- `GET /api/prayer/requests/messages` - Get encouraging messages from intercessors
+
+### Bible
+- `GET /api/bible/versions` - Get available translations
+- `GET /api/bible/books` - List all 66 books
+- `GET /api/bible/books/:bookId/chapters` - Get chapters for a book
+- `GET /api/bible/chapters/:chapterId` - Get formatted chapter content
+- `POST /api/bible/background` - Get Jump Start background (100/day limit)
+- `POST /api/bible/explore` - Get Bible Explore deep study (100/day limit)
+- `POST /api/bible/subject-verses` - Get verse for topic/mood (100/day limit)
+- `GET /api/bible/notes` - List user's verse notes
+- `POST /api/bible/notes` - Create/update verse note
+
+### Books & Concerts
+- `GET /api/books` - List books (query: `?featured=true` for featured)
+- `POST /api/books` - Create book (admin only, R2 image upload)
+- `PUT /api/books/:id` - Update book (admin only)
+- `DELETE /api/books/:id` - Delete book (admin only)
+- Same for concerts: `/api/concerts`
+
+### Admin
+- `GET /api/admin/reports` - List prayer reports
+- `PUT /api/admin/reports/:id` - Update report status (admin only)
+- `GET /api/admin/users` - List users (admin only)
+- `PUT /api/admin/users/:id` - Update user (ban/unban, admin only)
+
+---
+
+## Error Handling & Retry Logic
+
+### AI API Retry Logic
+
+**Function**: `retryAICall(fn, maxRetries=3)`
+
+**Behavior:**
+- Retries up to 3 times on JSON parsing errors
+- Exponential backoff: 200ms, 400ms, 800ms
+- Only retries on retryable errors (JSON parsing)
+- Non-retryable errors (API errors, network) throw immediately
+
+**Usage:**
+All AI generation functions wrapped:
+- `generateReflectionResponseWithGoogleAI`
+- `generateBibleExplore`
+- `generateBibleBackground`
+- `generateSubjectVerses`
+
+### Error Types
+
+**Custom Errors:**
+- `ValidationError`: Zod validation failures (400)
+- `NotFoundError`: Resource not found (404)
+- `ConflictError`: Rate limit exceeded, duplicate (409)
+- `ForbiddenError`: Permission denied (403)
+
+**Error Handler:**
+- Middleware converts errors to HTTP responses
+- Logs errors for debugging
+- Returns user-friendly messages
+
+---
+
+## Development Workflow
+
+### Local Development
+
+**Prerequisites:**
+- Docker & Docker Compose
+- Flutter SDK
+- Node.js 18+
+- Firebase project credentials
+
+**Setup:**
+1. `cd infra && docker compose up -d` (start PostgreSQL + Redis)
+2. `cd backend && npm install && npm run dev` (start API)
+3. `cd frontend && flutter pub get && flutter run -d web-server --web-port 3002` (start Flutter web)
+4. `cd admin && npm install && npm run dev` (start admin CMS)
+
+### Environment Variables
+
+**Backend (.env):**
+- `DATABASE_URL` - PostgreSQL connection string
+- `REDIS_URL` - Redis connection string
+- `FIREBASE_PROJECT_ID` - Firebase project ID
+- `FIREBASE_CLIENT_EMAIL` - Firebase service account email
+- `FIREBASE_PRIVATE_KEY` - Firebase service account private key
+- `VERTEX_AI_API_KEY` - Vertex AI API key
+- `BIBLE_API_KEY` - scripture.api.bible API key
+- `R2_*` - Cloudflare R2 credentials
+
+**Frontend (assets/config.env):**
+- `API_BASE_URL` - Backend API URL
+
+**Admin (.env):**
+- `VITE_API_URL` - Backend API URL
+
+### Database Migrations
+
+**Prisma:**
+- `npx prisma migrate dev` - Create migration (local)
+- `npx prisma migrate deploy` - Apply migrations (production)
+- `npx prisma generate` - Regenerate Prisma client
+
+**Manual Migrations:**
+- Production database uses manual SQL migrations (see `migration_*.sql` files)
+- Run via database admin tool (Railway dashboard)
+
+### Code Generation
+
+**Flutter:**
+- `flutter pub run build_runner build --delete-conflicting-outputs` - Generate Freezed models
+
+**Backend:**
+- `npx prisma generate` - Generate Prisma client
+
+### Deployment
+
+**Backend (Railway):**
+- Dockerfile builds TypeScript → JavaScript
+- Runs `npx prisma migrate deploy` on startup
+- Starts Node.js server
+
+**Frontend (Flutter Web):**
+- `flutter build web`
+- Deploy output to static hosting
+
+**Admin (Netlify):**
+- `npm run build`
+- Deploy `dist/` folder
+
+---
+
+## Key Implementation Details
+
+### Verse Exclusion Logic
+
+**Reflections:**
+- Excludes last 15 verses (from ReflectionResponse)
+- Ensures ~5 days of unique verses at 20/day limit
+
+**Verse Guide:**
+- Excludes last 60 verses (from VerseGuideHistory)
+- Ensures variety for topic/mood searches
+
+### Literary Genre Derivation
+
+**Programmatic (Not AI):**
+- Book name extracted from verse reference (regex: `^[^0-9:]+`)
+- Lookup table maps book name to genre:
+  - Law/Torah: Genesis, Exodus, Leviticus, Numbers, Deuteronomy
+  - Historical Narrative: Joshua → Esther
+  - Poetry: Psalms, Song of Songs
+  - Wisdom Literature: Proverbs, Ecclesiastes, Job
+  - Prophecy: Isaiah → Malachi
+  - Gospel: Matthew, Mark, Luke, John
+  - Epistolary: Romans → Jude
+  - Apocalyptic: Daniel (sections), Revelation
+
+### Prayer Queue Management
+
+**Abandoned Match Cleanup:**
+- Runs on `/api/prayer/tasks/next` request
+- Finds PENDING matches older than 30 minutes
+- Deletes matches, restores requests to ACTIVE
+- Ensures requests don't get stuck in IN_PRAYER
+
+**FIFO Queue:**
+- `ORDER BY createdAt ASC` for oldest ACTIVE requests
+- Excludes user's own requests
+- Excludes requests user has skipped
+
+### Cache Invalidation
+
+**Prompt Version Changes:**
+- Update version constant (e.g., `BG_V4` → `BG_V5`)
+- Old cache keys ignored (different format)
+- New cache entries build naturally
+- No manual cache clearing needed
+
+### Conditional UI Rendering
+
+**Bible Background Sections:**
+- `Literary Genre`: Always shown (programmatic, always exists)
+- `Book Structure`: Conditional (only if contains specific info, not "not clearly specified")
+- `Debated Points`: Conditional (only if array not empty)
+- `Historical Context`: Always shown (has fallback message)
+
+---
+
+## Important Notes for AI Assistants
+
+1. **Theological Framework**: Always use Trinitarian language (Father, Son, Holy Spirit). Avoid denominational-specific terms when possible.
+
+2. **AI Prompts**: When modifying AI prompts, update the cache version (e.g., `BG_V4` → `BG_V5`) to invalidate old cache.
+
+3. **Rate Limits**: Respect rate limits - check before incrementing, increment after successful action.
+
+4. **Cache Keys**: Use consistent cache key formats. Include translation and prompt version.
+
+5. **Database Indexes**: Leverage existing indexes for queries (userId + createdAt, status + createdAt, etc.).
+
+6. **Error Handling**: Use custom error classes (ValidationError, ConflictError) for consistent error responses.
+
+7. **Verse Exclusion**: Always fetch exclusion lists before calling AI to avoid repetition.
+
+8. **Conditional Rendering**: Follow UI patterns for conditional sections (only show if data exists, not if empty/fallback).
+
+9. **Retry Logic**: All AI calls use `retryAICall()` wrapper for automatic retry on JSON parsing errors.
+
+10. **Firebase Auth**: All authenticated endpoints use `authenticateToken` middleware. Admin endpoints also use `requireAdmin`.
+
+---
+
+This document should be updated as the application evolves. Keep it current to ensure future AI assistants have accurate information.
+

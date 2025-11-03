@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 class PrayerRequestSheet extends StatefulWidget {
   final Future<bool> Function(String details) onSubmit;
   final VoidCallback onCancel;
+  final int requestsRemaining;
 
   const PrayerRequestSheet({
     super.key,
     required this.onSubmit,
     required this.onCancel,
+    this.requestsRemaining = 0,
   });
 
   @override
@@ -249,20 +251,39 @@ class _PrayerRequestSheetState extends State<PrayerRequestSheet> {
               ),
               child: SafeArea(
                 top: false,
-                child: SizedBox(
-                  height: 56,
-                  child: Center(
-                    child: TextButton(
-                      onPressed: _isSubmitting ? null : widget.onCancel,
-                      style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFF6B7280),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Center(
+                        child: TextButton(
+                          onPressed: _isSubmitting ? null : widget.onCancel,
+                          style: TextButton.styleFrom(
+                            foregroundColor: theme.colorScheme.onSurface.withOpacity(0.6),
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          ),
+                          child: const Text(
+                            'Cancel',
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                          ),
+                        ),
                       ),
-                      child: const Text(
-                        'Cancel',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-                      ),
-                    ),
+                      // Request count at the bottom
+                      if (widget.requestsRemaining > 0) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          widget.requestsRemaining == 1
+                              ? 'You can request prayer 1 more time today.'
+                              : 'You can request prayer ${widget.requestsRemaining} more times today.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurface.withOpacity(0.5),
+                            fontSize: 12,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ),

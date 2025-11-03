@@ -48,17 +48,6 @@ class BottomNavigation extends StatelessWidget {
               BottomNavigationBarItem(
                 icon: Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(Icons.auto_awesome_outlined, size: 24),
-                ),
-                activeIcon: Padding(
-                  padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(Icons.auto_awesome, size: 24),
-                ),
-                label: 'Reflect',
-              ),
-              BottomNavigationBarItem(
-                icon: Padding(
-                  padding: EdgeInsets.only(bottom: 4),
                   child: Icon(Icons.favorite_outline, size: 24),
                 ),
                 activeIcon: Padding(
@@ -66,6 +55,17 @@ class BottomNavigation extends StatelessWidget {
                   child: Icon(Icons.favorite, size: 24),
                 ),
                 label: 'Pray',
+              ),
+              BottomNavigationBarItem(
+                icon: Padding(
+                  padding: EdgeInsets.only(bottom: 4),
+                  child: Icon(Icons.auto_awesome_outlined, size: 24),
+                ),
+                activeIcon: Padding(
+                  padding: EdgeInsets.only(bottom: 4),
+                  child: Icon(Icons.auto_awesome, size: 24),
+                ),
+                label: 'Reflect',
               ),
               BottomNavigationBarItem(
                 icon: Padding(

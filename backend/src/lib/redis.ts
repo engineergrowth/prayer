@@ -41,8 +41,8 @@ export async function disconnectRedis(): Promise<void> {
 }
 
 // Rate limiting constants
-const RATE_LIMITS = {
-  PRAYERS: 3,           // Pray for others: 3 per day
+export const RATE_LIMITS = {
+  PRAYERS: 15,          // Pray for others: 15 per day
   REQUESTS: 3,          // Prayer requests: 3 per day
   REFLECTIONS: 20,      // Reflections: 20 per day
   SKIPS: 5,             // Skip prayers: 5 per day

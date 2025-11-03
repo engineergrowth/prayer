@@ -21,8 +21,8 @@ class TabNavigator extends StatelessWidget {
     return IndexedStack(
       index: currentIndex,
       children: const [
-        ReflectPage(),
         PrayerPage(),
+        ReflectPage(),
         BiblePage(),
         NavPage(),
         ExplorePage(),

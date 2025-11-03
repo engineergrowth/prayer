@@ -9,6 +9,7 @@ class PrayerTaskCard extends StatefulWidget {
   final VoidCallback? onSkipped;
   final VoidCallback? onReported;
   final int skipsRemaining;
+  final int prayersRemaining;
 
   const PrayerTaskCard({
     super.key,
@@ -17,6 +18,7 @@ class PrayerTaskCard extends StatefulWidget {
     this.onSkipped,
     this.onReported,
     this.skipsRemaining = 0,
+    this.prayersRemaining = 0,
   });
 
   @override
@@ -37,12 +39,6 @@ class _PrayerTaskCardState extends State<PrayerTaskCard> {
       
       if (mounted) {
         widget.onCompleted();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Thank you for praying. God bless you!'),
-            backgroundColor: Colors.green,
-          ),
-        );
       }
     } catch (e) {
       if (mounted) {
@@ -252,44 +248,63 @@ class _PrayerTaskCardState extends State<PrayerTaskCard> {
                 top: false,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (widget.onSkipped != null && widget.skipsRemaining > 0) ...[
-                        TextButton.icon(
-                          onPressed: widget.onSkipped,
-                          icon: const Icon(Icons.skip_next, size: 18),
-                          label: const Text('Skip'),
-                          style: TextButton.styleFrom(
-                            foregroundColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (widget.onSkipped != null && widget.skipsRemaining > 0) ...[
+                            TextButton.icon(
+                              onPressed: widget.onSkipped,
+                              icon: const Icon(Icons.skip_next, size: 18),
+                              label: const Text('Skip'),
+                              style: TextButton.styleFrom(
+                                foregroundColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          if (widget.onReported != null) ...[
+                            TextButton.icon(
+                              onPressed: widget.onReported,
+                              icon: const Icon(Icons.flag_outlined, size: 18),
+                              label: const Text('Report'),
+                              style: TextButton.styleFrom(
+                                foregroundColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          TextButton.icon(
+                            onPressed: () {
+                              Navigator.of(context).pop();
+                            },
+                            icon: const Icon(Icons.close, size: 18),
+                            label: const Text('Close'),
+                            style: TextButton.styleFrom(
+                              foregroundColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                      if (widget.onReported != null) ...[
-                        TextButton.icon(
-                          onPressed: widget.onReported,
-                          icon: const Icon(Icons.flag_outlined, size: 18),
-                          label: const Text('Report'),
-                          style: TextButton.styleFrom(
-                            foregroundColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                      TextButton.icon(
-                        onPressed: () {
-                          Navigator.of(context).pop();
-                        },
-                        icon: const Icon(Icons.close, size: 18),
-                        label: const Text('Close'),
-                        style: TextButton.styleFrom(
-                          foregroundColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        ),
+                        ],
                       ),
+                      // Prayer count at the bottom
+                      if (widget.prayersRemaining > 0) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          widget.prayersRemaining == 1
+                              ? 'You can pray for someone else 1 more time today.'
+                              : 'You can pray for someone else ${widget.prayersRemaining} more times today.',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                            fontSize: 12,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
                     ],
                   ),
                 ),

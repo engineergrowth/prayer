@@ -12,8 +12,20 @@ import 'core/config/firebase_config.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Load environment variables from .env file
-  await dotenv.load(fileName: ".env");
+  // Load environment variables from config.env file
+  // For web, we use config.env instead of .env (which doesn't copy reliably)
+  // Note: No "assets/" prefix needed - Flutter automatically resolves from assets folder
+  try {
+    await dotenv.load(fileName: "config.env");
+  } catch (e) {
+    // config.env not found - fall back to .env or use defaults
+    try {
+      await dotenv.load(fileName: ".env");
+    } catch (e2) {
+      // Neither file found - this is OK when using --dart-define for web builds
+      print('Note: env file not loaded. Using environment variables or defaults.');
+    }
+  }
 
   // Initialize Firebase
   await Firebase.initializeApp(

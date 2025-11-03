@@ -79,7 +79,7 @@ flutter:
     - assets/images/
     - assets/icons/
     - assets/bible101.json
-    - .env
+    - assets/config.env
 
 flutter_launcher_icons:
   android: true

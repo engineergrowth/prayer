@@ -7,14 +7,12 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import Login from "./pages/Login";
 import DashboardLayout from "./components/DashboardLayout";
 import Dashboard from "./pages/Dashboard";
-import Features from "./pages/Features";
 import Books from "./pages/Books";
 import BooksFeatured from "./pages/BooksFeatured";
 import Concerts from "./pages/Concerts";
 import ConcertsFeatured from "./pages/ConcertsFeatured";
 import Users from "./pages/Users";
 import Review from "./pages/Review";
-import Messages from "./pages/Messages";
 import ProtectedRoute from "./components/ProtectedRoute";
 import NotFound from "./pages/NotFound";
 
@@ -39,14 +37,12 @@ const App = () => (
               }
             >
               <Route index element={<Dashboard />} />
-              <Route path="features" element={<Features />} />
               <Route path="books" element={<Books />} />
               <Route path="books/featured" element={<BooksFeatured />} />
               <Route path="concerts" element={<Concerts />} />
               <Route path="concerts/featured" element={<ConcertsFeatured />} />
               <Route path="users" element={<Users />} />
               <Route path="review" element={<Review />} />
-              <Route path="messages" element={<Messages />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>

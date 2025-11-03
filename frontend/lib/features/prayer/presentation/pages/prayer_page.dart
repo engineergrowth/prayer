@@ -561,6 +561,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
             ),
             child: PrayerTaskCard(
               task: _currentTask!,
+              prayersRemaining: _prayersRemaining,
               onCompleted: () {
                 // Pass the task object directly - like React props!
                 final task = _currentTask;
@@ -859,6 +860,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
         child: FractionallySizedBox(
           heightFactor: 0.9,
           child: PrayerRequestSheet(
+            requestsRemaining: _requestsRemaining,
             onSubmit: (details) async {
               try {
                 final apiClient = ref.read(apiClientProvider);
@@ -1259,13 +1261,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
   }
 
   String _getWelcomeMessage() {
-    if (_prayersRemaining > 0 && _hasAvailableRequests) {
-      return 'Choose how you\'d like to participate in our prayer community today.';
-    } else if (_prayersRemaining > 0 && !_hasAvailableRequests) {
-      return 'Prayer requests have been filled! You can still request prayer below.';
-    } else {
-      return 'Choose how you\'d like to participate in our prayer community today.';
-    }
+    return 'Welcome, would you like to start with prayer today?';
   }
 
   String _getStatusText() {
@@ -1357,38 +1353,40 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-            // Community icon with gradient circle
-            Container(
-              width: 100,
-              height: 100,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Theme.of(context).colorScheme.primary,
-                    Theme.of(context).colorScheme.primary.withOpacity(0.8),
-                  ],
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
-                    blurRadius: 25,
-                    offset: const Offset(0, 5),
+            // Cross image at the top
+            Image.asset(
+              'assets/images/cross.PNG',
+              height: 180,
+              width: 180,
+              fit: BoxFit.contain,
+              errorBuilder: (context, error, stackTrace) {
+                // Fallback if image fails to load
+                return Container(
+                  height: 180,
+                  width: 180,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Theme.of(context).colorScheme.primary,
+                        Theme.of(context).colorScheme.primary.withOpacity(0.8),
+                      ],
+                    ),
                   ),
-                ],
-              ),
-              child: const Icon(
-                Icons.favorite,
-                size: 48,
-                color: Colors.white,
-              ),
+                  child: Icon(
+                    Icons.close,
+                    size: 90,
+                    color: Colors.white,
+                  ),
+                );
+              },
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 40),
                 // Warm welcome heading
                 Text(
-                  'Prayer Community',
+                  'Christ Growth',
                   style: Theme.of(context).textTheme.displaySmall?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: Theme.of(context).colorScheme.primary,
@@ -1507,18 +1505,8 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
               ),
                   ],
 
-                  // Status text - subtle
-                  if (_prayersRemaining > 0 || _requestsRemaining > 0) ...[
-                    const SizedBox(height: 20),
-                      Text(
-                        _getStatusText(),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
-                          fontSize: 13,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                  ] else ...[
+                  // Show thank you message when limits reached (no status text for active buttons)
+                  if (_prayersRemaining <= 0 && _requestsRemaining <= 0) ...[
                     // Premium thank you message when limits reached
                     const SizedBox(height: 24),
                     Container(
@@ -1571,36 +1559,43 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                 ],
               ),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 24),
+                  // My Prayer Requests button at the bottom
+                  if (_requests.isNotEmpty) ...[
+                    SizedBox(
+                      width: double.infinity,
+                      child: TextButton.icon(
+                        onPressed: () {
+                          setState(() {
+                            _showMyRequests = true;
+                          });
+                        },
+                        icon: Icon(
+                          Icons.list_alt,
+                          color: Theme.of(context).colorScheme.primary,
+                          size: 20,
+                        ),
+                        label: Text(
+                          'My Prayer Requests',
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.primary,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
           ),
-          // Top right icon button for My Requests
-          if (_requests.isNotEmpty)
-            Positioned(
-              top: 16,
-              right: 16,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: IconButton(
-                  icon: Icon(
-                    Icons.list_alt,
-                    color: Theme.of(context).colorScheme.primary,
-                    size: 24,
-                  ),
-                  onPressed: () {
-                    setState(() {
-                      _showMyRequests = true;
-                    });
-                  },
-                  tooltip: 'View My Requests',
-                ),
-              ),
-            ),
         ],
       ),
     );

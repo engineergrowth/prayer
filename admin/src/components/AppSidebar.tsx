@@ -7,7 +7,6 @@ import {
   Flag,
   ChevronDown,
   Edit,
-  MessageSquare,
   Calendar,
 } from 'lucide-react';
 import {
@@ -28,7 +27,6 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 
 const navigationItems = [
   { title: 'Home', url: '/dashboard', icon: Home },
-  { title: 'Features', url: '/dashboard/features', icon: Star },
   {
     title: 'Books',
     icon: BookOpen,
@@ -52,7 +50,6 @@ const navigationItems = [
       { title: 'Add/Edit Users', url: '/dashboard/users', icon: Edit },
     ],
   },
-  { title: 'Messages', url: '/dashboard/messages', icon: MessageSquare },
   { title: 'Review', url: '/dashboard/review', icon: Flag },
 ];
 

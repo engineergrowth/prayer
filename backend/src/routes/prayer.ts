@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { getPrismaClient } from '../lib/database';
 import { authenticateToken } from '../middleware/auth';
 import { ValidationError, NotFoundError, ConflictError } from '../middleware/errorHandler';
-import { checkRateLimit, incrementRateLimit, getRedisClient } from '../lib/redis';
+import { checkRateLimit, incrementRateLimit, getRedisClient, RATE_LIMITS } from '../lib/redis';
 
 // Utility function to format display names consistently
 function formatDisplayName(displayName: string | undefined): string {
@@ -123,13 +123,13 @@ router.get('/tasks/next', authenticateToken, async (req, res, next) => {
     const redis = getRedisClient();
     const count = await redis.get(`ratelimit:${req.user!.id}:prayers`);
     const todayPrayerCount = parseInt(count || '0');
-    const remaining = 3 - todayPrayerCount;
+    const remaining = RATE_LIMITS.PRAYERS - todayPrayerCount;
 
-    if (todayPrayerCount >= 3) {
+    if (todayPrayerCount >= RATE_LIMITS.PRAYERS) {
       return res.status(200).json({
         message: 'No prayer tasks available at this time',
         prayerLimit: {
-          limit: 3,
+          limit: RATE_LIMITS.PRAYERS,
           remaining: 0,
         },
       });
@@ -299,10 +299,10 @@ router.post('/matches/:matchId/complete', authenticateToken, async (req, res, ne
     const { matchId } = req.params;
     const { message } = completeMatchSchema.parse(req.body);
 
-    // Check Redis rate limit: 3 prayers for others per day
+    // Check Redis rate limit: 15 prayers for others per day
     const allowed = await checkRateLimit(req.user!.id, 'prayers');
     if (!allowed) {
-      throw new ConflictError('Rate limit exceeded: You can only pray for others 3 times per day');
+      throw new ConflictError(`Rate limit exceeded: You can only pray for others ${RATE_LIMITS.PRAYERS} times per day`);
     }
 
     const prisma = getPrismaClient();
@@ -688,9 +688,9 @@ router.get('/limits', authenticateToken, async (req, res, next) => {
     });
     
     res.json({
-      prayersRemaining: Math.max(0, 3 - todayPrayerCount),
-      requestsRemaining: Math.max(0, 3 - todayRequestCount),
-      skipsRemaining: Math.max(0, 5 - todaySkipCount),
+      prayersRemaining: Math.max(0, RATE_LIMITS.PRAYERS - todayPrayerCount),
+      requestsRemaining: Math.max(0, RATE_LIMITS.REQUESTS - todayRequestCount),
+      skipsRemaining: Math.max(0, RATE_LIMITS.SKIPS - todaySkipCount),
     });
     return;
   } catch (error) {
