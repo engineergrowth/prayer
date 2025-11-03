@@ -79,6 +79,7 @@ model User {
   skips           PrayerSkip[]        @relation("SkipperRef")
   verseNotes      VerseNote[]
   verseGuideHistory VerseGuideHistory[]
+  chapterGuideHistory ChapterGuideHistory[]
   // Removed Testimonies feature: likes/comments
 }
 
@@ -262,6 +263,19 @@ model VerseGuideHistory {
 
   @@index([userId, createdAt])
   @@index([userId, verseRef])
+}
+
+model ChapterGuideHistory {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chapterRef    String   // e.g., "Romans 8" or "John 3" - Used for tracking to avoid repetition
+  subject       String   // The topic or mood that was searched
+  type          String   // 'topic' or 'mood'
+  createdAt     DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([userId, chapterRef])
 }
 
 // Removed Testimonies, TestimonyLike, and Comment models

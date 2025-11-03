@@ -487,7 +487,7 @@ export async function generateSubjectVerses(
   const location = 'us-central1';
   const model = 'gemini-2.5-flash-lite';
 
-  const excludedList = excludedVerses.length > 0 
+  const excludedList = excludedVerses.length > 0
     ? ` (avoid these recently used: ${excludedVerses.join(', ')})`
     : '';
 
@@ -547,6 +547,246 @@ export async function generateSubjectVerses(
       };
     } catch (error) {
       console.error('Failed to parse SubjectVerses response:', error);
+      throw new Error('Invalid response format from Vertex AI');
+    }
+  });
+}
+
+/**
+ * Generate 1 chapter for a given subject (topic or mood)
+ * Returns chapter reference only (no full chapter text - too long)
+ * Excludes recently shown chapters to avoid repetition
+ */
+export interface SubjectChaptersResponse {
+  subject: string;
+  type: 'topic' | 'mood';
+  chapters: Array<{ ref: string }>;
+}
+
+export async function generateSubjectChapters(
+  subject: string,
+  type: 'topic' | 'mood',
+  userTranslation: string,
+  excludedChapters: string[] = []
+): Promise<SubjectChaptersResponse> {
+  const projectId = 'gen-lang-client-0817718377';
+  const location = 'us-central1';
+  const model = 'gemini-2.5-flash-lite';
+
+  const excludedList = excludedChapters.length > 0
+    ? ` (avoid these recently used: ${excludedChapters.join(', ')})`
+    : '';
+
+  const prompt = `
+    You are a Bible chapter guide. Provide exactly 1 Bible CHAPTER relevant to this ${type}:
+    Subject: ${subject}${excludedList}
+
+    Requirements:
+    - Return exactly ONE distinct chapter from the Protestant canon (no apocrypha)
+    - Must include a canonical chapter reference like "Romans 8" or "John 3" (chapter only, no verse numbers)
+    - Choose a chapter that best matches the ${type} and provides full context for this topic/mood
+    - The chapter should be different from any excluded chapters
+    - Return ONLY the chapter reference (e.g., "Romans 8"), NOT the full text (chapters are too long)
+    - No commentary, no greetings, no extra prose
+
+    CRITICAL: Return ONLY valid JSON in this exact format and nothing else:
+    {
+      "subject": "${subject}",
+      "type": "${type}",
+      "chapters": [
+        { "ref": "Book Chapter" }
+      ]
+    }
+
+    Examples of valid chapter references:
+    - "Romans 8"
+    - "John 3"
+    - "Psalm 23"
+    - "Genesis 1"
+  `;
+
+  const url = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent?key=${process.env.VERTEX_AI_API_KEY}`;
+
+  return retryAICall(async () => {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.5, topK: 40, topP: 0.95, maxOutputTokens: 512 },
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Vertex AI API error: ${response.status} ${errorText}`);
+    }
+
+    const data = (await response.json()) as any;
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!text) throw new Error('No response text from Vertex AI');
+
+    try {
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error('No JSON found in response');
+      const parsed = JSON.parse(jsonMatch[0]);
+      // Only take the first chapter (should be exactly 1)
+      const chapters = Array.isArray(parsed.chapters) ? parsed.chapters.slice(0, 1) : [];
+      return {
+        subject: parsed.subject || subject,
+        type: (parsed.type === 'mood' ? 'mood' : 'topic'),
+        chapters: chapters.map((c: any) => ({ ref: String(c.ref || '') })),
+      };
+    } catch (error) {
+      console.error('Failed to parse SubjectChapters response:', error);
+      throw new Error('Invalid response format from Vertex AI');
+    }
+  });
+}
+
+/**
+ * Generate Bible background for a chapter (not a verse)
+ * Similar to generateBibleBackground but scoped to entire chapter
+ */
+export async function generateChapterBackground(
+  chapterRef: string,
+  bookFacts: Record<string, any>,
+  allowedCrossRefs: string[]
+): Promise<BibleBackgroundResponse> {
+  const projectId = 'gen-lang-client-0817718377';
+  const location = 'us-central1';
+  const model = 'gemini-2.5-flash-lite';
+
+  const prompt = `
+You are a Bible study assistant for evangelical, Trinitarian Protestant Christians.
+Provide neutral, factual background to help readers begin study of a Bible CHAPTER.
+Do not interpret, apply, or express opinions. Do not include lexical/word studies.
+
+CRITICAL: Determine literary genre based on the BOOK the chapter is from. Use these classifications:
+- Law/Torah: Genesis, Exodus, Leviticus, Numbers, Deuteronomy
+- Historical Narrative: Joshua, Judges, Ruth, 1 Samuel, 2 Samuel, 1 Kings, 2 Kings, 1 Chronicles, 2 Chronicles, Ezra, Nehemiah, Esther
+- Poetry: Psalms, Song of Songs (Song of Solomon)
+- Wisdom Literature: Proverbs, Ecclesiastes, Job
+- Prophecy: Isaiah, Jeremiah, Lamentations, Ezekiel, Daniel (prophetic sections), Hosea, Joel, Amos, Obadiah, Jonah, Micah, Nahum, Habakkuk, Zephaniah, Haggai, Zechariah, Malachi
+- Gospel: Matthew, Mark, Luke, John
+- Epistolary (Letter): Romans, 1 Corinthians, 2 Corinthians, Galatians, Ephesians, Philippians, Colossians, 1 Thessalonians, 2 Thessalonians, 1 Timothy, 2 Timothy, Titus, Philemon, Hebrews, James, 1 Peter, 2 Peter, 1 John, 2 John, 3 John, Jude
+- Apocalyptic: Daniel (apocalyptic sections), Revelation
+
+Return ONLY JSON with these fields (no extra text):
+{
+  "bookStructure": "1–2 sentences describing where this chapter fits within the book's structure or flow (e.g., 'This chapter appears in the section on [theme]', 'Part of [larger narrative]', 'Within [major division]'). If uncertain, write 'Placement within book structure is not clearly specified.'",
+  "textualContext": "2–3 hedged sentences about what happens in this chapter, the author's focus, audience, and purpose (e.g., 'evangelical scholars commonly note…', 'often understood as…', 'not specified'). Avoid exact years. Focus on the CHAPTER as a whole.",
+  "historicalContext": "2–3 hedged sentences about cultural/political/geographical setting and broad timeframe if commonly noted (e.g., 'commonly dated to…', 'some place earlier/later'). Avoid precise dating unless near‑universal; still hedge. If specific historical context is not available, write 'Historical context for this passage is not widely documented' rather than saying it doesn't exist.",
+  "crossReferences": ["Book Chapter", "Book Chapter"],
+  "studyQuestions": ["3–6 neutral, research‑inviting prompts about this CHAPTER with no personal application"],
+  "debatedPoints": [{"topic": "string", "summary": "1–2 sentence neutral description of commonly noted debate among evangelical scholars, if applicable"}]
+}
+
+Strict Rules:
+- Use ONLY the provided Book Facts. If a detail is not present, write "not specified" (do not guess).
+- CrossReferences: Choose 0–4 chapter-level references (e.g., "Romans 5", "John 1") from Allowed Cross References ONLY. If none apply, return an empty array.
+- StudyQuestions: Write 3–6 neutral prompts about the chapter like "What themes are developed in this chapter?", "How does this chapter fit into the book's larger narrative?", "Which other passages echo the themes in this chapter?" Never ask for personal application.
+- DebatedPoints: Include items ONLY if the debate is commonly noted among evangelical scholars. If none apply, return an empty array. Avoid skeptical framings (e.g., 'did not happen'). Prefer hedged phrasing: 'many… others…'.
+- No opinions, preaching, application, or lexical/word studies.
+- Focus on the CHAPTER as a whole, not individual verses within it.
+
+Chapter: ${chapterRef}
+Book Facts: ${JSON.stringify(bookFacts)}
+Allowed Cross References (chapter-level): ${JSON.stringify(allowedCrossRefs)}
+`;
+
+  const url = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent?key=${process.env.VERTEX_AI_API_KEY}`;
+
+  return retryAICall(async () => {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.1,
+          topK: 1,
+          topP: 0.9,
+          maxOutputTokens: 1024,
+        },
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Vertex AI API error: ${response.status} ${errorText}`);
+    }
+
+    const data = (await response.json()) as any;
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!text) throw new Error('No response text from Vertex AI');
+
+    try {
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error('No JSON found in response');
+      const parsed = JSON.parse(jsonMatch[0]);
+
+      // Derive literary genre directly from book name (factual, no AI needed)
+      const bookMatch = chapterRef.match(/^[^0-9:]+/);
+      const bookName = (bookMatch ? bookMatch[0] : chapterRef).trim();
+
+      const bookToGenre: Record<string, string> = {
+        // Law/Torah
+        'Genesis': 'Law/Torah', 'Exodus': 'Law/Torah', 'Leviticus': 'Law/Torah',
+        'Numbers': 'Law/Torah', 'Deuteronomy': 'Law/Torah',
+        // Historical Narrative
+        'Joshua': 'Historical Narrative', 'Judges': 'Historical Narrative', 'Ruth': 'Historical Narrative',
+        '1 Samuel': 'Historical Narrative', '2 Samuel': 'Historical Narrative',
+        '1 Kings': 'Historical Narrative', '2 Kings': 'Historical Narrative',
+        '1 Chronicles': 'Historical Narrative', '2 Chronicles': 'Historical Narrative',
+        'Ezra': 'Historical Narrative', 'Nehemiah': 'Historical Narrative', 'Esther': 'Historical Narrative',
+        // Poetry
+        'Psalms': 'Poetry', 'Psalm': 'Poetry', 'Song of Songs': 'Poetry', 'Song of Solomon': 'Poetry',
+        // Wisdom Literature
+        'Proverbs': 'Wisdom Literature', 'Ecclesiastes': 'Wisdom Literature', 'Job': 'Wisdom Literature',
+        // Prophecy
+        'Isaiah': 'Prophecy', 'Jeremiah': 'Prophecy', 'Lamentations': 'Prophecy', 'Ezekiel': 'Prophecy',
+        'Daniel': 'Prophecy', 'Hosea': 'Prophecy', 'Joel': 'Prophecy', 'Amos': 'Prophecy',
+        'Obadiah': 'Prophecy', 'Jonah': 'Prophecy', 'Micah': 'Prophecy', 'Nahum': 'Prophecy',
+        'Habakkuk': 'Prophecy', 'Zephaniah': 'Prophecy', 'Haggai': 'Prophecy', 'Zechariah': 'Prophecy', 'Malachi': 'Prophecy',
+        // Gospel
+        'Matthew': 'Gospel', 'Mark': 'Gospel', 'Luke': 'Gospel', 'John': 'Gospel',
+        // Epistolary (Letter)
+        'Romans': 'Epistolary (Letter)', '1 Corinthians': 'Epistolary (Letter)', '2 Corinthians': 'Epistolary (Letter)',
+        'Galatians': 'Epistolary (Letter)', 'Ephesians': 'Epistolary (Letter)', 'Philippians': 'Epistolary (Letter)',
+        'Colossians': 'Epistolary (Letter)', '1 Thessalonians': 'Epistolary (Letter)', '2 Thessalonians': 'Epistolary (Letter)',
+        '1 Timothy': 'Epistolary (Letter)', '2 Timothy': 'Epistolary (Letter)', 'Titus': 'Epistolary (Letter)',
+        'Philemon': 'Epistolary (Letter)', 'Hebrews': 'Epistolary (Letter)', 'James': 'Epistolary (Letter)',
+        '1 Peter': 'Epistolary (Letter)', '2 Peter': 'Epistolary (Letter)', '1 John': 'Epistolary (Letter)',
+        '2 John': 'Epistolary (Letter)', '3 John': 'Epistolary (Letter)', 'Jude': 'Epistolary (Letter)',
+        // Apocalyptic
+        'Revelation': 'Apocalyptic'
+      };
+
+      // Get genre directly from book name (100% consistent, no AI variance)
+      const genre = bookToGenre[bookName] || 'Historical Narrative'; // Default to most common
+
+      const resp: BibleBackgroundResponse = {
+        literaryGenre: genre,
+        bookStructure: String(parsed.bookStructure || 'Placement within book structure is not clearly specified.'),
+        textualContext: String(parsed.textualContext || ''),
+        historicalContext: String(parsed.historicalContext || 'Historical context for this passage is not widely documented.'),
+        studyQuestions: Array.isArray(parsed.studyQuestions)
+          ? parsed.studyQuestions.slice(0, 8).map((t: any) => String(t))
+          : [],
+      };
+      if (Array.isArray(parsed.crossReferences)) {
+        resp.crossReferences = parsed.crossReferences.slice(0, 4).map((r: any) => String(r));
+      }
+      if (Array.isArray(parsed.debatedPoints)) {
+        resp.debatedPoints = parsed.debatedPoints.slice(0, 3).map((p: any) => ({
+          topic: String(p.topic || ''),
+          summary: String(p.summary || ''),
+        }));
+      }
+      return resp;
+    } catch (e) {
+      console.error('Failed to parse Chapter Background response:', e);
       throw new Error('Invalid response format from Vertex AI');
     }
   });

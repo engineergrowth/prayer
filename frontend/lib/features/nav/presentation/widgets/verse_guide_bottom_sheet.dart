@@ -248,30 +248,36 @@ class VerseGuideBottomSheet extends StatelessWidget {
                 ),
               ),
             ),
-          _buildExploreSection(
-            context,
-            'Historical Context',
-            Icons.public,
-            Container(
-              width: double.infinity,
-              padding: EdgeInsets.all(isSmallScreen ? 16 : 20),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8FAF9),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: theme.colorScheme.primary.withOpacity(0.2),
+          // Historical Context - only show if it contains actual information
+          if (data['historicalContext'] != null && 
+              (data['historicalContext'] as String).isNotEmpty &&
+              !(data['historicalContext'] as String).toLowerCase().contains('not widely documented') &&
+              !(data['historicalContext'] as String).toLowerCase().contains('not precisely dated') &&
+              !(data['historicalContext'] as String).toLowerCase().contains('not clearly specified'))
+            _buildExploreSection(
+              context,
+              'Historical Context',
+              Icons.public,
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.all(isSmallScreen ? 16 : 20),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAF9),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: theme.colorScheme.primary.withOpacity(0.2),
+                  ),
+                ),
+                child: Text(
+                  data['historicalContext'] as String,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                        color: const Color(0xFF374151),
+                        height: 1.7,
+                        fontSize: 16,
+                      ) ?? const TextStyle(fontSize: 16),
                 ),
               ),
-              child: Text(
-                data['historicalContext'] as String,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                      color: const Color(0xFF374151),
-                      height: 1.7,
-                      fontSize: 16,
-                    ) ?? const TextStyle(fontSize: 16),
-              ),
             ),
-          ),
           // Debated Points (only show if there are any)
           if (data['debatedPoints'] != null && (data['debatedPoints'] as List).isNotEmpty)
             _buildExploreSection(
@@ -303,10 +309,11 @@ class VerseGuideBottomSheet extends StatelessWidget {
                           const SizedBox(height: 6),
                           Text(
                             (item as Map<String, dynamic>)['summary']?.toString() ?? '',
-                            style: theme.textTheme.bodySmall?.copyWith(
+                            style: theme.textTheme.bodyLarge?.copyWith(
                                   color: const Color(0xFF374151),
-                                  height: 1.5,
-                                ) ?? const TextStyle(fontSize: 12),
+                                  height: 1.6,
+                                  fontSize: 16,
+                                ) ?? const TextStyle(fontSize: 16),
                           ),
                         ],
                       ),
@@ -363,9 +370,9 @@ class VerseGuideBottomSheet extends StatelessWidget {
                         topic.toString(),
                         style: theme.textTheme.bodyLarge?.copyWith(
                               color: const Color(0xFF374151),
-                              fontWeight: FontWeight.w700,
+                              height: 1.6,
                               fontSize: 16,
-                            ) ?? const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                            ) ?? const TextStyle(fontSize: 16),
                       ),
                     ),
                 ],

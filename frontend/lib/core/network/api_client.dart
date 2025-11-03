@@ -245,6 +245,17 @@ class ApiClient {
     });
   }
 
+  // Bible Nav - Subject chapters
+  Future<Response> getSubjectChapters({
+    required String subject,
+    String type = 'topic',
+  }) async {
+    return _dio.post('/bible/subject-chapters', data: {
+      'subject': subject,
+      'type': type,
+    });
+  }
+
   // Concerts endpoints
   Future<Response> getConcerts() async {
     return _dio.get('/concerts');

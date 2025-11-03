@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { getBibleBooks, getBookChapters, getChapterContent, getAvailableVersions } from '../lib/bible';
 import { authenticateToken } from '../middleware/auth';
 import { getPrismaClient } from '../lib/database';
-import { generateBibleExplore, generateSubjectVerses, generateBibleBackground } from '../lib/ai';
+import { generateBibleExplore, generateSubjectVerses, generateBibleBackground, generateSubjectChapters, generateChapterBackground } from '../lib/ai';
 import { getBookMetadata } from '../lib/data/bible_metadata';
 import { checkRateLimit, incrementRateLimit, getRedisClient } from '../lib/redis';
 import { ConflictError } from '../middleware/errorHandler';
@@ -254,6 +254,105 @@ router.post('/subject-verses', authenticateToken, async (req, res, next) => {
       verse: {
         ref: verse.ref,
         text: verse.text,
+      },
+      background: background,
+    });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      res.status(400).json({ success: false, error: 'Invalid request', details: error.errors });
+      return;
+    }
+    next(error);
+  }
+});
+
+/**
+ * Bible Chapter Guide - Get 1 chapter with background for a topic or mood
+ * Excludes last 60 chapters shown to user to avoid repetition
+ * Rate limited to 100 per day (shared with bible-subject key)
+ */
+router.post('/subject-chapters', authenticateToken, async (req, res, next) => {
+  try {
+    const { subject, type } = subjectSchema.parse(req.body);
+    const prisma = getPrismaClient();
+
+    // Rate limit: 100 per day for subject lookup (shared with verse guide)
+    const allowed = await checkRateLimit(req.user!.id, 'bible-subject');
+    if (!allowed) {
+      throw new ConflictError('Rate limit exceeded: You can request 100 subject lookups per day');
+    }
+
+    // Get user's recent chapter guide history to avoid repetition (last 60 chapters)
+    const recentChapters = await prisma.chapterGuideHistory.findMany({
+      where: {
+        userId: req.user!.id,
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+      take: 60,
+      select: {
+        chapterRef: true,
+      },
+    });
+
+    const excludedChapters = recentChapters.map(r => r.chapterRef);
+
+    const userTranslation = await getUserBibleVersion(req.user!.id);
+
+    // Generate 1 chapter (instead of verse)
+    const result = await generateSubjectChapters(subject, type, userTranslation, excludedChapters);
+
+    // Should have exactly 1 chapter
+    if (!result.chapters || result.chapters.length === 0) {
+      throw new Error('No chapter generated');
+    }
+
+    const chapter = result.chapters[0];
+
+    // Get background info for the chapter (uses separate cache from verse cache)
+
+    // Cache by chapter + translation + prompt version (different from verse cache)
+    const redis = getRedisClient();
+    const promptVersion = 'BG_CH_V1';
+    const cacheKey = `bible:bg:chapter:${userTranslation}:${chapter.ref}:${promptVersion}`;
+    const cached = await redis.get(cacheKey);
+
+    let background;
+    if (cached) {
+      // Use cached background
+      background = JSON.parse(cached);
+    } else {
+      // Generate and cache background
+      const bookMatch = chapter.ref.match(/^[^0-9:]+/);
+      const bookName = (bookMatch ? bookMatch[0] : chapter.ref).trim();
+      const { facts: bookFacts, crossRefs: allowedCrossRefs } = buildBookFactsAndCrossRefs(bookName);
+
+      background = await generateChapterBackground(chapter.ref, bookFacts, allowedCrossRefs);
+
+      // Cache for 30 days (same as verse cache)
+      await redis.setex(cacheKey, 60 * 60 * 24 * 30, JSON.stringify(background));
+    }
+
+    // Save to chapter history
+    await prisma.chapterGuideHistory.create({
+      data: {
+        userId: req.user!.id,
+        chapterRef: chapter.ref,
+        subject: subject,
+        type: type || 'topic',
+      },
+    });
+
+    await incrementRateLimit(req.user!.id, 'bible-subject');
+
+    // Return 1 chapter with background info
+    res.json({
+      success: true,
+      subject: result.subject,
+      type: result.type,
+      chapter: {
+        ref: chapter.ref,
       },
       background: background,
     });

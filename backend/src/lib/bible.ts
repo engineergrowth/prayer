@@ -1,8 +1,12 @@
 import axios from 'axios';
+import { getRedisClient } from './redis';
 
 // Scripture API configuration
 const SCRIPTURE_API_BASE = 'https://api.scripture.api.bible/v1';
 const API_KEY = process.env.BIBLE_API_KEY || '';
+
+// Cache TTL - 90 days (Bible content rarely changes)
+const BIBLE_CACHE_TTL = 60 * 60 * 24 * 90;
 
 // Map our version names to scripture.api.bible IDs
 const BIBLE_ID_MAP: Record<string, string> = {
@@ -90,32 +94,119 @@ export async function getAvailableVersions(): Promise<{ abbreviation: string; na
 }
 
 export async function getBibleBooks(version: string = 'BSB'): Promise<BibleBook[]> {
-  const bibleId = getBibleId(version);
-  const data = await fetchScriptureAPI(`/bibles/${bibleId}/books`);
+  const redis = getRedisClient();
+  const cacheKey = `bible:books:${version}`;
 
-  return data.data.map((book: any) => ({
-    id: book.id,
-    name: book.name,
-    abbreviation: book.abbreviation,
-  }));
+  // Try to get from cache first
+  try {
+    const cached = await redis.get(cacheKey);
+    if (cached) {
+      return JSON.parse(cached);
+    }
+  } catch (error) {
+    console.error('Redis cache read error for books:', error);
+    // Continue to API call if cache fails
+  }
+
+  // Fetch from API
+  const bibleId = getBibleId(version);
+
+  try {
+    const data = await fetchScriptureAPI(`/bibles/${bibleId}/books`);
+
+    const books = data.data.map((book: any) => ({
+      id: book.id,
+      name: book.name,
+      abbreviation: book.abbreviation,
+    }));
+
+    // Cache the result
+    try {
+      await redis.setex(cacheKey, BIBLE_CACHE_TTL, JSON.stringify(books));
+    } catch (error) {
+      console.error('Redis cache write error for books:', error);
+      // Don't fail the request if cache write fails
+    }
+
+    return books;
+  } catch (error) {
+    // If the translation is not available, fall back to BSB
+    if (version !== 'BSB') {
+      console.warn(`Books not found for ${version}, falling back to BSB`);
+      return getBibleBooks('BSB');
+    }
+    // If BSB also fails, propagate the error
+    throw error;
+  }
 }
 
 export async function getBookChapters(bookId: string, version: string = 'BSB'): Promise<BibleChapter[]> {
-  const bibleId = getBibleId(version);
-  const data = await fetchScriptureAPI(`/bibles/${bibleId}/books/${bookId}/chapters`);
+  const redis = getRedisClient();
+  const cacheKey = `bible:chapters:${version}:${bookId}`;
 
-  return data.data
-    .filter((chapter: any) => chapter.number !== 'intro') // Skip intro chapters
-    .map((chapter: any) => ({
-      id: chapter.id,
-      number: chapter.number,
-      reference: chapter.reference,
-    }));
+  // Try to get from cache first
+  try {
+    const cached = await redis.get(cacheKey);
+    if (cached) {
+      return JSON.parse(cached);
+    }
+  } catch (error) {
+    console.error('Redis cache read error for chapters:', error);
+    // Continue to API call if cache fails
+  }
+
+  // Fetch from API
+  const bibleId = getBibleId(version);
+
+  try {
+    const data = await fetchScriptureAPI(`/bibles/${bibleId}/books/${bookId}/chapters`);
+
+    const chapters = data.data
+      .filter((chapter: any) => chapter.number !== 'intro') // Skip intro chapters
+      .map((chapter: any) => ({
+        id: chapter.id,
+        number: chapter.number,
+        reference: chapter.reference,
+      }));
+
+    // Cache the result
+    try {
+      await redis.setex(cacheKey, BIBLE_CACHE_TTL, JSON.stringify(chapters));
+    } catch (error) {
+      console.error('Redis cache write error for chapters:', error);
+      // Don't fail the request if cache write fails
+    }
+
+    return chapters;
+  } catch (error) {
+    // If the book/chapters don't exist in the requested translation, fall back to BSB
+    if (version !== 'BSB') {
+      console.warn(`Chapters for ${bookId} not found in ${version}, falling back to BSB`);
+      return getBookChapters(bookId, 'BSB');
+    }
+    // If BSB also fails, propagate the error
+    throw error;
+  }
 }
 
 export async function getChapterContent(chapterId: string, version: string = 'BSB'): Promise<BibleChapterContent> {
+  const redis = getRedisClient();
+  const cacheKey = `bible:content:${version}:${chapterId}`;
+
+  // Try to get from cache first
+  try {
+    const cached = await redis.get(cacheKey);
+    if (cached) {
+      return JSON.parse(cached);
+    }
+  } catch (error) {
+    console.error('Redis cache read error for content:', error);
+    // Continue to API call if cache fails
+  }
+
+  // Fetch from API
   const bibleId = getBibleId(version);
-  
+
   // Fetch with HTML content and formatting options
   const params = new URLSearchParams({
     'content-type': 'html',
@@ -126,16 +217,37 @@ export async function getChapterContent(chapterId: string, version: string = 'BS
     'include-verse-spans': 'false',
   });
 
-  const data = await fetchScriptureAPI(`/bibles/${bibleId}/chapters/${chapterId}?${params}`);
-  const chapter = data.data;
+  try {
+    const data = await fetchScriptureAPI(`/bibles/${bibleId}/chapters/${chapterId}?${params}`);
+    const chapter = data.data;
 
-  // Transform scripture.api.bible HTML to our format
-  const transformedContent = transformScriptureAPIContent(chapter.content);
+    // Transform scripture.api.bible HTML to our format
+    const transformedContent = transformScriptureAPIContent(chapter.content);
 
-  return {
-    id: chapter.id,
-    reference: chapter.reference,
-    content: transformedContent,
-    verseCount: chapter.verseCount || 0,
-  };
+    const result = {
+      id: chapter.id,
+      reference: chapter.reference,
+      content: transformedContent,
+      verseCount: chapter.verseCount || 0,
+    };
+
+    // Cache the result
+    try {
+      await redis.setex(cacheKey, BIBLE_CACHE_TTL, JSON.stringify(result));
+    } catch (error) {
+      console.error('Redis cache write error for content:', error);
+      // Don't fail the request if cache write fails
+    }
+
+    return result;
+  } catch (error) {
+    // If the chapter doesn't exist in the requested translation (outlier case),
+    // fall back to BSB (default translation)
+    if (version !== 'BSB') {
+      console.warn(`Chapter ${chapterId} not found in ${version}, falling back to BSB`);
+      return getChapterContent(chapterId, 'BSB');
+    }
+    // If BSB also fails, propagate the error
+    throw error;
+  }
 }

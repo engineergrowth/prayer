@@ -1071,26 +1071,11 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.favorite,
-              color: Theme.of(context).colorScheme.primary.withOpacity(0.7),
-              size: 48,
-            ),
-            const SizedBox(height: 16),
             Text(
               'Your prayer request has been shared with our community.',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w600,
                 color: Theme.of(context).colorScheme.primary,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              _getRequestMessage(),
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                height: 1.4,
-                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
               ),
               textAlign: TextAlign.center,
             ),
@@ -1111,7 +1096,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
               ),
             ),
             child: const Text(
-              'Blessed',
+              'Amen',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
             ),
           ),
@@ -1183,7 +1168,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
               ),
             ),
             child: const Text(
-              'Blessed',
+              'Amen',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
             ),
           ),
@@ -1255,7 +1240,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
               ),
             ),
             child: const Text(
-              'Blessed',
+              'Amen',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
             ),
           ),
@@ -1636,7 +1621,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
 
     return SafeArea(
       child: Container(
-        color: Theme.of(context).colorScheme.background,
+        color: Theme.of(context).colorScheme.surface,
         child: Column(
         children: [
           // Premium header matching Reflect's "Your Journey" style
@@ -1995,7 +1980,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             ),
             child: const Text(
-              'Blessed',
+              'Amen',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
             ),
           ),
@@ -2149,7 +2134,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             ),
             child: const Text(
-              'Blessed',
+              'Amen',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
             ),
           ),

@@ -19,95 +19,109 @@ class PrayerRequestCard extends StatelessWidget {
 
   bool get _isAnswered => request.isAnswered == true;
   bool get _hasMessages => messages.isNotEmpty;
-
   PrayerMessage? get _latestMessage => _hasMessages ? messages.first : null;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
-    final statusColor = _isAnswered ? Colors.green[700] ?? primary : primary;
-    // Neutral border color to avoid green tint
-    final borderColor = const Color(0xFFE5E7EB);
     final detailsText = request.details?.trim();
     final titleText = request.title?.trim();
 
     return Container(
+      margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: borderColor),
-        boxShadow: const [
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: const Color(0xFFE5E7EB),
+        ),
+        boxShadow: [
           BoxShadow(
-            color: Color(0x1A000000), // soft neutral shadow
-            blurRadius: 12,
-            offset: Offset(0, 6),
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Header row with status, date, and delete
             Row(
               children: [
-                _StatusChip(
-                  label: _isAnswered ? 'Answered' : 'Requested',
-                  color: statusColor,
-                  icon: _isAnswered ? Icons.check_circle : Icons.favorite,
+                // Status badge
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      _isAnswered ? Icons.check_circle : Icons.favorite_outline,
+                      size: 14,
+                      color: _isAnswered ? primary : Colors.grey.shade600,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      _isAnswered ? 'Answered' : 'Requested',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: _isAnswered ? primary : Colors.grey.shade700,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
                 ),
                 const Spacer(),
+                // Date
                 Text(
                   DateFormat('MMM d, y').format(request.createdAt),
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurface.withOpacity(0.55),
+                    color: const Color(0xFF6B7280),
                     fontWeight: FontWeight.w500,
+                    fontSize: 13,
                   ),
                 ),
+                // Delete button
                 if (onDelete != null && request.status != 'CLOSED') ...[
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 12),
                   InkWell(
                     onTap: onDelete,
                     borderRadius: BorderRadius.circular(6),
-                    child: const Padding(
-                      padding: EdgeInsets.all(4),
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
                       child: Icon(
                         Icons.close,
-                        size: 20,
-                        color: Color(0xFF9CA3AF),
+                        size: 18,
+                        color: const Color(0xFF9CA3AF),
                       ),
                     ),
                   ),
                 ],
               ],
             ),
-            const SizedBox(height: 18),
+
+            const SizedBox(height: 16),
+
+            // Prayer request text
             if (titleText != null && titleText.isNotEmpty) ...[
               Text(
                 titleText,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF1F2937),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFF111827),
+                  fontSize: 16,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
             ],
             if (detailsText != null && detailsText.isNotEmpty)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF3F4F6), // neutral background for request text
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: borderColor),
-                ),
-                child: Text(
-                  detailsText,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    height: 1.6,
-                    color: const Color(0xFF374151),
-                  ),
+              Text(
+                detailsText,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  height: 1.6,
+                  color: const Color(0xFF374151),
+                  fontSize: 15,
                 ),
               )
             else
@@ -115,63 +129,88 @@ class PrayerRequestCard extends StatelessWidget {
                 'Prayer request',
                 style: theme.textTheme.bodyLarge?.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: const Color(0xFF1F2937),
+                  color: const Color(0xFF111827),
                 ),
               ),
-            const SizedBox(height: 20),
-            if (_hasMessages) ...[
-              _LatestMessagePreview(message: _latestMessage!),
-              const SizedBox(height: 16),
+
+            // Message section - clean and simple
+            if (_hasMessages && _latestMessage != null) ...[
+              const SizedBox(height: 20),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: primary.withOpacity(0.05),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: primary.withOpacity(0.15),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.favorite,
+                          size: 16,
+                          color: primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Message Received',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: primary,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      _latestMessage!.message.trim(),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        height: 1.5,
+                        color: const Color(0xFF374151),
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.person_outline,
+                          size: 14,
+                          color: primary,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          _latestMessage!.intercessorName,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: primary,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12,
+                          ),
+                        ),
+                        const Spacer(),
+                        Text(
+                          _relativeTime(_latestMessage!.createdAt),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: const Color(0xFF6B7280),
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
             ],
-            const SizedBox.shrink(),
           ],
         ),
       ),
     );
   }
-}
-
-class _StatusChip extends StatelessWidget {
-  final String label;
-  final Color color;
-  final IconData icon;
-
-  const _StatusChip({
-    required this.label,
-    required this.color,
-    required this.icon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.12),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16, color: color),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _LatestMessagePreview extends StatelessWidget {
-  final PrayerMessage message;
-
-  const _LatestMessagePreview({required this.message});
 
   String _relativeTime(DateTime date) {
     final now = DateTime.now();
@@ -188,67 +227,5 @@ class _LatestMessagePreview extends StatelessWidget {
       return '$minutes minute${minutes == 1 ? '' : 's'} ago';
     }
     return 'Just now';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final primary = theme.colorScheme.primary;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Message Received',
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: const Color(0xFF065F46),
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            '"${message.message.trim()}"',
-            style: theme.textTheme.bodyLarge?.copyWith(
-              fontStyle: FontStyle.italic,
-              height: 1.6,
-              color: theme.colorScheme.onSurface.withOpacity(0.85),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.person_outline, size: 18, color: primary),
-                  const SizedBox(width: 6),
-                  Text(
-                    message.intercessorName,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-              Text(
-                _relativeTime(message.createdAt),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurface.withOpacity(0.6),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
   }
 }

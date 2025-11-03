@@ -779,30 +779,36 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                 ),
               ),
             ),
-          _buildExploreSection(
-            context,
-            'Historical Context',
-            Icons.public,
-            Container(
-              width: double.infinity,
-              padding: EdgeInsets.all(isSmallScreen ? 16 : 20),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8FAF9),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+          // Historical Context - only show if it contains actual information
+          if (data['historicalContext'] != null && 
+              (data['historicalContext'] as String).isNotEmpty &&
+              !(data['historicalContext'] as String).toLowerCase().contains('not widely documented') &&
+              !(data['historicalContext'] as String).toLowerCase().contains('not precisely dated') &&
+              !(data['historicalContext'] as String).toLowerCase().contains('not clearly specified'))
+            _buildExploreSection(
+              context,
+              'Historical Context',
+              Icons.public,
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.all(isSmallScreen ? 16 : 20),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAF9),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                  ),
+                ),
+                child: Text(
+                  data['historicalContext'] as String,
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: const Color(0xFF374151),
+                        height: 1.7,
+                        fontSize: 17,
+                      ) ?? const TextStyle(fontSize: 17),
                 ),
               ),
-              child: Text(
-                data['historicalContext'] as String,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: const Color(0xFF374151),
-                      height: 1.7,
-                      fontSize: 17,
-                    ) ?? const TextStyle(fontSize: 17),
-              ),
             ),
-          ),
           // Debated Points (only show if there are any)
           if (data['debatedPoints'] != null && (data['debatedPoints'] as List).isNotEmpty)
             _buildExploreSection(
@@ -834,10 +840,11 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                           const SizedBox(height: 6),
                           Text(
                             (item as Map<String, dynamic>)['summary']?.toString() ?? '',
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                                   color: const Color(0xFF374151),
-                                  height: 1.5,
-                                ) ?? const TextStyle(fontSize: 12),
+                                  height: 1.6,
+                                  fontSize: 16,
+                                ) ?? const TextStyle(fontSize: 16),
                           ),
                         ],
                       ),

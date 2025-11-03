@@ -287,7 +287,13 @@ frontend/lib/
 #### Prayer Page
 - **Landing**: Cross image (`assets/images/cross.PNG`), "Christ Growth" title, welcome message
 - **Tabs**: "Pray for Others" and "Request Prayer"
-- **My Prayer Requests**: Button at bottom (only if user has requests)
+- **My Prayer Requests Button**: 
+  - Dynamic button at bottom (only shown if user has requests)
+  - If unseen messages exist: Shows "You have a new message" with message icon
+  - If no unseen messages: Shows "My Prayer Requests" with list icon
+  - Clicking with unseen messages: Opens message inbox dialog
+  - Clicking without unseen messages: Shows "My Prayer Requests" view
+  - No auto-popup: Messages load in background, user clicks button when ready to view
 - **Count Messages**: Displayed at bottom of Prayer Task Card and Request Prayer Sheet
 
 #### Verse Guide (Nav Page)
