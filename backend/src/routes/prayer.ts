@@ -79,6 +79,22 @@ router.get('/tasks/next', authenticateToken, async (req, res, next) => {
   try {
     const prisma = getPrismaClient();
 
+    // Check if user is banned
+    const user = await prisma.user.findUnique({
+      where: { id: req.user!.id },
+      select: { isBanned: true, bannedReason: true },
+    });
+
+    if (!user) {
+      throw new NotFoundError('User not found');
+    }
+
+    if (user.isBanned) {
+      throw new ConflictError(
+        'Your account has been suspended due to a violation of our Terms of Service. If you believe this is an error, please contact support@christgrowth.com'
+      );
+    }
+
     // Clean up abandoned prayer matches (older than 30 minutes)
     // This runs outside the transaction for performance
     const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000);
@@ -705,13 +721,29 @@ router.post('/requests', authenticateToken, async (req, res, next) => {
   try {
     const { details } = createPrayerRequestSchema.parse(req.body);
 
+    const prisma = getPrismaClient();
+
+    // Check if user is banned
+    const user = await prisma.user.findUnique({
+      where: { id: req.user!.id },
+      select: { isBanned: true, bannedReason: true },
+    });
+
+    if (!user) {
+      throw new NotFoundError('User not found');
+    }
+
+    if (user.isBanned) {
+      throw new ConflictError(
+        'Your account has been suspended due to a violation of our Terms of Service. If you believe this is an error, please contact support@christgrowth.com'
+      );
+    }
+
     // Check Redis rate limit: 3 prayer requests per day per user
     const allowed = await checkRateLimit(req.user!.id, 'requests');
     if (!allowed) {
       throw new ConflictError('Rate limit exceeded: You can only submit 3 prayer requests per day');
     }
-
-    const prisma = getPrismaClient();
 
     // Create the prayer request
     const request = await prisma.prayerRequest.create({

@@ -251,10 +251,12 @@ class _PrayerTaskCardState extends State<PrayerTaskCard> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 8,
+                        runSpacing: 8,
                         children: [
-                          if (widget.onSkipped != null && widget.skipsRemaining > 0) ...[
+                          if (widget.onSkipped != null && widget.skipsRemaining > 0)
                             TextButton.icon(
                               onPressed: widget.onSkipped,
                               icon: const Icon(Icons.skip_next, size: 18),
@@ -264,9 +266,7 @@ class _PrayerTaskCardState extends State<PrayerTaskCard> {
                                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                               ),
                             ),
-                            const SizedBox(width: 8),
-                          ],
-                          if (widget.onReported != null) ...[
+                          if (widget.onReported != null)
                             TextButton.icon(
                               onPressed: widget.onReported,
                               icon: const Icon(Icons.flag_outlined, size: 18),
@@ -276,8 +276,6 @@ class _PrayerTaskCardState extends State<PrayerTaskCard> {
                                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                               ),
                             ),
-                            const SizedBox(width: 8),
-                          ],
                           TextButton.icon(
                             onPressed: () {
                               Navigator.of(context).pop();

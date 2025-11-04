@@ -128,9 +128,14 @@ class _ConcertsPageState extends ConsumerState<ConcertsPage> {
                   delegate: SliverChildBuilderDelegate(
                     (context, index) {
                       final concert = concerts[index];
-                      return ConcertCard(
-                        key: ValueKey(concert.id),
-                        concert: concert,
+                      return Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 600),
+                          child: ConcertCard(
+                            key: ValueKey(concert.id),
+                            concert: concert,
+                          ),
+                        ),
                       );
                     },
                     childCount: concerts.length,

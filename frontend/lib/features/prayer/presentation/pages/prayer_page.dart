@@ -39,6 +39,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
   int _skipsRemaining = 0; // Skip prayer requests
   int _skipsLimit = 5; // Default fallback, updated from API
   bool _hasAvailableRequests = true; // Whether there are prayer requests available to pray for
+  bool _isUserBanned = false; // Whether user is banned from prayer feature
 
   @override
   void initState() {
@@ -502,7 +503,18 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
       }
     } catch (e) {
       print('Error loading next prayer task: ${e}');
-      if (mounted) {
+
+      // Check if user is banned
+      if (e.toString().contains('suspended') || e.toString().contains('violation of our Terms of Service')) {
+        if (mounted) {
+          setState(() {
+            _isUserBanned = true;
+            _currentTask = null;
+            _isInDialogFlow = false;
+            _hasAvailableRequests = false;
+          });
+        }
+      } else if (mounted) {
         setState(() {
           _currentTask = null;
           _isInDialogFlow = false;
@@ -911,6 +923,19 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                 }
               } catch (e) {
                 print('Error creating prayer request: $e');
+
+                // Check if user is banned
+                if (e.toString().contains('suspended') || e.toString().contains('violation of our Terms of Service')) {
+                  if (mounted) {
+                    setState(() {
+                      _isUserBanned = true;
+                      _isInDialogFlow = false;
+                    });
+                  }
+                  Navigator.of(sheetContext).pop(false);
+                  return false;
+                }
+
                 if (mounted) {
                   scaffoldMessenger.showSnackBar(
                     SnackBar(
@@ -1425,8 +1450,58 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
               constraints: const BoxConstraints(maxWidth: 500),
               child: Column(
                 children: [
-                  // Pray for Others button - only show if prayers remaining AND there are available requests
-                  if (_prayersRemaining > 0 && _hasAvailableRequests) ...[
+                  // Show banned message if user is banned
+                  if (_isUserBanned) ...[
+                    Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.error.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.error.withOpacity(0.3),
+                        ),
+                      ),
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.block,
+                            color: Theme.of(context).colorScheme.error,
+                            size: 48,
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            'Account Suspended',
+                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              color: Theme.of(context).colorScheme.error,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Sorry, your account has been suspended due to a violation of our Terms of Service.',
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              height: 1.6,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            'If you believe this is an error, please reach out to support@christgrowth.com',
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                              height: 1.5,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ]
+                  // Show buttons only if user is NOT banned
+                  else ...[
+                    // Pray for Others button - only show if prayers remaining AND there are available requests
+                    if (_prayersRemaining > 0 && _hasAvailableRequests) ...[
                     Container(
                       width: double.infinity,
                       decoration: BoxDecoration(
@@ -1565,6 +1640,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                       ),
                     ),
                   ],
+                  ], // End of else block (buttons)
                 ],
               ),
             ),

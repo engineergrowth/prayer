@@ -417,4 +417,99 @@ router.get('/stats', authenticateToken, requireAdmin, async (req, res, next) => 
 // GET /api/admin/messages - Get all messages (admin only)
 // Removed testimonies admin endpoints
 
+/**
+ * @swagger
+ * /api/admin/prayer-requests/{id}/reactivate:
+ *   post:
+ *     summary: Reactivate a closed prayer request (admin only)
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ */
+router.post('/prayer-requests/:id/reactivate', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const prisma = getPrismaClient();
+
+    // Verify the prayer request exists and is CLOSED
+    const prayerRequest = await prisma.prayerRequest.findUnique({
+      where: { id },
+    });
+
+    if (!prayerRequest) {
+      throw new NotFoundError('Prayer request not found');
+    }
+
+    if (prayerRequest.status !== 'CLOSED') {
+      throw new ValidationError('Only CLOSED prayer requests can be reactivated');
+    }
+
+    // Reactivate the prayer request
+    const updated = await prisma.prayerRequest.update({
+      where: { id },
+      data: {
+        status: 'ACTIVE',
+      },
+    });
+
+    res.json({
+      message: 'Prayer request reactivated successfully',
+      request: updated,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+const banPrayerRequestSchema = z.object({
+  reason: z.string().min(1, 'Ban reason is required'),
+});
+
+/**
+ * @swagger
+ * /api/admin/users/{id}/ban-from-report:
+ *   post:
+ *     summary: Ban a user completely (from prayer report review) (admin only)
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ */
+router.post('/users/:id/ban-from-report', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { reason } = banPrayerRequestSchema.parse(req.body);
+
+    const prisma = getPrismaClient();
+
+    // Use the existing /ban endpoint logic but with custom reason
+    const user = await prisma.user.update({
+      where: { id },
+      data: {
+        isBanned: true,
+        bannedAt: new Date(),
+        bannedReason: reason,
+      },
+      select: {
+        id: true,
+        email: true,
+        displayName: true,
+        isBanned: true,
+        bannedAt: true,
+        bannedReason: true,
+      },
+    });
+
+    res.json({
+      message: 'User banned successfully',
+      user,
+    });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      next(new ValidationError('Invalid request data', error.errors[0]?.path.join('.')));
+      return;
+    }
+    next(error);
+  }
+});
+
 export { router as adminRoutes };

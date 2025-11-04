@@ -458,6 +458,7 @@ const Concerts = () => {
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead>Poster</TableHead>
                   <TableHead>Artist</TableHead>
                   <TableHead>Tour/Show</TableHead>
                   <TableHead>Location</TableHead>
@@ -469,6 +470,27 @@ const Concerts = () => {
               <TableBody>
                 {filteredConcerts.map((item) => (
                   <TableRow key={item.id}>
+                    <TableCell>
+                      {item.imageUrl ? (
+                        <img
+                          src={item.imageUrl}
+                          alt={`${item.artist} concert poster`}
+                          className="w-12 h-16 object-cover rounded"
+                          onError={(e) => {
+                            const img = e.target as HTMLImageElement;
+                            img.style.display = 'none';
+                            const parent = img.parentElement;
+                            if (parent) {
+                              parent.innerHTML = '<div class="w-12 h-16 bg-gray-200 rounded flex items-center justify-center"><span class="text-xs text-gray-500">No Image</span></div>';
+                            }
+                          }}
+                        />
+                      ) : (
+                        <div className="w-12 h-16 bg-gray-200 rounded flex items-center justify-center">
+                          <Calendar className="h-6 w-6 text-gray-400" />
+                        </div>
+                      )}
+                    </TableCell>
                     <TableCell className="font-medium">{item.artist}</TableCell>
                     <TableCell>{item.tourName || '-'}</TableCell>
                     <TableCell>

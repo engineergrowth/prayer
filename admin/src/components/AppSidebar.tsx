@@ -50,7 +50,7 @@ const navigationItems = [
       { title: 'Add/Edit Users', url: '/dashboard/users', icon: Edit },
     ],
   },
-  { title: 'Review', url: '/dashboard/review', icon: Flag },
+  { title: 'Prayer Reports', url: '/dashboard/prayer-reports', icon: Flag },
 ];
 
 export function AppSidebar() {

@@ -12,7 +12,7 @@ import BooksFeatured from "./pages/BooksFeatured";
 import Concerts from "./pages/Concerts";
 import ConcertsFeatured from "./pages/ConcertsFeatured";
 import Users from "./pages/Users";
-import Review from "./pages/Review";
+import PrayerReports from "./pages/PrayerReports";
 import ProtectedRoute from "./components/ProtectedRoute";
 import NotFound from "./pages/NotFound";
 
@@ -42,7 +42,7 @@ const App = () => (
               <Route path="concerts" element={<Concerts />} />
               <Route path="concerts/featured" element={<ConcertsFeatured />} />
               <Route path="users" element={<Users />} />
-              <Route path="review" element={<Review />} />
+              <Route path="prayer-reports" element={<PrayerReports />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>
