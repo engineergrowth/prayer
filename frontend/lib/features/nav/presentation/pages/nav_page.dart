@@ -5,6 +5,7 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/di/injection.dart';
 import '../widgets/verses_bottom_sheet.dart';
 import '../widgets/verse_guide_bottom_sheet.dart';
+import '../widgets/chapter_guide_bottom_sheet.dart';
 
 class NavPage extends ConsumerStatefulWidget {
   const NavPage({super.key});
@@ -141,64 +142,41 @@ class _NavPageState extends ConsumerState<NavPage> {
     setState(() { _loading = true; });
     try {
       final api = getIt<ApiClient>();
-      final resp = await api.getSubjectVerses(subject: subject, type: type);
+      final resp = await api.getSubjectChapters(subject: subject, type: type);
       if (resp.statusCode == 200 && (resp.data as Map<String, dynamic>)['success'] == true) {
         final data = resp.data as Map<String, dynamic>;
-        
-        // New format: 1 verse with background
-        final verse = data['verse'] as Map<String, dynamic>?;
+
+        // New format: 1 chapter with background
+        final chapter = data['chapter'] as Map<String, dynamic>?;
         final background = data['background'] as Map<String, dynamic>?;
-        
-        if (verse != null && background != null) {
+
+        if (chapter != null && background != null) {
           if (!mounted) return;
           final subtitle = type == 'mood'
-              ? "When you're feeling $subject, reflect on this."
-              : 'Scripture on $subject';
+              ? "When you're feeling $subject, read this chapter."
+              : 'Chapter on $subject';
 
           await showModalBottomSheet(
             context: context,
             isScrollControlled: true,
             backgroundColor: Colors.transparent,
-            builder: (_) => VerseGuideBottomSheet(
+            builder: (_) => ChapterGuideBottomSheet(
               title: subject,
               subtitle: subtitle,
-              verseRef: verse['ref'] as String? ?? '',
-              verseText: verse['text'] as String? ?? '',
+              chapterRef: chapter['ref'] as String? ?? '',
               background: background,
             ),
           );
         } else {
-          // Fallback: try old format (shouldn't happen but just in case)
-          final verses = (data['verses'] as List<dynamic>?)
-              ?.map((e) => {'ref': e['ref'] as String? ?? '', 'text': e['text'] as String? ?? ''})
-              .toList();
-          if (verses != null && verses.isNotEmpty) {
-            if (!mounted) return;
-            final subtitle = type == 'mood'
-                ? "When you're feeling $subject, reflect on these."
-                : 'Scripture on $subject';
-
-            await showModalBottomSheet(
-              context: context,
-              isScrollControlled: true,
-              backgroundColor: Colors.transparent,
-              builder: (_) => VersesBottomSheet(
-                title: subject,
-                subtitle: subtitle,
-                verses: verses,
-              ),
-            );
-          } else {
-            if (!mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Unable to fetch verse. Please try again.')),
-            );
-          }
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Unable to fetch chapter. Please try again.')),
+          );
         }
       } else {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Unable to fetch verse. Please try again.')),
+          const SnackBar(content: Text('Unable to fetch chapter. Please try again.')),
         );
       }
     } catch (e) {
@@ -223,7 +201,7 @@ class _NavPageState extends ConsumerState<NavPage> {
             children: [
               const SizedBox(height: 12),
               Text(
-                'Verse Guide',
+                'Chapter Guide',
                 style: theme.textTheme.displaySmall?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: theme.colorScheme.primary,
@@ -233,7 +211,7 @@ class _NavPageState extends ConsumerState<NavPage> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Find verses by topic or mood',
+                'Find chapters by topic or mood',
                 style: theme.textTheme.bodyLarge?.copyWith(
                   color: theme.colorScheme.onSurface.withOpacity(0.7),
                   fontSize: 16,
