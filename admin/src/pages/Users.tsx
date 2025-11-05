@@ -1,15 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import {
   Table,
   TableBody,
@@ -19,95 +11,159 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Plus, Search, Edit, UserX, UserCheck, Key, Users as UsersIcon } from 'lucide-react';
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet';
+import { Search, Eye, Users as UsersIcon, Loader2, AlertTriangle, Shield } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import axios from 'axios';
+import { useToast } from '@/hooks/use-toast';
+import { getAuthToken } from '@/lib/auth';
 
-// TODO: Replace with actual data from backend
-const mockUsers = [
-  {
-    id: 1,
-    name: 'John Doe',
-    email: 'john@example.com',
-    role: 'Admin',
-    status: 'Active',
-  },
-  {
-    id: 2,
-    name: 'Jane Smith',
-    email: 'jane@example.com',
-    role: 'Editor',
-    status: 'Active',
-  },
-  {
-    id: 3,
-    name: 'Bob Johnson',
-    email: 'bob@example.com',
-    role: 'Viewer',
-    status: 'Disabled',
-  },
-];
+const API_URL = import.meta.env.VITE_API_URL;
+
+interface User {
+  id: string;
+  email: string;
+  displayName: string;
+  role: 'USER' | 'ADMIN';
+  isBanned: boolean;
+  bannedAt: string | null;
+  bannedReason: string | null;
+  moderationWarningCount: number;
+  createdAt: string;
+  _count: {
+    reflections: number;
+    prayerRequests: number;
+    reports: number;
+    moderationLogs: number;
+  };
+}
+
+interface UserDetails extends User {
+  firebaseUid: string;
+  canComment: boolean;
+  commentBanReason: string | null;
+  commentBannedAt: string | null;
+  updatedAt: string;
+}
+
+interface ModerationLog {
+  id: string;
+  requestText: string;
+  moderationTier: 1 | 2 | 3;
+  aiReasoning: string | null;
+  createdAt: string;
+}
+
+interface UserDetailsResponse {
+  user: UserDetails;
+  moderationLogs: ModerationLog[];
+}
+
+interface PaginatedResponse {
+  users: User[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
 
 const Users = () => {
+  const [users, setUsers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [editDialogOpen, setEditDialogOpen] = useState(false);
-  const [selectedItem, setSelectedItem] = useState<number | null>(null);
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    role: '',
-    status: '',
-  });
+  const [selectedUser, setSelectedUser] = useState<UserDetailsResponse | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [detailsLoading, setDetailsLoading] = useState(false);
+  const { toast } = useToast();
 
-  const handleEdit = (user: typeof mockUsers[0]) => {
-    setFormData({
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      status: user.status,
-    });
-    setSelectedItem(user.id);
-    setEditDialogOpen(true);
+  const fetchUsers = async () => {
+    try {
+      setLoading(true);
+      const token = await getAuthToken();
+      if (!token) {
+        throw new Error('Not authenticated');
+      }
+
+      const response = await axios.get<PaginatedResponse>(`${API_URL}/admin/users`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        params: {
+          page: 1,
+          limit: 100,
+          search: searchQuery || undefined,
+        },
+      });
+
+      setUsers(response.data.users);
+    } catch (error: any) {
+      console.error('Error fetching users:', error);
+      toast({
+        title: 'Error',
+        description: error.response?.data?.error || 'Failed to load users',
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleAddNew = () => {
-    setFormData({
-      name: '',
-      email: '',
-      role: 'Viewer',
-      status: 'Active',
-    });
-    setSelectedItem(null);
-    setEditDialogOpen(true);
+  const fetchUserDetails = async (userId: string) => {
+    try {
+      setDetailsLoading(true);
+      const token = await getAuthToken();
+      if (!token) {
+        throw new Error('Not authenticated');
+      }
+
+      const response = await axios.get<UserDetailsResponse>(
+        `${API_URL}/admin/users/${userId}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      setSelectedUser(response.data);
+      setSheetOpen(true);
+    } catch (error: any) {
+      console.error('Error fetching user details:', error);
+      toast({
+        title: 'Error',
+        description: error.response?.data?.error || 'Failed to load user details',
+        variant: 'destructive',
+      });
+    } finally {
+      setDetailsLoading(false);
+    }
   };
 
-  const handleSave = () => {
-    // TODO: Call backend API to save user (create or update)
-    console.log(selectedItem ? 'Updating user:' : 'Creating user:', formData);
-    setEditDialogOpen(false);
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  const handleSearch = () => {
+    fetchUsers();
   };
 
-  const toggleUserStatus = (id: number) => {
-    // TODO: Call backend API to toggle user status
-    console.log('Toggling user status:', id);
+  const getTierBadge = (tier: 1 | 2 | 3) => {
+    switch (tier) {
+      case 1:
+        return <Badge variant="outline" className="bg-success/10 text-success border-success/20">Approved</Badge>;
+      case 2:
+        return <Badge variant="outline" className="bg-warning/10 text-warning border-warning/20">Flagged</Badge>;
+      case 3:
+        return <Badge variant="destructive">Rejected</Badge>;
+    }
   };
-
-  const resetPassword = (id: number) => {
-    // TODO: Call backend API to send password reset email
-    console.log('Sending password reset for user:', id);
-  };
-
-  const filteredUsers = mockUsers.filter((item) =>
-    item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    item.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    item.role.toLowerCase().includes(searchQuery.toLowerCase())
-  );
 
   return (
     <div className="space-y-6">
@@ -115,13 +171,9 @@ const Users = () => {
         <div>
           <h1 className="text-3xl font-bold">Users Management</h1>
           <p className="text-muted-foreground mt-1">
-            View and edit user accounts
+            View user accounts and moderation history
           </p>
         </div>
-        <Button className="gap-2" onClick={handleAddNew}>
-          <Plus className="h-4 w-4" />
-          Add User
-        </Button>
       </div>
 
       <Card className="shadow-elevation-sm">
@@ -130,168 +182,216 @@ const Users = () => {
             <div className="relative flex-1 max-w-md">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search by name, email, or role..."
+                placeholder="Search by name or email..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
                 className="pl-9"
               />
             </div>
+            <Button onClick={handleSearch}>Search</Button>
           </div>
         </CardHeader>
         <CardContent>
-          {filteredUsers.length === 0 ? (
+          {loading ? (
+            <div className="flex justify-center items-center py-12">
+              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            </div>
+          ) : users.length === 0 ? (
             <div className="text-center py-12">
               <UsersIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
               <h3 className="text-lg font-semibold mb-2">No users found</h3>
               <p className="text-muted-foreground mb-4">
-                {searchQuery ? 'Try adjusting your search' : 'Get started by adding your first user'}
+                {searchQuery ? 'Try adjusting your search' : 'No users in the system yet'}
               </p>
             </div>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Email</TableHead>
+                  <TableHead>User</TableHead>
                   <TableHead>Role</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead>Warnings</TableHead>
+                  <TableHead>Activity</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredUsers.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell className="font-medium">{item.name}</TableCell>
-                    <TableCell>{item.email}</TableCell>
+                {users.map((user) => (
+                  <TableRow key={user.id}>
                     <TableCell>
-                      <Badge variant="secondary">{item.role}</Badge>
+                      <div>
+                        <div className="font-medium">{user.displayName}</div>
+                        <div className="text-sm text-muted-foreground">{user.email}</div>
+                      </div>
                     </TableCell>
                     <TableCell>
-                      <Badge
-                        variant={item.status === 'Active' ? 'default' : 'outline'}
-                        className={
-                          item.status === 'Active'
-                            ? 'bg-success/10 text-success border-success/20'
-                            : 'bg-muted'
-                        }
-                      >
-                        {item.status}
+                      <Badge variant={user.role === 'ADMIN' ? 'default' : 'secondary'}>
+                        {user.role}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleEdit(item)}
-                          title="Edit user"
+                    <TableCell>
+                      {user.isBanned ? (
+                        <Badge variant="destructive">Banned</Badge>
+                      ) : (
+                        <Badge
+                          variant="outline"
+                          className="bg-success/10 text-success border-success/20"
                         >
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => toggleUserStatus(item.id)}
-                          title={item.status === 'Active' ? 'Disable user' : 'Enable user'}
-                        >
-                          {item.status === 'Active' ? (
-                            <UserX className="h-4 w-4 text-warning" />
-                          ) : (
-                            <UserCheck className="h-4 w-4 text-success" />
-                          )}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => resetPassword(item.id)}
-                          title="Reset password"
-                        >
-                          <Key className="h-4 w-4" />
-                        </Button>
+                          Active
+                        </Badge>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {user.moderationWarningCount > 0 ? (
+                        <Badge variant="outline" className="bg-warning/10 text-warning border-warning/20">
+                          {user.moderationWarningCount}
+                        </Badge>
+                      ) : (
+                        <Badge variant="secondary">0</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      <div className="flex gap-3">
+                        <span>{user._count.prayerRequests} prayers</span>
+                        <span>{user._count.reflections} reflections</span>
+                        <span>{user._count.moderationLogs} mods</span>
                       </div>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => fetchUserDetails(user.id)}
+                        disabled={detailsLoading}
+                        className="gap-2"
+                      >
+                        <Eye className="h-4 w-4" />
+                        View
+                      </Button>
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           )}
-          <p className="text-sm text-muted-foreground mt-4 text-center">
-            // TODO: Connect to backend API for user management operations
-          </p>
         </CardContent>
       </Card>
 
-      {/* Edit/Add Dialog */}
-      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{selectedItem ? 'Edit User' : 'Add New User'}</DialogTitle>
-            <DialogDescription>
-              Fill in the user details below
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="name">Name *</Label>
-              <Input
-                id="name"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                placeholder="Enter full name"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="email">Email *</Label>
-              <Input
-                id="email"
-                type="email"
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                placeholder="Enter email address"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="role">Role *</Label>
-              <Select
-                value={formData.role}
-                onValueChange={(value) => setFormData({ ...formData, role: value })}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select role" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Admin">Admin</SelectItem>
-                  <SelectItem value="Editor">Editor</SelectItem>
-                  <SelectItem value="Viewer">Viewer</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="status">Status *</Label>
-              <Select
-                value={formData.status}
-                onValueChange={(value) => setFormData({ ...formData, status: value })}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Active">Active</SelectItem>
-                  <SelectItem value="Disabled">Disabled</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleSave}>
-              {selectedItem ? 'Save Changes' : 'Add User'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* User Details Sheet */}
+      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+        <SheetContent className="sm:max-w-3xl overflow-y-auto">
+          {selectedUser && (
+            <>
+              <SheetHeader>
+                <SheetTitle className="flex items-center gap-2">
+                  <UsersIcon className="h-5 w-5" />
+                  User Details
+                </SheetTitle>
+                <SheetDescription>
+                  Member since {new Date(selectedUser.user.createdAt).toLocaleDateString()}
+                </SheetDescription>
+              </SheetHeader>
+              <div className="space-y-6 mt-6">
+                {/* User Info */}
+                <div>
+                  <h3 className="font-semibold mb-3 flex items-center gap-2">
+                    <UsersIcon className="h-4 w-4" />
+                    Account Information
+                  </h3>
+                  <div className="space-y-2 p-4 bg-muted rounded-lg">
+                    <div className="flex justify-between">
+                      <span className="text-sm font-medium">Name:</span>
+                      <span className="text-sm">{selectedUser.user.displayName}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-sm font-medium">Email:</span>
+                      <span className="text-sm">{selectedUser.user.email}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-sm font-medium">Role:</span>
+                      <Badge variant={selectedUser.user.role === 'ADMIN' ? 'default' : 'secondary'}>
+                        {selectedUser.user.role}
+                      </Badge>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-sm font-medium">Account Status:</span>
+                      {selectedUser.user.isBanned ? (
+                        <Badge variant="destructive">Banned</Badge>
+                      ) : (
+                        <Badge variant="outline" className="bg-success/10 text-success border-success/20">
+                          Active
+                        </Badge>
+                      )}
+                    </div>
+                    {selectedUser.user.isBanned && selectedUser.user.bannedReason && (
+                      <div className="pt-2 border-t">
+                        <span className="text-sm font-medium">Ban Reason:</span>
+                        <p className="text-sm text-muted-foreground mt-1">{selectedUser.user.bannedReason}</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Moderation Stats */}
+                <div>
+                  <h3 className="font-semibold mb-3 flex items-center gap-2">
+                    <Shield className="h-4 w-4" />
+                    Moderation Statistics
+                  </h3>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="p-4 bg-muted rounded-lg">
+                      <div className="text-2xl font-bold">{selectedUser.user.moderationWarningCount}</div>
+                      <div className="text-sm text-muted-foreground">Total Warnings</div>
+                    </div>
+                    <div className="p-4 bg-muted rounded-lg">
+                      <div className="text-2xl font-bold">{selectedUser.moderationLogs.length}</div>
+                      <div className="text-sm text-muted-foreground">Moderation Checks</div>
+                    </div>
+                    <div className="p-4 bg-muted rounded-lg">
+                      <div className="text-2xl font-bold">{selectedUser.user._count.prayerRequests}</div>
+                      <div className="text-sm text-muted-foreground">Prayer Requests</div>
+                    </div>
+                    <div className="p-4 bg-muted rounded-lg">
+                      <div className="text-2xl font-bold">{selectedUser.user._count.reflections}</div>
+                      <div className="text-sm text-muted-foreground">Reflections</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Recent Moderation Logs */}
+                {selectedUser.moderationLogs.length > 0 && (
+                  <div>
+                    <h3 className="font-semibold mb-3 flex items-center gap-2">
+                      <AlertTriangle className="h-4 w-4" />
+                      Recent Moderation History (Last 20)
+                    </h3>
+                    <div className="space-y-3">
+                      {selectedUser.moderationLogs.map((log) => (
+                        <div key={log.id} className="p-4 bg-muted rounded-lg space-y-2">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              {getTierBadge(log.moderationTier)}
+                              <span className="text-sm text-muted-foreground">
+                                {new Date(log.createdAt).toLocaleString()}
+                              </span>
+                            </div>
+                          </div>
+                          {log.aiReasoning && (
+                            <p className="text-sm text-muted-foreground italic">{log.aiReasoning}</p>
+                          )}
+                          <p className="text-sm">&quot;{log.requestText.substring(0, 150)}{log.requestText.length > 150 && '...'}&quot;</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 };

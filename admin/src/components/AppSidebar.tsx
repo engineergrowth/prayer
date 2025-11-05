@@ -5,6 +5,7 @@ import {
   BookOpen,
   Users as UsersIcon,
   Flag,
+  Shield,
   ChevronDown,
   Edit,
   Calendar,
@@ -51,6 +52,7 @@ const navigationItems = [
     ],
   },
   { title: 'Prayer Reports', url: '/dashboard/prayer-reports', icon: Flag },
+  { title: 'Moderation Logs', url: '/dashboard/moderation-logs', icon: Shield },
 ];
 
 export function AppSidebar() {

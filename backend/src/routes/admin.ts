@@ -63,12 +63,14 @@ router.get('/users', authenticateToken, requireAdmin, async (req, res, next) => 
           isBanned: true,
           bannedAt: true,
           bannedReason: true,
+          moderationWarningCount: true,
           createdAt: true,
           _count: {
             select: {
               reflections: true,
               prayerRequests: true,
               reports: true,
+              moderationLogs: true,
             },
           },
         },
@@ -508,6 +510,163 @@ router.post('/users/:id/ban-from-report', authenticateToken, requireAdmin, async
       next(new ValidationError('Invalid request data', error.errors[0]?.path.join('.')));
       return;
     }
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/admin/moderation-logs:
+ *   get:
+ *     summary: Get all prayer moderation logs (admin only)
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 50
+ *       - in: query
+ *         name: tier
+ *         schema:
+ *           type: integer
+ *           enum: [1, 2, 3]
+ *       - in: query
+ *         name: userId
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Moderation logs retrieved successfully
+ */
+router.get('/moderation-logs', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const { page = '1', limit = '50', tier, userId } = req.query;
+    const pageNum = parseInt(page as string, 10);
+    const limitNum = parseInt(limit as string, 10);
+    const skip = (pageNum - 1) * limitNum;
+
+    const prisma = getPrismaClient();
+
+    const where: any = {};
+    if (tier) {
+      where.moderationTier = parseInt(tier as string, 10);
+    }
+    if (userId) {
+      where.userId = userId as string;
+    }
+
+    const [logs, total] = await Promise.all([
+      prisma.prayerModerationLog.findMany({
+        where,
+        include: {
+          user: {
+            select: {
+              id: true,
+              email: true,
+              displayName: true,
+              isBanned: true,
+              moderationWarningCount: true,
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limitNum,
+      }),
+      prisma.prayerModerationLog.count({ where }),
+    ]);
+
+    res.json({
+      logs,
+      pagination: {
+        page: pageNum,
+        limit: limitNum,
+        total,
+        totalPages: Math.ceil(total / limitNum),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/admin/users/{id}:
+ *   get:
+ *     summary: Get detailed user info including moderation logs (admin only)
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: User details retrieved successfully
+ *       404:
+ *         description: User not found
+ */
+router.get('/users/:id', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const prisma = getPrismaClient();
+
+    const user = await prisma.user.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        email: true,
+        firebaseUid: true,
+        displayName: true,
+        role: true,
+        isBanned: true,
+        bannedAt: true,
+        bannedReason: true,
+        canComment: true,
+        commentBanReason: true,
+        commentBannedAt: true,
+        moderationWarningCount: true,
+        createdAt: true,
+        updatedAt: true,
+        _count: {
+          select: {
+            reflections: true,
+            prayerRequests: true,
+            reports: true,
+            moderationLogs: true,
+          },
+        },
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundError('User not found');
+    }
+
+    // Get recent moderation logs for this user
+    const moderationLogs = await prisma.prayerModerationLog.findMany({
+      where: { userId: id },
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+    });
+
+    res.json({
+      user,
+      moderationLogs,
+    });
+  } catch (error) {
     next(error);
   }
 });

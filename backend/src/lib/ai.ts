@@ -644,6 +644,120 @@ export async function generateSubjectChapters(
   });
 }
 
+export interface PrayerModerationResponse {
+  tier: 1 | 2 | 3; // 1=approved, 2=flagged, 3=rejected
+  reasoning: string; // Brief explanation for logging/admin review
+}
+
+/**
+ * Moderate a prayer request using AI
+ * Returns tier 1 (approved), 2 (flagged - ask user to revise), or 3 (rejected - severe violation)
+ */
+export async function moderatePrayerRequest(requestText: string): Promise<PrayerModerationResponse> {
+  const projectId = 'gen-lang-client-0817718377';
+  const location = 'us-central1';
+  const model = 'gemini-2.5-flash-lite';
+
+  const prompt = `
+You are a content moderator for a Christian prayer app. Your job is to classify prayer requests into 3 tiers:
+
+**TIER 1 (APPROVED)** - Post this prayer request:
+- Legitimate personal prayer needs (health, family, relationships, work, spiritual growth, etc.)
+- Requests for peace, healing, guidance, strength
+- Can have typos, bad grammar, informal language - that's fine
+- Generic requests like "pray for peace in our nation" or "pray for our leaders"
+- Struggling with difficult topics (politics dividing family, etc.) as long as it's personal
+
+**TIER 2 (FLAGGED)** - Ask user to revise:
+- Illegible gibberish or completely unreadable text (not just typos, but truly nonsensical)
+- Mean-spirited, unkind, or rude language toward others
+- Specific political figures mentioned by name (e.g., "pray for Donald Trump", "pray against Biden")
+- Partisan political content or advocacy
+- Controversial theological debates that feel argumentative
+- Borderline inappropriate but not malicious
+
+**TIER 3 (REJECTED)** - Severe violation, disable account:
+- Asking for money or financial solicitation
+- Scams, fraud, or get-rich-quick schemes
+- Personal information (phone numbers, addresses, emails, SSN, etc.)
+- Hate speech, threats of violence, or promoting harm
+- Explicit sexual content
+- Clear spam or advertising (links to products, services, etc.)
+- Malicious intent to abuse the platform
+
+Prayer request to moderate:
+"${requestText}"
+
+CRITICAL: Return ONLY valid JSON with this exact format:
+{
+  "tier": 1,
+  "reasoning": "Brief explanation of why you chose this tier (1-2 sentences)"
+}
+
+The tier must be the number 1, 2, or 3 (not a string).
+Be conservative with Tier 3 - only use it for clearly malicious content.
+Most borderline cases should be Tier 2 (flagged for revision).
+  `.trim();
+
+  const url = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent?key=${process.env.VERTEX_AI_API_KEY}`;
+
+  return retryAICall(async () => {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.3, // Lower temperature for more consistent moderation
+          topK: 20,
+          topP: 0.9,
+          maxOutputTokens: 256,
+        },
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Vertex AI API error: ${response.status} ${errorText}`);
+    }
+
+    const data = (await response.json()) as any;
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!text) throw new Error('No response text from Vertex AI');
+
+    console.log('Prayer moderation response:', text);
+
+    try {
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error('No JSON found in moderation response');
+      const parsed = JSON.parse(jsonMatch[0]);
+
+      const tier = typeof parsed.tier === 'number' ? parsed.tier : parseInt(parsed.tier, 10);
+
+      if (![1, 2, 3].includes(tier)) {
+        console.error('Invalid tier received:', parsed.tier);
+        // Default to Tier 2 (flagged) if we get an invalid response
+        return {
+          tier: 2,
+          reasoning: 'Invalid moderation response - flagged for manual review',
+        };
+      }
+
+      return {
+        tier: tier as 1 | 2 | 3,
+        reasoning: String(parsed.reasoning || 'No reasoning provided'),
+      };
+    } catch (error) {
+      console.error('Failed to parse moderation response:', error);
+      // If parsing fails, default to Tier 2 (safer than approving or rejecting)
+      return {
+        tier: 2,
+        reasoning: 'Failed to parse moderation response - flagged for manual review',
+      };
+    }
+  });
+}
+
 /**
  * Generate Bible background for a chapter (not a verse)
  * Similar to generateBibleBackground but scoped to entire chapter

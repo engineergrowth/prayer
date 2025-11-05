@@ -67,6 +67,7 @@ model User {
   canComment      Boolean         @default(true)
   commentBanReason String?
   commentBannedAt  DateTime?
+  moderationWarningCount Int      @default(0) // Count of Tier 2 warnings
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
@@ -80,6 +81,7 @@ model User {
   verseNotes      VerseNote[]
   verseGuideHistory VerseGuideHistory[]
   chapterGuideHistory ChapterGuideHistory[]
+  moderationLogs  PrayerModerationLog[]
   // Removed Testimonies feature: likes/comments
 }
 
@@ -219,6 +221,21 @@ model PrayerMessageReport {
   @@index([reporterId])
   @@index([status])
   @@index([createdAt])
+}
+
+model PrayerModerationLog {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  requestText     String   @db.Text // What they tried to submit
+  moderationTier  Int      // 1=approved, 2=flagged, 3=rejected
+  aiReasoning     String?  @db.Text // Why AI made this decision (for admin review)
+  createdAt       DateTime @default(now())
+
+  @@index([userId])
+  @@index([moderationTier])
+  @@index([createdAt])
+  @@index([userId, moderationTier]) // For finding user's tier 2/3 logs
 }
 
 model Book {

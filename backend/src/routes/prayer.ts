@@ -4,6 +4,7 @@ import { getPrismaClient } from '../lib/database';
 import { authenticateToken } from '../middleware/auth';
 import { ValidationError, NotFoundError, ConflictError } from '../middleware/errorHandler';
 import { checkRateLimit, incrementRateLimit, getRedisClient, RATE_LIMITS } from '../lib/redis';
+import { moderatePrayerRequest } from '../lib/ai';
 
 // Utility function to format display names consistently
 function formatDisplayName(displayName: string | undefined): string {
@@ -738,6 +739,72 @@ router.post('/requests', authenticateToken, async (req, res, next) => {
         'Your account has been suspended due to a violation of our Terms of Service. If you believe this is an error, please contact support@christgrowth.com'
       );
     }
+
+    // AI Moderation - first line of defense against inappropriate content
+    console.log('Moderating prayer request:', details.substring(0, 100));
+    const moderation = await moderatePrayerRequest(details);
+    console.log('Moderation result:', moderation);
+
+    // Log moderation attempt for all tiers (admin can review patterns)
+    await prisma.prayerModerationLog.create({
+      data: {
+        userId: req.user!.id,
+        requestText: details.trim(),
+        moderationTier: moderation.tier,
+        aiReasoning: moderation.reasoning,
+      },
+    });
+
+    // TIER 3: Severe violation - disable account immediately
+    if (moderation.tier === 3) {
+      // Ban the user from creating prayer requests
+      await prisma.user.update({
+        where: { id: req.user!.id },
+        data: {
+          isBanned: true,
+          bannedAt: new Date(),
+          bannedReason: `Automatic ban: ${moderation.reasoning}`,
+        },
+      });
+
+      // Create a report for admin review (manual verification of AI decision)
+      await prisma.prayerReport.create({
+        data: {
+          requestId: '', // No request was created, but we need a placeholder
+          reporterId: req.user!.id,
+          reason: 'OTHER',
+          description: `AI Moderation Tier 3: ${moderation.reasoning}`,
+          status: 'PENDING',
+        },
+      }).catch(() => {
+        // If creating report fails (e.g., no requestId), just log it
+        console.error('Failed to create moderation report for Tier 3 violation');
+      });
+
+      throw new ConflictError(
+        'Your account has been suspended due to a severe violation of our Terms of Service. If you believe this is an error, please contact support@christgrowth.com'
+      );
+    }
+
+    // TIER 2: Flagged - ask user to revise
+    if (moderation.tier === 2) {
+      // Increment warning count
+      await prisma.user.update({
+        where: { id: req.user!.id },
+        data: {
+          moderationWarningCount: {
+            increment: 1,
+          },
+        },
+      });
+
+      throw new ValidationError(
+        'Sorry, our moderation system has flagged this request. Please rephrase your prayer request and make sure it meets our Terms of Service. Focus on personal prayer needs and avoid political figures, mean language, or spam.'
+      );
+    }
+
+    // TIER 1: Approved - continue with normal flow
+    console.log('Prayer request approved by moderation');
 
     // Check Redis rate limit: 3 prayer requests per day per user
     const allowed = await checkRateLimit(req.user!.id, 'requests');
