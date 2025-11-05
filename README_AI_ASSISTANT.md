@@ -458,8 +458,27 @@ Content management system for admins to manage:
 - Books (Add/Edit Books, Featured Books)
 - Concerts (Add/Edit Concerts, Featured Concerts)
 - Users (Add/Edit Users)
-- Review (prayer reports)
+- Prayer Reports (review prayer reports)
+- Review Station (review Tier 3 banned users)
 - Moderation Logs (AI moderation history)
+
+### Review Station
+- **Purpose**: Review Tier 3 (banned) users and take action. Tier 2 (flagged) users are not banned and don't require review - they're just asked to revise their content.
+- **Queue**: Shows unreviewed Tier 3 moderation logs in FIFO order (oldest first)
+- **Actions Available**:
+  - **Ban User**: Confirm/keep the ban (user remains banned)
+  - **Warn & Unban**: Remove the ban but keep warning count (user can continue using app)
+  - **Restore User**: Remove the ban completely (user restored to normal status)
+- **Information Displayed**:
+  - Tier 3 badge (banned)
+  - Content type (Prayer Request or Prayer Message)
+  - User information (name, email, warning count, ban status)
+  - AI reasoning for the ban
+  - Original prayer request context (for Prayer Message types)
+  - Submitted content (prayer request or encouragement message)
+- **Backend Endpoint**: `GET /api/admin/moderation-logs/unreviewed` (only returns Tier 3 logs)
+- **Review Action Endpoint**: `POST /api/admin/moderation-logs/:logId/review` (marks log as reviewed and takes action)
+- **Note**: Tier 2 users are automatically asked to revise their content and their warning count is incremented, but they are NOT banned. Only Tier 3 users are automatically banned and require admin review.
 
 ### Moderation Logs Page
 - **Filters**: Search by email/name/text, filter by tier (1/2/3), filter by type (Request/Message)
@@ -775,6 +794,8 @@ Content management system for admins to manage:
 - `GET /api/admin/users` - List users (admin only)
 - `PUT /api/admin/users/:id` - Update user (ban/unban, admin only)
 - `GET /api/admin/moderation-logs` - List AI moderation logs (filterable by tier, type)
+- `GET /api/admin/moderation-logs/unreviewed` - Get unreviewed Tier 3 moderation logs for Review Station (Tier 3 only - banned users)
+- `POST /api/admin/moderation-logs/:logId/review` - Mark moderation log as reviewed and take action (ban/unban/warn) (admin only)
 
 ---
 

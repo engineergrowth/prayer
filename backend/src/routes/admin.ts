@@ -598,7 +598,7 @@ router.get('/moderation-logs', authenticateToken, requireAdmin, async (req, res,
   }
 });
 
-// Get unreviewed moderation logs for Review Station (Tier 2 & 3 only)
+// Get unreviewed moderation logs for Review Station (Tier 3 only - banned users)
 router.get('/moderation-logs/unreviewed', authenticateToken, requireAdmin, async (req, res, next) => {
   try {
     const { limit = '20' } = req.query;
@@ -606,12 +606,13 @@ router.get('/moderation-logs/unreviewed', authenticateToken, requireAdmin, async
 
     const prisma = getPrismaClient();
 
-    // Get unreviewed Tier 2 & 3 logs, ordered by creation (oldest first - FIFO queue)
+    // Get unreviewed Tier 3 logs only (banned users), ordered by creation (oldest first - FIFO queue)
+    // Note: Tier 2 (flagged) users are not banned and don't need review - they're just asked to revise
     const [logs, total] = await Promise.all([
       prisma.prayerModerationLog.findMany({
         where: {
           reviewed: false,
-          moderationTier: { in: [2, 3] }, // Only Tier 2 (flagged) and Tier 3 (banned)
+          moderationTier: 3, // Only Tier 3 (banned) - Tier 2 users are not banned
         },
         include: {
           user: {
@@ -632,7 +633,7 @@ router.get('/moderation-logs/unreviewed', authenticateToken, requireAdmin, async
       prisma.prayerModerationLog.count({
         where: {
           reviewed: false,
-          moderationTier: { in: [2, 3] },
+          moderationTier: 3, // Only Tier 3 (banned)
         },
       }),
     ]);

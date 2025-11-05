@@ -192,7 +192,7 @@ export default function ReviewStation() {
               Review Station
             </h1>
             <p className="text-muted-foreground mt-1">
-              Review AI-flagged content and take action
+              Review Tier 3 (banned) users and take action. Tier 2 (flagged) users are not banned and don't require review.
             </p>
           </div>
           <div className="text-right">
