@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/models/prayer.dart';
+import '../../../../core/network/api_error_handler.dart';
 import '../../../../core/providers/auth_provider.dart';
 import '../widgets/prayer_request_card.dart';
 import '../widgets/prayer_task_card.dart';
@@ -924,8 +925,10 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
               } catch (e) {
                 print('Error creating prayer request: $e');
 
+                final errorInfo = ApiErrorHandler.parseError(e);
+
                 // Check if user is banned
-                if (e.toString().contains('suspended') || e.toString().contains('violation of our Terms of Service')) {
+                if (ApiErrorHandler.isBanError(e)) {
                   if (mounted) {
                     setState(() {
                       _isUserBanned = true;
@@ -933,14 +936,24 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                     });
                   }
                   Navigator.of(sheetContext).pop(false);
+
+                  // Show ban message
+                  scaffoldMessenger.showSnackBar(
+                    SnackBar(
+                      content: Text(errorInfo.message),
+                      backgroundColor: theme.colorScheme.error,
+                      duration: const Duration(seconds: 8),
+                    ),
+                  );
                   return false;
                 }
 
                 if (mounted) {
                   scaffoldMessenger.showSnackBar(
                     SnackBar(
-                      content: Text('Failed to create prayer request: ${e.toString()}'),
+                      content: Text(errorInfo.message),
                       backgroundColor: theme.colorScheme.error,
+                      duration: errorInfo.isModerationError ? const Duration(seconds: 6) : const Duration(seconds: 4),
                     ),
                   );
                   setState(() {
@@ -1450,46 +1463,79 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
               constraints: const BoxConstraints(maxWidth: 500),
               child: Column(
                 children: [
-                  // Show banned message if user is banned
+                  // Show suspended message if user is banned from prayer
                   if (_isUserBanned) ...[
                     Container(
-                      padding: const EdgeInsets.all(24),
+                      padding: const EdgeInsets.all(28),
                       decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.error.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(16),
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Theme.of(context).colorScheme.surfaceVariant,
+                            Theme.of(context).colorScheme.surface,
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color: Theme.of(context).colorScheme.error.withOpacity(0.3),
+                          color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
+                          width: 1,
                         ),
                       ),
                       child: Column(
                         children: [
-                          Icon(
-                            Icons.block,
-                            color: Theme.of(context).colorScheme.error,
-                            size: 48,
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.info_outline,
+                              color: Theme.of(context).colorScheme.primary,
+                              size: 40,
+                            ),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 20),
                           Text(
-                            'Account Suspended',
+                            'Prayer Feature Suspended',
                             style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              color: Theme.of(context).colorScheme.error,
+                              color: Theme.of(context).colorScheme.onSurface,
                               fontWeight: FontWeight.bold,
                             ),
                             textAlign: TextAlign.center,
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 16),
                           Text(
-                            'Sorry, your account has been suspended due to a violation of our Terms of Service.',
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            'Your prayer feature is currently suspended due to a possible violation of our Terms of Service.',
+                            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                               height: 1.6,
+                              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.85),
                             ),
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.primary.withOpacity(0.05),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              'You can still access the rest of the app to strengthen your relationship with Jesus.',
+                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                height: 1.5,
+                                color: Theme.of(context).colorScheme.primary,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                          const SizedBox(height: 20),
                           Text(
-                            'If you believe this is an error, please reach out to support@christgrowth.com',
+                            'If this was a mistake, please reach out to support@christgrowth.com',
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
                               height: 1.5,
                             ),
                             textAlign: TextAlign.center,
@@ -2283,10 +2329,14 @@ class _PrayerCompletionDialogState extends ConsumerState<PrayerCompletionDialog>
       widget.onMessageSubmitted(message);
     } catch (e) {
       if (mounted) {
+        final errorInfo = ApiErrorHandler.parseError(e);
+
+        // Show user-friendly error message
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to send message: ${e.toString()}'),
+            content: Text(errorInfo.message),
             backgroundColor: Theme.of(context).colorScheme.error,
+            duration: errorInfo.isModerationError ? const Duration(seconds: 6) : const Duration(seconds: 4),
           ),
         );
       }

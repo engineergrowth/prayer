@@ -33,6 +33,7 @@ This document provides comprehensive information about the Christ Growth applica
 - **Daily Reflections**: AI-powered reflections with personalized Bible verse responses
 - **Bible Study**: Full Bible reader with translations, verse notes, and AI-powered study tools
 - **Verse Guide**: Topic/mood-based verse discovery with Bible study "Jump Start" backgrounds
+- **Chapter Guide**: Topic/mood-based chapter recommendations with "Jump Start" backgrounds and direct navigation to Bible reader
 - **Content Discovery**: Books, concerts, and educational content (Bible 101)
 
 The app uses a **monorepo** structure with:
@@ -91,8 +92,8 @@ All models use UUIDs as primary keys and include `createdAt`/`updatedAt` timesta
 ### Core Models
 
 #### User
-- `id`, `email` (unique), `firebaseUid` (unique), `displayName`, `role` (USER/ADMIN), `isBanned`, `canComment`
-- Related: reflections, prayerRequests, deviceTokens, profile, matchesAsIntercessor, reports, skips, verseNotes, verseGuideHistory
+- `id`, `email` (unique), `firebaseUid` (unique), `displayName`, `role` (USER/ADMIN), `isBanned`, `bannedAt`, `bannedReason`, `canComment`, `commentBanReason`, `commentBannedAt`, `moderationWarningCount` (Tier 2 warning count)
+- Related: reflections, prayerRequests, deviceTokens, profile, matchesAsIntercessor, reports, skips, verseNotes, verseGuideHistory, chapterGuideHistory, moderationLogs
 
 #### UserProfile
 - `userId` (unique), `denominations` (string[]), `bibleTranslation` (default: "BSB"), `bibleFontSize` (default: 18.0), `includeApocrypha` (default: false)
@@ -122,6 +123,19 @@ All models use UUIDs as primary keys and include `createdAt`/`updatedAt` timesta
 - `requestId`, `intercessorUserId`, `createdAt`
 - Tracks which requests a user has skipped (rate limited to 5/day)
 
+#### PrayerMessageReport
+- `matchId`, `reporterId`, `reason` (enum), `description`, `status` (PENDING/REVIEWED/RESOLVED/DISMISSED), `reviewedBy`, `resolution`
+- Reports for inappropriate encouragement messages from intercessors
+
+#### PrayerModerationLog
+- `userId`, `type` (PRAYER_REQUEST/PRAYER_MESSAGE), `requestText` (what they submitted), `contextText` (for PRAYER_MESSAGE: original prayer request), `moderationTier` (1=approved, 2=flagged, 3=rejected), `aiReasoning`, `createdAt`
+- Logs all AI moderation decisions for prayer requests and encouragement messages
+- **Tier 1 (Approved)**: Content posted normally
+- **Tier 2 (Flagged)**: User asked to revise, warning count incremented
+- **Tier 3 (Rejected)**: User banned immediately, requires admin review to unban
+- Indexed on `userId`, `moderationTier`, `type`, `createdAt`, and `userId, moderationTier`
+- Migration file: `backend/prisma/migrations/add_moderation_type_and_context.sql`
+
 #### VerseNote
 - `userId`, `verseRef` (e.g., "John 3:16"), `verseText`, `note` (user's journal entry), `createdAt`, `updatedAt`
 - Indexed on `userId, verseRef` for quick lookup
@@ -130,6 +144,12 @@ All models use UUIDs as primary keys and include `createdAt`/`updatedAt` timesta
 - `userId`, `verseRef`, `verseText`, `subject` (topic/mood searched), `type` ("topic" or "mood"), `createdAt`
 - Used to exclude last 60 verses shown to avoid repetition in Verse Guide
 - Indexed on `userId, createdAt` and `userId, verseRef`
+
+#### ChapterGuideHistory
+- `userId`, `chapterRef` (e.g., "Romans 8"), `subject` (topic/mood searched), `type` ("topic" or "mood"), `createdAt`
+- Used to exclude last 60 chapters shown to avoid repetition in Chapter Guide
+- Indexed on `userId, createdAt` and `userId, chapterRef`
+- Migration file: `backend/prisma/migrations/add_chapter_guide_history.sql`
 
 #### Book
 - `title`, `author`, `description`, `imageUrl`, `amazonLink`, `category` (optional: Foundations/Inner Life/Faith in Action/Deep Dive/Timeless Classics), `isFeatured`, `featuredOrder` (optional)
@@ -222,6 +242,44 @@ AI-generated responses are cached for **30 days** to reduce API calls and improv
 - **Requirements**: Protestant canon only, prefer user's translation, avoid excluded verses, no commentary
 - **Usage**: Returns 1 verse, then calls `generateBibleBackground` to get Jump Start data (uses same cache)
 
+#### 5. Chapter Guide / Subject Chapters (`generateSubjectChapters`)
+- **Input**: Subject (topic or mood), type ("topic" or "mood"), user translation, excluded chapters (last 60)
+- **Output**: JSON with exactly 1 chapter: `{ subject, type, chapters: [{ ref }] }`
+- **Temperature**: 0.5
+- **Requirements**: Protestant canon only, avoid excluded chapters, returns chapter reference only (e.g., "Romans 8")
+- **Usage**: Returns 1 chapter reference, then calls `generateChapterBackground` to get Jump Start data
+- **Caching**: Chapter backgrounds cached separately with key `bible:bg:chapter:{translation}:{chapterRef}:BG_CH_V1`
+
+#### 6. Prayer Request Moderation (`moderatePrayerRequest`)
+- **Input**: Prayer request text (details field)
+- **Output**: JSON with `{ tier: 1|2|3, reasoning: string }`
+- **Temperature**: 0.3 (low for consistent moderation)
+- **Purpose**: 3-tier AI moderation system to prevent inappropriate prayer requests
+- **Tiers**:
+  - **Tier 1 (Approved)**: Genuine prayer needs, personal struggles, spiritual growth. Can have typos/informal language
+  - **Tier 2 (Flagged)**: Gibberish, mean language, political figures, preachy/judgmental tone, borderline inappropriate
+  - **Tier 3 (Rejected)**: Money requests, personal info (phone/email/address), scams, hate speech, explicit content, clear spam
+- **Actions**:
+  - Tier 1: Request posted normally
+  - Tier 2: User asked to revise, `moderationWarningCount` incremented
+  - Tier 3: User banned immediately (`isBanned = true`), requires admin to unban
+- **Logging**: All moderation decisions logged to `PrayerModerationLog` with AI reasoning
+- **Caching**: Not cached (user-specific content)
+
+#### 7. Prayer Message Moderation (`moderatePrayerMessage`)
+- **Input**: Original prayer request text (context), encouragement message
+- **Output**: JSON with `{ tier: 1|2|3, reasoning: string }`
+- **Temperature**: 0.3 (low for consistent moderation)
+- **Purpose**: Context-aware moderation of encouragement messages from intercessors
+- **Context**: Includes original prayer request so AI can verify message is appropriate response
+- **Tiers**:
+  - **Tier 1 (Approved)**: Genuine encouragement, "I prayed for you", scripture, biblical comfort. Generic messages like "Prayed!" are acceptable
+  - **Tier 2 (Flagged)**: Gibberish, mean/dismissive language, preachy/condescending, political content, inappropriate advice
+  - **Tier 3 (Rejected)**: Money requests, personal info sharing, requests to contact outside app, scams, hate speech, explicit content
+- **Actions**: Same as prayer request moderation (Tier 1 approved, Tier 2 flagged/warning, Tier 3 banned)
+- **Logging**: Logged to `PrayerModerationLog` with `type='PRAYER_MESSAGE'` and original request in `contextText`
+- **Caching**: Not cached (user-specific content)
+
 ### Retry Logic
 
 All AI API calls are wrapped in `retryAICall()` helper:
@@ -248,7 +306,9 @@ frontend/lib/
 ├── core/
 │   ├── config/          # API configuration, environment variables
 │   ├── models/           # Freezed data models
-│   ├── network/          # API client, interceptors
+│   ├── network/          # API client, interceptors, error handler
+│   │   ├── api_client.dart          # Dio-based API client
+│   │   └── api_error_handler.dart   # User-friendly error parsing
 │   ├── providers/        # Riverpod providers (auth, etc.)
 │   └── theme/            # AppTheme (colors, typography)
 ├── features/
@@ -261,7 +321,7 @@ frontend/lib/
 │   ├── explore/           # Explore menu (account, bible101, books, etc.)
 │   ├── home/             # Landing/home page
 │   ├── main/              # Bottom navigation, tab navigator
-│   ├── nav/               # Verse Guide (topics/moods)
+│   ├── nav/               # Chapter Guide (topics/moods)
 │   ├── prayer/            # Prayer requests, prayer tasks
 │   └── reflect/           # Reflections, AI responses
 └── main.dart              # App entry point, Firebase initialization
@@ -296,11 +356,16 @@ frontend/lib/
   - No auto-popup: Messages load in background, user clicks button when ready to view
 - **Count Messages**: Displayed at bottom of Prayer Task Card and Request Prayer Sheet
 
-#### Verse Guide (Nav Page)
-- **Topics**: Grid of cards (green gradients), clickable topics
-- **Moods**: Grid of cards (green gradients), clickable moods
-- **Bottom Sheet**: `VerseGuideBottomSheet` with verse + Jump Start background
+#### Chapter Guide (Nav Page)
+- **Topics**: Grid of cards (green gradients), clickable topics (no subtitle in bottom sheet)
+- **Moods**: Grid of cards (green gradients), clickable moods (shows subtitle: "When you're feeling [mood], read this chapter")
+- **Bottom Sheet**: `ChapterGuideBottomSheet` with chapter reference + Jump Start background
+- **Read Full Chapter Button**: Navigates to Bible reader at the recommended chapter
+  - Parses chapter reference (e.g., "Romans 8")
+  - Looks up book and chapter via Bible API providers
+  - Uses `context.push('/main/bible/chapter/{chapterId}')` navigation
 - **Icon**: `Icons.menu_book` (top-left)
+- **Backend Endpoint**: `/api/bible/subject-chapters` (returns 1 chapter with background)
 
 #### Bible Reader
 - **Chapter View**: Formatted verses, superscript numbers, section titles, cross-references
@@ -330,7 +395,7 @@ backend/src/
 │   └── errorHandler.ts    # Error handling, custom errors
 ├── routes/
 │   ├── auth.ts            # Authentication endpoints
-│   ├── bible.ts           # Bible reader, Jump Start, Verse Guide
+│   ├── bible.ts           # Bible reader, Jump Start, Verse Guide, Chapter Guide
 │   ├── books.ts           # Books CRUD, featured books
 │   ├── concerts.ts         # Concerts CRUD, featured concerts
 │   ├── prayer.ts           # Prayer requests, tasks, matches
@@ -380,6 +445,7 @@ Content management system for admins to manage:
 - **Concerts**: CRUD, featured concerts, autocomplete for artist/tour
 - **Users**: View/edit users, ban/unban, comment bans
 - **Review**: Review prayer reports, mark as resolved/dismissed
+- **Moderation Logs**: View AI moderation decisions for all prayer requests and messages
 
 ### Navigation (Sidebar)
 - Home (dashboard)
@@ -387,6 +453,22 @@ Content management system for admins to manage:
 - Concerts (Add/Edit Concerts, Featured Concerts)
 - Users (Add/Edit Users)
 - Review (prayer reports)
+- Moderation Logs (AI moderation history)
+
+### Moderation Logs Page
+- **Filters**: Search by email/name/text, filter by tier (1/2/3), filter by type (Request/Message)
+- **Table Columns**: Date, User, Type (Badge), Text (truncated), Tier (Badge with icon), Warnings, Status (Banned/Active), Actions
+- **Type Badges**:
+  - "Prayer Request" (primary blue)
+  - "Prayer Message" (lighter blue)
+- **Details Sheet**: Shows full moderation details
+  - Content Type badge
+  - Moderation Decision (Tier badge with icon)
+  - AI Reasoning
+  - Original Prayer Request context (for PRAYER_MESSAGE types only)
+  - Full text (dynamic label: "Prayer Request Text" or "Encouragement Message")
+  - User Information (name, email, warning count, account status)
+- **Statistics**: Shows total, approved, flagged, rejected counts
 
 ### Tech Stack
 - **React 18** + **TypeScript**
@@ -402,11 +484,30 @@ Content management system for admins to manage:
 ### 1. Prayer System
 
 **Flow:**
-1. User submits prayer request → Status: ACTIVE
+1. User submits prayer request → **AI Moderation** (3-tier system)
+   - Tier 1: Request posted (Status: ACTIVE)
+   - Tier 2: User asked to revise, warning count incremented
+   - Tier 3: User banned immediately
 2. Another user requests next task → System assigns oldest ACTIVE request
 3. Match created (PENDING) → Request status: IN_PRAYER
-4. Intercessor completes → Match status: COMPLETED, optional message
+4. Intercessor completes → **AI Moderation** (if message provided)
+   - Same 3-tier system with context of original request
+   - Tier 1: Message saved, match completed
+   - Tier 2/3: Same actions as prayer request moderation
 5. Abandoned matches (30 min) → Automatically restored to queue
+
+**AI Moderation (Both Prayer Requests & Messages):**
+- **Tier 1 (Approved)**: Genuine content, typos OK, generic encouragement acceptable
+- **Tier 2 (Flagged)**: Gibberish, mean language, political content, inappropriate advice
+  - Action: User asked to revise with user-friendly error message
+  - Warning count incremented
+  - Logged to PrayerModerationLog
+- **Tier 3 (Rejected)**: Money requests, personal info, scams, hate speech, explicit content
+  - Action: User banned immediately (`isBanned = true`)
+  - Requires admin to unban via Users page
+  - Logged to PrayerModerationLog
+- **Context-Aware**: Prayer messages include original request for better relevance checking
+- **Logging**: All moderation decisions logged with AI reasoning for admin review
 
 **Rate Limits:**
 - 15 prayers/day (praying for others)
@@ -458,23 +559,29 @@ Content management system for admins to manage:
 - Cached for 30 days
 - Rate limited to 100/day
 
-### 4. Verse Guide (Nav Tab)
+### 4. Chapter Guide (Nav Tab)
 
 **Flow:**
 1. User clicks topic or mood card
-2. Backend fetches last 60 verses shown (from VerseGuideHistory)
-3. Calls AI to get 1 relevant verse (excludes those 60)
-4. Calls `generateBibleBackground` for Jump Start data (uses cache if available)
-5. Saves to VerseGuideHistory
-6. Displays verse + Jump Start in bottom sheet
+2. Backend fetches last 60 chapters shown (from ChapterGuideHistory)
+3. Calls AI to get 1 relevant chapter (excludes those 60)
+4. Calls `generateChapterBackground` for Jump Start data (uses separate cache from verse backgrounds)
+5. Saves to ChapterGuideHistory
+6. Displays chapter reference + Jump Start in bottom sheet
+7. User can click "Read Full Chapter" button to navigate to Bible reader at that chapter
 
 **Topics/Moods:**
-- Topics: Predefined list (e.g., "Peace", "Faith", "Hope")
-- Moods: Predefined list (e.g., "Anxious", "Grateful", "Sad")
+- Topics: Predefined list (e.g., "Peace", "Faith", "Hope") - no subtitle shown
+- Moods: Predefined list (e.g., "Anxious", "Grateful", "Sad") - shows subtitle "When you're feeling [mood], read this chapter"
 - Both use same UI (grid of cards)
 
+**Navigation:**
+- "Read Full Chapter" button parses chapter reference, looks up book/chapter IDs via cached Bible providers
+- Navigates to `/main/bible/chapter/{chapterId}` with chapter reference as extra data
+- Uses Riverpod bibleBooksProvider and bookChaptersProvider (leverages frontend + backend Redis caching)
+
 **Rate Limits:**
-- 100 subject lookups/day (separate from Bible Explore)
+- 100 subject lookups/day (shared rate limit with Verse Guide under 'bible-subject')
 
 ### 5. Bible 101
 
@@ -539,20 +646,27 @@ Content management system for admins to manage:
 
 ### 1. AI Response Caching (Redis)
 
-**Bible Background Cache:**
+**Bible Background Cache (Verses):**
 - Key: `bible:bg:{translation}:{verseRef}:{promptVersion}`
 - TTL: 30 days
 - Shared between Jump Start and Verse Guide
 - Versioned (`BG_V4`) to invalidate old cache on prompt changes
+
+**Bible Background Cache (Chapters):**
+- Key: `bible:bg:chapter:{translation}:{chapterRef}:{promptVersion}`
+- TTL: 30 days
+- Separate cache from verse backgrounds
+- Versioned (`BG_CH_V1`) to invalidate old cache on prompt changes
+- Used by Chapter Guide feature
 
 **Cache Flow:**
 1. Check Redis before AI call
 2. If cached → Return immediately
 3. If not cached → Call AI, cache result, return
 
-### 2. Verse History (Database)
+### 2. Verse/Chapter History (Database)
 
-**Purpose**: Avoid repeating verses
+**Purpose**: Avoid repeating verses and chapters
 
 **Reflection Responses:**
 - Excludes last 15 verses (from ReflectionResponse table)
@@ -560,6 +674,10 @@ Content management system for admins to manage:
 
 **Verse Guide:**
 - Excludes last 60 verses (from VerseGuideHistory table)
+- Query: `ORDER BY createdAt DESC LIMIT 60`
+
+**Chapter Guide:**
+- Excludes last 60 chapters (from ChapterGuideHistory table)
 - Query: `ORDER BY createdAt DESC LIMIT 60`
 
 ### 3. User Preferences
@@ -634,6 +752,7 @@ Content management system for admins to manage:
 - `POST /api/bible/background` - Get Jump Start background (100/day limit)
 - `POST /api/bible/explore` - Get Bible Explore deep study (100/day limit)
 - `POST /api/bible/subject-verses` - Get verse for topic/mood (100/day limit)
+- `POST /api/bible/subject-chapters` - Get chapter for topic/mood with background (100/day limit, shared with subject-verses)
 - `GET /api/bible/notes` - List user's verse notes
 - `POST /api/bible/notes` - Create/update verse note
 
@@ -649,6 +768,7 @@ Content management system for admins to manage:
 - `PUT /api/admin/reports/:id` - Update report status (admin only)
 - `GET /api/admin/users` - List users (admin only)
 - `PUT /api/admin/users/:id` - Update user (ban/unban, admin only)
+- `GET /api/admin/moderation-logs` - List AI moderation logs (filterable by tier, type)
 
 ---
 
@@ -671,18 +791,44 @@ All AI generation functions wrapped:
 - `generateBibleBackground`
 - `generateSubjectVerses`
 
-### Error Types
+### Error Types & Codes
 
-**Custom Errors:**
-- `ValidationError`: Zod validation failures (400)
+**Backend Custom Errors:**
+- `ValidationError`: Zod validation failures (400) - Optional `code` parameter
 - `NotFoundError`: Resource not found (404)
-- `ConflictError`: Rate limit exceeded, duplicate (409)
+- `ConflictError`: Rate limit exceeded, duplicate (409) - Optional `code` parameter
 - `ForbiddenError`: Permission denied (403)
 
-**Error Handler:**
-- Middleware converts errors to HTTP responses
-- Logs errors for debugging
-- Returns user-friendly messages
+**Error Codes (Backend):**
+Specific codes for moderation errors:
+- `MODERATION_TIER_2_FLAGGED`: Content flagged for revision (ValidationError, 400)
+- `MODERATION_TIER_3_BANNED`: User banned for severe violation (ConflictError, 409)
+
+**Error Response Format (Backend):**
+```json
+{
+  "error": "User-friendly message",
+  "code": "MODERATION_TIER_2_FLAGGED",  // Optional
+  "field": "details",                   // Optional (ValidationError only)
+  "timestamp": "2025-01-01T00:00:00.000Z"
+}
+```
+
+**Frontend Error Handling:**
+- `ApiErrorHandler.parseError()`: Parses DioException and returns user-friendly `ApiErrorInfo`
+- **Predefined Messages**:
+  - **Tier 2**: "Please revise your content to be kind, supportive, and appropriate..."
+  - **Tier 3**: "Your account has been temporarily suspended... contact support@christgrowth.com"
+  - **Network Errors**: Timeout, connection errors with helpful messages
+- **Helper Methods**:
+  - `ApiErrorHandler.isBanError(error)`: Returns true for Tier 3 bans
+  - `ApiErrorHandler.isFlaggedError(error)`: Returns true for Tier 2 flags
+- **Duration**: Moderation errors shown for 6-8 seconds (longer for user to read)
+
+**Error Handler Middleware:**
+- Converts custom errors to HTTP responses with codes
+- Logs errors for debugging (different levels for 4xx vs 5xx)
+- Returns consistent error format
 
 ---
 
@@ -834,6 +980,30 @@ All AI generation functions wrapped:
 9. **Retry Logic**: All AI calls use `retryAICall()` wrapper for automatic retry on JSON parsing errors.
 
 10. **Firebase Auth**: All authenticated endpoints use `authenticateToken` middleware. Admin endpoints also use `requireAdmin`.
+
+11. **AI Moderation**: All prayer requests and encouragement messages are moderated using 3-tier AI system:
+    - Always use `moderatePrayerRequest()` or `moderatePrayerMessage()` before saving content
+    - Tier 3 bans require immediate action (`isBanned = true`, set `bannedAt` and `bannedReason`)
+    - All moderation decisions must be logged to `PrayerModerationLog` for admin review
+    - Prayer message moderation is context-aware (includes original prayer request)
+
+12. **Error Codes**: When adding moderation or validation errors:
+    - Use error codes (e.g., `MODERATION_TIER_2_FLAGGED`, `MODERATION_TIER_3_BANNED`)
+    - Update `ApiErrorHandler` in frontend with predefined user-friendly messages
+    - Backend error responses include `code` field for frontend parsing
+    - Frontend uses `ApiErrorHandler.parseError()` for all error handling
+
+13. **User-Friendly Errors**: Never show raw error messages to users:
+    - Backend provides technical error messages with codes
+    - Frontend converts to friendly, actionable messages
+    - Moderation errors shown for longer duration (6-8 seconds)
+    - Ban messages include support contact information
+
+14. **Admin Transparency**: Moderation decisions visible to admins:
+    - All AI moderation logged with reasoning
+    - Admin can filter by tier (1/2/3) and type (Request/Message)
+    - Context shown for prayer message moderation (original request)
+    - Warning counts tracked per user for pattern identification
 
 ---
 

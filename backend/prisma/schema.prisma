@@ -53,6 +53,11 @@ enum ModerationStatus {
   FLAGGED
 }
 
+enum ModerationType {
+  PRAYER_REQUEST
+  PRAYER_MESSAGE
+}
+
 // --- Models ---
 
 model User {
@@ -224,16 +229,19 @@ model PrayerMessageReport {
 }
 
 model PrayerModerationLog {
-  id              String   @id @default(uuid())
+  id              String          @id @default(uuid())
   userId          String
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  requestText     String   @db.Text // What they tried to submit
-  moderationTier  Int      // 1=approved, 2=flagged, 3=rejected
-  aiReasoning     String?  @db.Text // Why AI made this decision (for admin review)
-  createdAt       DateTime @default(now())
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type            ModerationType  @default(PRAYER_REQUEST) // What is being moderated
+  requestText     String          @db.Text // What they tried to submit (prayer request OR message)
+  contextText     String?         @db.Text // For PRAYER_MESSAGE: the original prayer request being responded to
+  moderationTier  Int             // 1=approved, 2=flagged, 3=rejected
+  aiReasoning     String?         @db.Text // Why AI made this decision (for admin review)
+  createdAt       DateTime        @default(now())
 
   @@index([userId])
   @@index([moderationTier])
+  @@index([type])
   @@index([createdAt])
   @@index([userId, moderationTier]) // For finding user's tier 2/3 logs
 }

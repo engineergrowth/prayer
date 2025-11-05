@@ -17,8 +17,18 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
-import { Search, Eye, Users as UsersIcon, Loader2, AlertTriangle, Shield } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Search, Eye, Users as UsersIcon, Loader2, AlertTriangle, Shield, Ban, UserCheck } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 import axios from 'axios';
 import { useToast } from '@/hooks/use-toast';
 import { getAuthToken } from '@/lib/auth';
@@ -81,6 +91,9 @@ const Users = () => {
   const [selectedUser, setSelectedUser] = useState<UserDetailsResponse | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [detailsLoading, setDetailsLoading] = useState(false);
+  const [banDialogOpen, setBanDialogOpen] = useState(false);
+  const [banReason, setBanReason] = useState('');
+  const [actionLoading, setActionLoading] = useState(false);
   const { toast } = useToast();
 
   const fetchUsers = async () => {
@@ -152,6 +165,97 @@ const Users = () => {
 
   const handleSearch = () => {
     fetchUsers();
+  };
+
+  const handleBanUser = async () => {
+    if (!selectedUser || !banReason.trim()) {
+      toast({
+        title: 'Error',
+        description: 'Please provide a reason for banning this user',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    try {
+      setActionLoading(true);
+      const token = await getAuthToken();
+      if (!token) {
+        throw new Error('Not authenticated');
+      }
+
+      await axios.post(
+        `${API_URL}/admin/users/${selectedUser.user.id}/ban-from-report`,
+        {
+          reason: banReason,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      toast({
+        title: 'Success',
+        description: 'User has been banned successfully',
+      });
+
+      setBanDialogOpen(false);
+      setBanReason('');
+      setSheetOpen(false);
+      setSelectedUser(null);
+      await fetchUsers();
+    } catch (error: any) {
+      console.error('Error banning user:', error);
+      toast({
+        title: 'Error',
+        description: error.response?.data?.error || 'Failed to ban user',
+        variant: 'destructive',
+      });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleUnbanUser = async () => {
+    if (!selectedUser) return;
+
+    try {
+      setActionLoading(true);
+      const token = await getAuthToken();
+      if (!token) {
+        throw new Error('Not authenticated');
+      }
+
+      await axios.post(
+        `${API_URL}/admin/users/${selectedUser.user.id}/unban`,
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      toast({
+        title: 'Success',
+        description: 'User has been unbanned successfully',
+      });
+
+      setSheetOpen(false);
+      setSelectedUser(null);
+      await fetchUsers();
+    } catch (error: any) {
+      console.error('Error unbanning user:', error);
+      toast({
+        title: 'Error',
+        description: error.response?.data?.error || 'Failed to unban user',
+        variant: 'destructive',
+      });
+    } finally {
+      setActionLoading(false);
+    }
   };
 
   const getTierBadge = (tier: 1 | 2 | 3) => {
@@ -334,6 +438,35 @@ const Users = () => {
                   </div>
                 </div>
 
+                {/* Admin Actions */}
+                <div className="flex gap-3">
+                  {selectedUser.user.isBanned ? (
+                    <Button
+                      onClick={handleUnbanUser}
+                      disabled={actionLoading}
+                      className="flex-1 gap-2"
+                      variant="default"
+                    >
+                      {actionLoading ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <UserCheck className="h-4 w-4" />
+                      )}
+                      Unban User
+                    </Button>
+                  ) : (
+                    <Button
+                      onClick={() => setBanDialogOpen(true)}
+                      disabled={actionLoading}
+                      className="flex-1 gap-2"
+                      variant="destructive"
+                    >
+                      <Ban className="h-4 w-4" />
+                      Ban User
+                    </Button>
+                  )}
+                </div>
+
                 {/* Moderation Stats */}
                 <div>
                   <h3 className="font-semibold mb-3 flex items-center gap-2">
@@ -392,6 +525,62 @@ const Users = () => {
           )}
         </SheetContent>
       </Sheet>
+
+      {/* Ban User Dialog */}
+      <Dialog open={banDialogOpen} onOpenChange={setBanDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Ban className="h-5 w-5 text-destructive" />
+              Ban User
+            </DialogTitle>
+            <DialogDescription>
+              This will prevent the user from creating prayer requests and praying for others.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="banReason">Ban Reason *</Label>
+              <Textarea
+                id="banReason"
+                value={banReason}
+                onChange={(e) => setBanReason(e.target.value)}
+                placeholder="Enter the reason for banning this user..."
+                className="min-h-[100px]"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setBanDialogOpen(false);
+                setBanReason('');
+              }}
+              disabled={actionLoading}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleBanUser}
+              disabled={actionLoading || !banReason.trim()}
+            >
+              {actionLoading ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  Banning...
+                </>
+              ) : (
+                <>
+                  <Ban className="h-4 w-4 mr-2" />
+                  Ban User
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

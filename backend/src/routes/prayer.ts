@@ -4,7 +4,7 @@ import { getPrismaClient } from '../lib/database';
 import { authenticateToken } from '../middleware/auth';
 import { ValidationError, NotFoundError, ConflictError } from '../middleware/errorHandler';
 import { checkRateLimit, incrementRateLimit, getRedisClient, RATE_LIMITS } from '../lib/redis';
-import { moderatePrayerRequest } from '../lib/ai';
+import { moderatePrayerRequest, moderatePrayerMessage } from '../lib/ai';
 
 // Utility function to format display names consistently
 function formatDisplayName(displayName: string | undefined): string {
@@ -331,10 +331,80 @@ router.post('/matches/:matchId/complete', authenticateToken, async (req, res, ne
         intercessorUserId: req.user!.id,
         status: 'PENDING',
       },
+      include: {
+        request: {
+          select: {
+            details: true,
+          },
+        },
+      },
     });
 
     if (!match) {
       throw new NotFoundError('Prayer match');
+    }
+
+    let finalMessage = message?.trim() || null;
+
+    // AI Moderation - if user provided a message, moderate it
+    if (finalMessage) {
+      console.log('Moderating prayer message:', finalMessage.substring(0, 100));
+      const moderation = await moderatePrayerMessage(
+        match.request.details || 'Prayer request',
+        finalMessage
+      );
+      console.log('Message moderation result:', moderation);
+
+      // Log moderation attempt for all tiers
+      await prisma.prayerModerationLog.create({
+        data: {
+          userId: req.user!.id,
+          type: 'PRAYER_MESSAGE',
+          requestText: finalMessage,
+          contextText: match.request.details || null,
+          moderationTier: moderation.tier,
+          aiReasoning: moderation.reasoning,
+        },
+      });
+
+      // TIER 3: Severe violation - ban user immediately
+      if (moderation.tier === 3) {
+        await prisma.user.update({
+          where: { id: req.user!.id },
+          data: {
+            isBanned: true,
+            bannedAt: new Date(),
+            bannedReason: `Automatic ban (inappropriate prayer message): ${moderation.reasoning}`,
+          },
+        });
+
+        throw new ConflictError(
+          'Your account has been suspended due to a severe violation of our Terms of Service. If you believe this is an error, please contact support@christgrowth.com',
+          'MODERATION_TIER_3_BANNED'
+        );
+      }
+
+      // TIER 2: Flagged - reject message, ask user to revise
+      if (moderation.tier === 2) {
+        // Increment warning count
+        await prisma.user.update({
+          where: { id: req.user!.id },
+          data: {
+            moderationWarningCount: {
+              increment: 1,
+            },
+          },
+        });
+
+        throw new ValidationError(
+          'Sorry, your encouragement message has been flagged by our moderation system. Please revise your message to be kind, supportive, and appropriate. Avoid personal information, spam, or mean language.',
+          undefined,
+          'MODERATION_TIER_2_FLAGGED'
+        );
+      }
+
+      // TIER 1: Approved - continue with normal flow
+      console.log('Prayer message approved by moderation');
     }
 
     // Atomically update match, mark request as answered, and return to ACTIVE status
@@ -345,7 +415,7 @@ router.post('/matches/:matchId/complete', authenticateToken, async (req, res, ne
         data: {
           status: 'COMPLETED',
           completedAt: new Date(),
-          message: message?.trim() || null,
+          message: finalMessage,
         },
       }),
       prisma.prayerRequest.update({
@@ -782,7 +852,8 @@ router.post('/requests', authenticateToken, async (req, res, next) => {
       });
 
       throw new ConflictError(
-        'Your account has been suspended due to a severe violation of our Terms of Service. If you believe this is an error, please contact support@christgrowth.com'
+        'Your account has been suspended due to a severe violation of our Terms of Service. If you believe this is an error, please contact support@christgrowth.com',
+        'MODERATION_TIER_3_BANNED'
       );
     }
 
@@ -799,7 +870,9 @@ router.post('/requests', authenticateToken, async (req, res, next) => {
       });
 
       throw new ValidationError(
-        'Sorry, our moderation system has flagged this request. Please rephrase your prayer request and make sure it meets our Terms of Service. Focus on personal prayer needs and avoid political figures, mean language, or spam.'
+        'Sorry, our moderation system has flagged this request. Please rephrase your prayer request and make sure it meets our Terms of Service. Focus on personal prayer needs and avoid political figures, mean language, or spam.',
+        undefined,
+        'MODERATION_TIER_2_FLAGGED'
       );
     }
 

@@ -35,7 +35,9 @@ const API_URL = import.meta.env.VITE_API_URL;
 interface ModerationLog {
   id: string;
   userId: string;
+  type: 'PRAYER_REQUEST' | 'PRAYER_MESSAGE';
   requestText: string;
+  contextText: string | null;
   moderationTier: 1 | 2 | 3;
   aiReasoning: string | null;
   createdAt: string;
@@ -63,6 +65,7 @@ const ModerationLogs = () => {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [tierFilter, setTierFilter] = useState<string>('all');
+  const [typeFilter, setTypeFilter] = useState<string>('all');
   const [selectedLog, setSelectedLog] = useState<ModerationLog | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const { toast } = useToast();
@@ -82,6 +85,10 @@ const ModerationLogs = () => {
 
       if (tierFilter !== 'all') {
         params.tier = tierFilter;
+      }
+
+      if (typeFilter !== 'all') {
+        params.type = typeFilter;
       }
 
       const response = await axios.get<PaginatedResponse>(`${API_URL}/admin/moderation-logs`, {
@@ -106,7 +113,7 @@ const ModerationLogs = () => {
 
   useEffect(() => {
     fetchLogs();
-  }, [tierFilter]);
+  }, [tierFilter, typeFilter]);
 
   const handleViewDetails = (log: ModerationLog) => {
     setSelectedLog(log);
@@ -139,6 +146,22 @@ const ModerationLogs = () => {
     }
   };
 
+  const getTypeBadge = (type: 'PRAYER_REQUEST' | 'PRAYER_MESSAGE') => {
+    if (type === 'PRAYER_REQUEST') {
+      return (
+        <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20">
+          Prayer Request
+        </Badge>
+      );
+    } else {
+      return (
+        <Badge variant="outline" className="bg-blue-500/10 text-blue-600 border-blue-500/20">
+          Prayer Message
+        </Badge>
+      );
+    }
+  };
+
   const filteredLogs = logs.filter((log) => {
     const matchesSearch =
       log.user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -156,7 +179,7 @@ const ModerationLogs = () => {
             Prayer Moderation Logs
           </h1>
           <p className="text-muted-foreground mt-1">
-            View AI moderation decisions for prayer requests
+            View AI moderation decisions for prayer requests and encouragement messages
           </p>
         </div>
       </div>
@@ -182,6 +205,16 @@ const ModerationLogs = () => {
                 <SelectItem value="1">Tier 1 (Approved)</SelectItem>
                 <SelectItem value="2">Tier 2 (Flagged)</SelectItem>
                 <SelectItem value="3">Tier 3 (Rejected)</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={typeFilter} onValueChange={setTypeFilter}>
+              <SelectTrigger className="w-[200px]">
+                <SelectValue placeholder="Filter by type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Types</SelectItem>
+                <SelectItem value="PRAYER_REQUEST">Prayer Requests</SelectItem>
+                <SelectItem value="PRAYER_MESSAGE">Prayer Messages</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -225,7 +258,8 @@ const ModerationLogs = () => {
                   <TableRow>
                     <TableHead>Date</TableHead>
                     <TableHead>User</TableHead>
-                    <TableHead>Prayer Text</TableHead>
+                    <TableHead>Type</TableHead>
+                    <TableHead>Text</TableHead>
                     <TableHead>Tier</TableHead>
                     <TableHead>Warnings</TableHead>
                     <TableHead>Status</TableHead>
@@ -250,6 +284,7 @@ const ModerationLogs = () => {
                           <div className="text-sm text-muted-foreground">{log.user.email}</div>
                         </div>
                       </TableCell>
+                      <TableCell>{getTypeBadge(log.type)}</TableCell>
                       <TableCell className="max-w-md">
                         <div className="truncate" title={log.requestText}>
                           {log.requestText.substring(0, 80)}
@@ -304,6 +339,14 @@ const ModerationLogs = () => {
                 </SheetDescription>
               </SheetHeader>
               <div className="space-y-6 mt-6">
+                {/* Type Badge */}
+                <div>
+                  <h3 className="font-semibold mb-2">Content Type</h3>
+                  <div className="flex items-center gap-2">
+                    {getTypeBadge(selectedLog.type)}
+                  </div>
+                </div>
+
                 {/* Tier Badge */}
                 <div>
                   <h3 className="font-semibold mb-2">Moderation Decision</h3>
@@ -322,9 +365,21 @@ const ModerationLogs = () => {
                   </div>
                 )}
 
+                {/* Context Text - Show for Prayer Messages */}
+                {selectedLog.type === 'PRAYER_MESSAGE' && selectedLog.contextText && (
+                  <div>
+                    <h3 className="font-semibold mb-2">Original Prayer Request (Context)</h3>
+                    <div className="p-4 bg-muted rounded-lg">
+                      <p className="text-sm whitespace-pre-wrap">{selectedLog.contextText}</p>
+                    </div>
+                  </div>
+                )}
+
                 {/* Prayer Text */}
                 <div>
-                  <h3 className="font-semibold mb-2">Prayer Request Text</h3>
+                  <h3 className="font-semibold mb-2">
+                    {selectedLog.type === 'PRAYER_MESSAGE' ? 'Encouragement Message' : 'Prayer Request Text'}
+                  </h3>
                   <div className="p-4 bg-muted rounded-lg">
                     <p className="text-sm whitespace-pre-wrap">{selectedLog.requestText}</p>
                   </div>

@@ -759,6 +759,128 @@ Most borderline cases should be Tier 2 (flagged for revision).
 }
 
 /**
+ * Moderate a prayer encouragement message using AI
+ * Returns tier 1 (approved), 2 (flagged - ask user to revise), or 3 (rejected - severe violation)
+ * Takes the original prayer request as context to ensure the message is relevant and appropriate
+ */
+export async function moderatePrayerMessage(
+  prayerRequestText: string,
+  encouragementMessage: string
+): Promise<PrayerModerationResponse> {
+  const projectId = 'gen-lang-client-0817718377';
+  const location = 'us-central1';
+  const model = 'gemini-2.5-flash-lite';
+
+  const prompt = `
+You are a content moderator for a Christian prayer app. A user just prayed for someone else's prayer request and wants to leave an encouragement message. Your job is to classify the message into 3 tiers:
+
+**ORIGINAL PRAYER REQUEST (for context):**
+"${prayerRequestText}"
+
+**ENCOURAGEMENT MESSAGE TO MODERATE:**
+"${encouragementMessage}"
+
+**TIER 1 (APPROVED)** - Send this message:
+- Genuine encouragement, support, or biblical comfort
+- "I prayed for you", "God is with you", "Trusting Jesus for your healing"
+- Scripture references or biblical encouragement
+- Can have typos, bad grammar, informal language - that's fine
+- Doesn't have to directly address the specific request (e.g., "I prayed for you" is fine even if request is specific)
+- Generic messages like "Prayed!" or "God bless" are acceptable
+
+**TIER 2 (FLAGGED)** - Ask user to revise:
+- Illegible gibberish or completely unreadable text (not just typos, but truly nonsensical)
+- Mean-spirited, unkind, dismissive, or judgmental language
+- "Your fault", "You deserve this", "God is punishing you"
+- Preachy or condescending tone
+- Specific political content or partisan messaging
+- Controversial theological debates
+- Advice that seems inappropriate (medical, legal, financial advice)
+- Off-topic spam or advertisements
+- Borderline inappropriate but not malicious
+
+**TIER 3 (REJECTED)** - Severe violation, disable account:
+- Asking for money or financial solicitation
+- Personal information sharing (phone numbers, addresses, emails, social media handles)
+- Explicit requests to contact outside the app
+- Scams, fraud, or get-rich-quick schemes
+- Hate speech, threats of violence, or promoting harm
+- Explicit sexual content
+- Clear spam or advertising (links to products, services, etc.)
+- Malicious intent to abuse the platform
+
+CRITICAL: Return ONLY valid JSON with this exact format:
+{
+  "tier": 1,
+  "reasoning": "Brief explanation of why you chose this tier (1-2 sentences)"
+}
+
+The tier must be the number 1, 2, or 3 (not a string).
+Be conservative with Tier 3 - only use it for clearly malicious content.
+Most borderline cases should be Tier 2 (flagged for revision).
+Generic encouragement like "Prayed!" or "God bless you" should be Tier 1 (approved).
+  `.trim();
+
+  const url = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent?key=${process.env.VERTEX_AI_API_KEY}`;
+
+  return retryAICall(async () => {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.3, // Lower temperature for more consistent moderation
+          topK: 20,
+          topP: 0.9,
+          maxOutputTokens: 256,
+        },
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Vertex AI API error: ${response.status} ${errorText}`);
+    }
+
+    const data = (await response.json()) as any;
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!text) throw new Error('No response text from Vertex AI');
+
+    console.log('Prayer message moderation response:', text);
+
+    try {
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error('No JSON found in moderation response');
+      const parsed = JSON.parse(jsonMatch[0]);
+
+      const tier = typeof parsed.tier === 'number' ? parsed.tier : parseInt(parsed.tier, 10);
+
+      if (![1, 2, 3].includes(tier)) {
+        console.error('Invalid tier received:', parsed.tier);
+        // Default to Tier 2 (flagged) if we get an invalid response
+        return {
+          tier: 2,
+          reasoning: 'Invalid moderation response - flagged for manual review',
+        };
+      }
+
+      return {
+        tier: tier as 1 | 2 | 3,
+        reasoning: String(parsed.reasoning || 'No reasoning provided'),
+      };
+    } catch (error) {
+      console.error('Failed to parse message moderation response:', error);
+      // If parsing fails, default to Tier 2 (safer than approving or rejecting)
+      return {
+        tier: 2,
+        reasoning: 'Failed to parse moderation response - flagged for manual review',
+      };
+    }
+  });
+}
+
+/**
  * Generate Bible background for a chapter (not a verse)
  * Similar to generateBibleBackground but scoped to entire chapter
  */

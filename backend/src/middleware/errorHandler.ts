@@ -7,15 +7,18 @@ const logger = pino();
 export interface AppError extends Error {
   statusCode?: number;
   isOperational?: boolean;
+  code?: string;
 }
 
 export class ValidationError extends Error implements AppError {
   statusCode = 400;
   isOperational = true;
-  
-  constructor(message: string, public field?: string) {
+  code?: string;
+
+  constructor(message: string, public field?: string, code?: string) {
     super(message);
     this.name = 'ValidationError';
+    this.code = code;
   }
 }
 
@@ -52,10 +55,12 @@ export class ForbiddenError extends Error implements AppError {
 export class ConflictError extends Error implements AppError {
   statusCode = 409;
   isOperational = true;
-  
-  constructor(message: string) {
+  code?: string;
+
+  constructor(message: string, code?: string) {
     super(message);
     this.name = 'ConflictError';
+    this.code = code;
   }
 }
 
@@ -68,12 +73,14 @@ export function errorHandler(
   let statusCode = 500;
   let message = 'Internal server error';
   let field: string | undefined;
+  let code: string | undefined;
 
   // Handle known error types
   if (error instanceof ValidationError) {
     statusCode = error.statusCode;
     message = error.message;
     field = error.field;
+    code = error.code;
   } else if (error instanceof NotFoundError) {
     statusCode = error.statusCode;
     message = error.message;
@@ -86,6 +93,7 @@ export function errorHandler(
   } else if (error instanceof ConflictError) {
     statusCode = error.statusCode;
     message = error.message;
+    code = error.code;
   } else if (error instanceof ZodError) {
     statusCode = 400;
     message = 'Validation error';
@@ -121,6 +129,10 @@ export function errorHandler(
     error: message,
     timestamp: new Date().toISOString(),
   };
+
+  if (code) {
+    response.code = code;
+  }
 
   if (field) {
     response.field = field;
