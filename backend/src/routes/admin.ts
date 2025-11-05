@@ -701,6 +701,9 @@ router.post('/moderation-logs/:logId/review', authenticateToken, requireAdmin, a
           // Warning count already incremented when Tier 2 was logged
         },
       });
+    } else {
+      // This should never happen due to validation above, but TypeScript needs this
+      return res.status(400).json({ error: 'Invalid action' });
     }
 
     // Mark the log as reviewed
@@ -713,7 +716,7 @@ router.post('/moderation-logs/:logId/review', authenticateToken, requireAdmin, a
       },
     });
 
-    res.json({
+    return res.json({
       success: true,
       message: `Successfully ${action}ned user and marked as reviewed`,
     });
