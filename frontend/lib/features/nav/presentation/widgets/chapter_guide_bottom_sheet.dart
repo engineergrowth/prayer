@@ -1,6 +1,10 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../bible/providers/bible_provider.dart';
 
-class ChapterGuideBottomSheet extends StatelessWidget {
+class ChapterGuideBottomSheet extends ConsumerWidget {
   final String title;
   final String? subtitle;
   final String chapterRef;
@@ -14,11 +18,76 @@ class ChapterGuideBottomSheet extends StatelessWidget {
     required this.background,
   });
 
+  Future<void> _navigateToChapter(BuildContext context, WidgetRef ref) async {
+    try {
+      // Parse the chapter reference (e.g., "Genesis 1" -> book: "Genesis", chapter: "1")
+      final parts = chapterRef.split(' ');
+      if (parts.length < 2) {
+        throw Exception('Invalid chapter reference format');
+      }
+
+      final chapterNumber = parts.last;
+      final bookName = parts.sublist(0, parts.length - 1).join(' ');
+
+      // Show loading indicator
+      if (!context.mounted) return;
+      unawaited(showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => const Center(child: CircularProgressIndicator()),
+      ));
+
+      // Get all books
+      final books = await ref.read(bibleBooksProvider.future);
+
+      // Find the matching book (case-insensitive)
+      final matchingBook = books.firstWhere(
+        (book) => book.name.toLowerCase() == bookName.toLowerCase() ||
+                  book.abbreviation.toLowerCase() == bookName.toLowerCase(),
+        orElse: () => throw Exception('Book not found: $bookName'),
+      );
+
+      // Get chapters for this book
+      final chapters = await ref.read(bookChaptersProvider(matchingBook.id).future);
+
+      // Find the matching chapter
+      final matchingChapter = chapters.firstWhere(
+        (chapter) => chapter.number == chapterNumber,
+        orElse: () => throw Exception('Chapter not found: $chapterNumber'),
+      );
+
+      // Close loading dialog
+      if (!context.mounted) return;
+      Navigator.of(context).pop();
+
+      // Close the bottom sheet
+      if (!context.mounted) return;
+      Navigator.of(context).pop();
+
+      // Navigate to the chapter
+      if (!context.mounted) return;
+      unawaited(context.push(
+        '/main/bible/chapter/${matchingChapter.id}',
+        extra: matchingChapter.reference,
+      ));
+    } catch (e) {
+      // Close loading dialog if open
+      if (context.mounted) {
+        Navigator.of(context).pop();
+      }
+
+      // Show error
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error navigating to chapter: $e')),
+      );
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final isSmallScreen = MediaQuery.of(context).size.width < 600;
-    final isBackground = background['textualContext'] != null;
 
     return Container(
       decoration: BoxDecoration(
@@ -111,13 +180,7 @@ class ChapterGuideBottomSheet extends StatelessWidget {
                           SizedBox(
                             width: double.infinity,
                             child: ElevatedButton.icon(
-                              onPressed: () {
-                                // TODO: Navigate to Bible reader at this chapter
-                                // This would require parsing the chapter ref and navigating to the chapter view
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Navigate to chapter - coming soon')),
-                                );
-                              },
+                              onPressed: () => _navigateToChapter(context, ref),
                               icon: const Icon(Icons.auto_stories),
                               label: const Text('Read Full Chapter'),
                               style: ElevatedButton.styleFrom(

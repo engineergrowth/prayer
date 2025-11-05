@@ -154,7 +154,7 @@ class _NavPageState extends ConsumerState<NavPage> {
           if (!mounted) return;
           final subtitle = type == 'mood'
               ? "When you're feeling $subject, read this chapter."
-              : 'Chapter on $subject';
+              : null;
 
           await showModalBottomSheet(
             context: context,
