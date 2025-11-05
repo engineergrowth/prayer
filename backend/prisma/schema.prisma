@@ -154,11 +154,14 @@ model PrayerMatch {
   status            PrayerMatchStatus @default(PENDING)
   createdAt         DateTime        @default(now())
   completedAt       DateTime?
-  
+
   // Optional encouraging message from the intercessor
   message           String?
   messageSeen       Boolean         @default(false)
   messageSeenAt     DateTime?
+
+  // Reports for inappropriate messages
+  messageReports    PrayerMessageReport[]
 
   // Indexes for optimal performance at scale
   @@index([requestId])
@@ -197,6 +200,25 @@ model PrayerSkip {
 
   @@index([intercessorUserId, createdAt])
   @@index([requestId])
+}
+
+model PrayerMessageReport {
+  id            String        @id @default(uuid())
+  matchId       String
+  match         PrayerMatch   @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  reporterId    String
+  reason        ReportReason
+  description   String?       // Optional additional details
+  status        ReportStatus  @default(PENDING)
+  createdAt     DateTime      @default(now())
+  reviewedAt    DateTime?
+  reviewedBy    String?       // Admin who reviewed it
+  resolution    String?       // Admin's resolution notes
+
+  @@index([matchId])
+  @@index([reporterId])
+  @@index([status])
+  @@index([createdAt])
 }
 
 model Book {

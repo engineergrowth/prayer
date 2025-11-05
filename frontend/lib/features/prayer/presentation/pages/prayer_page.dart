@@ -315,7 +315,9 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
     final result = await showDialog<List<String>>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => PrayerMessagesInboxDialog(messages: messages),
+      builder: (dialogContext) => PrayerMessagesInboxDialog(
+        messages: messages,
+      ),
     );
 
     return result ?? <String>[];

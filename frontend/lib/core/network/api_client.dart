@@ -102,6 +102,13 @@ class ApiClient {
       if (description != null) 'description': description,
     });
   }
+
+  Future<Response> reportPrayerMessage(String matchId, String reason, {String? description}) async {
+    return _dio.post('/prayer/messages/$matchId/report', data: {
+      'reason': reason,
+      if (description != null) 'description': description,
+    });
+  }
   
   Future<Response> getPrayerTestimonys() async {
     return _dio.get('/prayer/requests/testimonys', queryParameters: {

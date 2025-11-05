@@ -1376,6 +1376,148 @@ router.post('/report', authenticateToken, async (req, res, next) => {
   }
 });
 
+const reportPrayerMessageSchema = z.object({
+  matchId: z.string().uuid('Invalid match ID'),
+  reason: z.enum([
+    'INAPPROPRIATE_CONTENT',
+    'SPAM_OR_ADVERTISING',
+    'OFFENSIVE_LANGUAGE',
+    'PERSONAL_ATTACKS',
+    'MEDICAL_ADVICE_REQUEST',
+    'FINANCIAL_SOLICITATION',
+    'POLITICAL_CONTENT',
+    'OTHER'
+  ]),
+  description: z.string().max(500, 'Description too long').optional(),
+});
+
+/**
+ * @swagger
+ * /api/prayer/messages/{matchId}/report:
+ *   post:
+ *     summary: Report an inappropriate prayer message
+ *     tags: [Prayer]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: matchId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Prayer match ID containing the message
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - reason
+ *             properties:
+ *               reason:
+ *                 type: string
+ *                 enum: [INAPPROPRIATE_CONTENT, SPAM_OR_ADVERTISING, OFFENSIVE_LANGUAGE, PERSONAL_ATTACKS, MEDICAL_ADVICE_REQUEST, FINANCIAL_SOLICITATION, POLITICAL_CONTENT, OTHER]
+ *               description:
+ *                 type: string
+ *     responses:
+ *       201:
+ *         description: Message report submitted successfully
+ *       400:
+ *         description: Validation error
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Prayer match or message not found
+ */
+router.post('/messages/:matchId/report', authenticateToken, async (req, res, next) => {
+  try {
+    const { matchId } = req.params;
+    const { reason, description } = reportPrayerMessageSchema.parse({ matchId, ...req.body });
+
+    const prisma = getPrismaClient();
+
+    // Verify the prayer match exists and has a message
+    const prayerMatch = await prisma.prayerMatch.findUnique({
+      where: { id: matchId },
+      include: {
+        request: {
+          select: {
+            userId: true,
+          },
+        },
+      },
+    });
+
+    if (!prayerMatch) {
+      throw new NotFoundError('Prayer message not found');
+    }
+
+    if (!prayerMatch.message) {
+      throw new ValidationError('This prayer match does not have a message to report');
+    }
+
+    // Only the person who received the message (the request owner) can report it
+    if (prayerMatch.request.userId !== req.user!.id) {
+      throw new ConflictError('You can only report messages you received');
+    }
+
+    // Check daily report limit: 3 reports per day per user (prevent abuse)
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+
+    const todayReportCount = await prisma.prayerMessageReport.count({
+      where: {
+        reporterId: req.user!.id,
+        createdAt: {
+          gte: today,
+          lt: tomorrow,
+        },
+      },
+    });
+
+    if (todayReportCount >= 3) {
+      throw new ConflictError('Daily report limit exceeded. You can only report 3 messages per day.');
+    }
+
+    // Check if user has already reported this message
+    const existingReport = await prisma.prayerMessageReport.findFirst({
+      where: {
+        matchId,
+        reporterId: req.user!.id,
+      },
+    });
+
+    if (existingReport) {
+      throw new ConflictError('You have already reported this message');
+    }
+
+    // Create the report
+    const report = await prisma.prayerMessageReport.create({
+      data: {
+        matchId,
+        reporterId: req.user!.id,
+        reason,
+        description,
+      },
+    });
+
+    res.status(201).json({
+      message: 'Report submitted successfully. We will review this message.',
+      reportId: report.id,
+    });
+    return;
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      next(new ValidationError('Invalid request data', error.errors[0]?.path.join('.')));
+      return;
+    }
+    next(error);
+  }
+});
+
 /**
  * @swagger
  * /api/prayer/requests/{id}:

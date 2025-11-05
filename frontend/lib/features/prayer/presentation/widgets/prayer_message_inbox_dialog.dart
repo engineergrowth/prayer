@@ -5,7 +5,10 @@ import '../../../../core/models/prayer.dart';
 class PrayerMessagesInboxDialog extends StatefulWidget {
   final List<PrayerMessage> messages;
 
-  const PrayerMessagesInboxDialog({super.key, required this.messages});
+  const PrayerMessagesInboxDialog({
+    super.key,
+    required this.messages,
+  });
 
   @override
   State<PrayerMessagesInboxDialog> createState() => _PrayerMessagesInboxDialogState();
