@@ -670,37 +670,44 @@ router.post('/moderation-logs/:logId/review', authenticateToken, requireAdmin, a
     }
 
     // Perform the action
-    if (action === 'ban') {
-      // Confirm/keep the ban
-      await prisma.user.update({
-        where: { id: log.userId },
-        data: {
-          isBanned: true,
-          bannedAt: log.user.bannedAt || new Date(), // Keep existing ban time or set now
-          bannedReason: log.user.bannedReason || `Admin confirmed: ${log.aiReasoning}`,
-        },
-      });
-    } else if (action === 'unban') {
-      // Remove the ban
-      await prisma.user.update({
-        where: { id: log.userId },
-        data: {
-          isBanned: false,
-          bannedAt: null,
-          bannedReason: null,
-        },
-      });
-    } else {
-      // action === 'warn' - Unban but keep warning count (logic can be enhanced later)
-      await prisma.user.update({
-        where: { id: log.userId },
-        data: {
-          isBanned: false,
-          bannedAt: null,
-          bannedReason: null,
-          // Warning count already incremented when Tier 2 was logged
-        },
-      });
+    switch (action) {
+      case 'ban':
+        // Confirm/keep the ban
+        await prisma.user.update({
+          where: { id: log.userId },
+          data: {
+            isBanned: true,
+            bannedAt: log.user.bannedAt || new Date(), // Keep existing ban time or set now
+            bannedReason: log.user.bannedReason || `Admin confirmed: ${log.aiReasoning}`,
+          },
+        });
+        break;
+      case 'unban':
+        // Remove the ban
+        await prisma.user.update({
+          where: { id: log.userId },
+          data: {
+            isBanned: false,
+            bannedAt: null,
+            bannedReason: null,
+          },
+        });
+        break;
+      case 'warn':
+        // Unban but keep warning count (logic can be enhanced later)
+        await prisma.user.update({
+          where: { id: log.userId },
+          data: {
+            isBanned: false,
+            bannedAt: null,
+            bannedReason: null,
+            // Warning count already incremented when Tier 2 was logged
+          },
+        });
+        break;
+      default:
+        // This should never happen due to validation above
+        return res.status(400).json({ error: 'Invalid action' });
     }
 
     // Mark the log as reviewed
