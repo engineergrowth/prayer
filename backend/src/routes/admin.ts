@@ -690,8 +690,8 @@ router.post('/moderation-logs/:logId/review', authenticateToken, requireAdmin, a
           bannedReason: null,
         },
       });
-    } else if (action === 'warn') {
-      // Unban but keep warning count (logic can be enhanced later)
+    } else {
+      // action === 'warn' - Unban but keep warning count (logic can be enhanced later)
       await prisma.user.update({
         where: { id: log.userId },
         data: {
@@ -701,9 +701,6 @@ router.post('/moderation-logs/:logId/review', authenticateToken, requireAdmin, a
           // Warning count already incremented when Tier 2 was logged
         },
       });
-    } else {
-      // This should never happen due to validation above, but TypeScript needs this
-      return res.status(400).json({ error: 'Invalid action' });
     }
 
     // Mark the log as reviewed
@@ -716,7 +713,7 @@ router.post('/moderation-logs/:logId/review', authenticateToken, requireAdmin, a
       },
     });
 
-    return res.json({
+    res.json({
       success: true,
       message: `Successfully ${action}ned user and marked as reviewed`,
     });
