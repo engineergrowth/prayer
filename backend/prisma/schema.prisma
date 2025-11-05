@@ -237,6 +237,9 @@ model PrayerModerationLog {
   contextText     String?         @db.Text // For PRAYER_MESSAGE: the original prayer request being responded to
   moderationTier  Int             // 1=approved, 2=flagged, 3=rejected
   aiReasoning     String?         @db.Text // Why AI made this decision (for admin review)
+  reviewed        Boolean         @default(false) // Has an admin reviewed this?
+  reviewedAt      DateTime?       // When was it reviewed
+  reviewedBy      String?         // Admin user ID who reviewed it
   createdAt       DateTime        @default(now())
 
   @@index([userId])
@@ -244,6 +247,7 @@ model PrayerModerationLog {
   @@index([type])
   @@index([createdAt])
   @@index([userId, moderationTier]) // For finding user's tier 2/3 logs
+  @@index([reviewed, moderationTier]) // For finding unreviewed Tier 2/3
 }
 
 model Book {

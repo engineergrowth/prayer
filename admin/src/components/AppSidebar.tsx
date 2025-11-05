@@ -1,4 +1,7 @@
 import { NavLink, useLocation } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import axios from 'axios';
+import { getAuthToken } from '@/lib/auth';
 import {
   Home,
   Star,
@@ -9,7 +12,9 @@ import {
   ChevronDown,
   Edit,
   Calendar,
+  AlertOctagon,
 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import {
   Sidebar,
   SidebarContent,
@@ -52,15 +57,47 @@ const navigationItems = [
     ],
   },
   { title: 'Prayer Reports', url: '/dashboard/prayer-reports', icon: Flag },
-  { title: 'Moderation Logs', url: '/dashboard/moderation-logs', icon: Shield },
+  { title: 'Review Station', url: '/dashboard/review-station', icon: AlertOctagon, showBadge: true },
+  { title: 'Moderation History', url: '/dashboard/moderation-logs', icon: Shield },
 ];
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
 
 export function AppSidebar() {
   const { state } = useSidebar();
   const location = useLocation();
   const currentPath = location.pathname;
+  const [reviewCount, setReviewCount] = useState(0);
 
   const isCollapsed = state === 'collapsed';
+
+  // Fetch review count on mount and every 30 seconds
+  useEffect(() => {
+    const fetchReviewCount = async () => {
+      try {
+        const token = await getAuthToken();
+        if (!token) return;
+
+        const response = await axios.get(`${API_URL}/admin/moderation-logs/unreviewed`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          params: {
+            limit: 1, // We only need the count
+          },
+        });
+
+        setReviewCount(response.data.total || 0);
+      } catch (error) {
+        console.error('Error fetching review count:', error);
+      }
+    };
+
+    fetchReviewCount();
+    const interval = setInterval(fetchReviewCount, 30000); // Refresh every 30 seconds
+
+    return () => clearInterval(interval);
+  }, []);
 
   return (
     <Sidebar collapsible="icon">
@@ -125,6 +162,11 @@ export function AppSidebar() {
                       >
                         <item.icon className="h-4 w-4" />
                         <span>{item.title}</span>
+                        {item.showBadge && reviewCount > 0 && (
+                          <Badge variant="destructive" className="ml-auto">
+                            {reviewCount}
+                          </Badge>
+                        )}
                       </NavLink>
                     </SidebarMenuButton>
                   </SidebarMenuItem>

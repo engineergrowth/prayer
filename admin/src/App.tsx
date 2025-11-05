@@ -13,6 +13,7 @@ import Concerts from "./pages/Concerts";
 import ConcertsFeatured from "./pages/ConcertsFeatured";
 import Users from "./pages/Users";
 import PrayerReports from "./pages/PrayerReports";
+import ReviewStation from "./pages/ReviewStation";
 import ModerationLogs from "./pages/ModerationLogs";
 import ProtectedRoute from "./components/ProtectedRoute";
 import NotFound from "./pages/NotFound";
@@ -44,6 +45,7 @@ const App = () => (
               <Route path="concerts/featured" element={<ConcertsFeatured />} />
               <Route path="users" element={<Users />} />
               <Route path="prayer-reports" element={<PrayerReports />} />
+              <Route path="review-station" element={<ReviewStation />} />
               <Route path="moderation-logs" element={<ModerationLogs />} />
             </Route>
             <Route path="*" element={<NotFound />} />

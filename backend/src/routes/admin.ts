@@ -598,6 +598,129 @@ router.get('/moderation-logs', authenticateToken, requireAdmin, async (req, res,
   }
 });
 
+// Get unreviewed moderation logs for Review Station (Tier 2 & 3 only)
+router.get('/moderation-logs/unreviewed', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const { limit = '20' } = req.query;
+    const limitNum = parseInt(limit as string, 10);
+
+    const prisma = getPrismaClient();
+
+    // Get unreviewed Tier 2 & 3 logs, ordered by creation (oldest first - FIFO queue)
+    const [logs, total] = await Promise.all([
+      prisma.prayerModerationLog.findMany({
+        where: {
+          reviewed: false,
+          moderationTier: { in: [2, 3] }, // Only Tier 2 (flagged) and Tier 3 (banned)
+        },
+        include: {
+          user: {
+            select: {
+              id: true,
+              email: true,
+              displayName: true,
+              isBanned: true,
+              moderationWarningCount: true,
+              bannedAt: true,
+              bannedReason: true,
+            },
+          },
+        },
+        orderBy: { createdAt: 'asc' }, // FIFO: oldest first
+        take: limitNum,
+      }),
+      prisma.prayerModerationLog.count({
+        where: {
+          reviewed: false,
+          moderationTier: { in: [2, 3] },
+        },
+      }),
+    ]);
+
+    res.json({
+      logs,
+      total,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Mark moderation log as reviewed and take action (ban/unban)
+router.post('/moderation-logs/:logId/review', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const { logId } = req.params;
+    const { action } = req.body; // 'ban' | 'unban' | 'warn'
+
+    if (!['ban', 'unban', 'warn'].includes(action)) {
+      return res.status(400).json({ error: 'Invalid action. Must be ban, unban, or warn' });
+    }
+
+    const prisma = getPrismaClient();
+
+    // Get the log first
+    const log = await prisma.prayerModerationLog.findUnique({
+      where: { id: logId },
+      include: { user: true },
+    });
+
+    if (!log) {
+      return res.status(404).json({ error: 'Moderation log not found' });
+    }
+
+    // Perform the action
+    if (action === 'ban') {
+      // Confirm/keep the ban
+      await prisma.user.update({
+        where: { id: log.userId },
+        data: {
+          isBanned: true,
+          bannedAt: log.user.bannedAt || new Date(), // Keep existing ban time or set now
+          bannedReason: log.user.bannedReason || `Admin confirmed: ${log.aiReasoning}`,
+        },
+      });
+    } else if (action === 'unban') {
+      // Remove the ban
+      await prisma.user.update({
+        where: { id: log.userId },
+        data: {
+          isBanned: false,
+          bannedAt: null,
+          bannedReason: null,
+        },
+      });
+    } else if (action === 'warn') {
+      // Unban but keep warning count (logic can be enhanced later)
+      await prisma.user.update({
+        where: { id: log.userId },
+        data: {
+          isBanned: false,
+          bannedAt: null,
+          bannedReason: null,
+          // Warning count already incremented when Tier 2 was logged
+        },
+      });
+    }
+
+    // Mark the log as reviewed
+    await prisma.prayerModerationLog.update({
+      where: { id: logId },
+      data: {
+        reviewed: true,
+        reviewedAt: new Date(),
+        reviewedBy: req.user!.id,
+      },
+    });
+
+    res.json({
+      success: true,
+      message: `Successfully ${action}ned user and marked as reviewed`,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 /**
  * @swagger
  * /api/admin/users/{id}:
