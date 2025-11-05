@@ -318,6 +318,7 @@ export interface BibleBackgroundResponse {
   historicalContext: string;
   crossReferences?: string[];
   studyQuestions: string[];
+  reflectionQuestions?: string[];
   debatedPoints?: Array<{ topic: string; summary: string }>;
 }
 
@@ -353,15 +354,17 @@ Return ONLY JSON with these fields (no extra text):
   "historicalContext": "2–3 hedged sentences about cultural/political/geographical setting and broad timeframe if commonly noted (e.g., 'commonly dated to…', 'some place earlier/later'). Avoid precise dating unless near‑universal; still hedge. If specific historical context is not available, write 'Historical context for this passage is not widely documented' rather than saying it doesn't exist.",
   "crossReferences": ["Book X:Y", "Book A:B–C"],
   "studyQuestions": ["4–6 neutral, research‑inviting prompts with no application"],
+  "reflectionQuestions": ["4–6 devotional prompts that invite personal reflection without imposing interpretation"],
   "debatedPoints": [{"topic": "string", "summary": "1–2 sentence neutral description of commonly noted debate among evangelical scholars, if applicable"}]
 }
 
 Strict Rules:
 - Use ONLY the provided Book Facts. If a detail is not present, write "not specified" (do not guess).
 - CrossReferences: choose 0–4 from Allowed Cross References ONLY. If none apply, return an empty array or omit the field.
-- StudyQuestions: Write neutral prompts like "What is noted about…", "Where does this fit within…", "Which passages elsewhere echo…?" Never ask for personal application.
+- StudyQuestions: Write 4–6 neutral, academic prompts like "What is noted about…", "Where does this fit within…", "Which passages elsewhere echo…?" Never ask for personal application. ONLY include if you can craft meaningful study questions. If unsure or questions would be forced/generic, return an empty array or omit the field entirely.
+- ReflectionQuestions: Write 4–6 devotional/applicational prompts that invite personal reflection WITHOUT imposing specific interpretation. Examples: "How might this verse comfort you when facing [situation]?", "What does this reveal about God's character that encourages you today?", "When in your life might you need to remember this truth?", "How could this passage change the way you view [common struggle]?". ONLY include if you can craft meaningful reflection prompts. If unsure or questions would be forced/generic, return an empty array or omit the field entirely.
 - DebatedPoints: Include 0–3 items ONLY if the debate is commonly noted among evangelical scholars. If none apply, return an empty array or omit the field. Avoid skeptical framings (e.g., 'did not happen'). Prefer hedged phrasing: 'many… others…'.
-- No opinions, preaching, application, or lexical/word studies.
+- No opinions, preaching, or lexical/word studies in study sections.
 
 Verse: ${verseRef}
 Text: "${verseText}"
@@ -439,18 +442,22 @@ Allowed Cross References: ${JSON.stringify(allowedCrossRefs)}
       
       // Get genre directly from book name (100% consistent, no AI variance)
       const genre = bookToGenre[bookName] || 'Historical Narrative'; // Default to most common
-      
+
       const resp: BibleBackgroundResponse = {
         literaryGenre: genre,
         bookStructure: String(parsed.bookStructure || 'Placement within book structure is not clearly specified.'),
         textualContext: String(parsed.textualContext || ''),
         historicalContext: String(parsed.historicalContext || 'Historical context for this passage is not widely documented.'),
-        studyQuestions: Array.isArray(parsed.studyQuestions)
-          ? parsed.studyQuestions.slice(0, 8).map((t: any) => String(t))
-          : [],
+        studyQuestions: [], // Initialize as empty, populate only if meaningful questions exist
       };
       if (Array.isArray(parsed.crossReferences)) {
         resp.crossReferences = parsed.crossReferences.slice(0, 4).map((r: any) => String(r));
+      }
+      if (Array.isArray(parsed.studyQuestions) && parsed.studyQuestions.length > 0) {
+        resp.studyQuestions = parsed.studyQuestions.slice(0, 8).map((q: any) => String(q));
+      }
+      if (Array.isArray(parsed.reflectionQuestions) && parsed.reflectionQuestions.length > 0) {
+        resp.reflectionQuestions = parsed.reflectionQuestions.slice(0, 8).map((q: any) => String(q));
       }
       if (Array.isArray(parsed.debatedPoints)) {
         resp.debatedPoints = parsed.debatedPoints.slice(0, 3).map((p: any) => ({
@@ -915,15 +922,17 @@ Return ONLY JSON with these fields (no extra text):
   "historicalContext": "2–3 hedged sentences about cultural/political/geographical setting and broad timeframe if commonly noted (e.g., 'commonly dated to…', 'some place earlier/later'). Avoid precise dating unless near‑universal; still hedge. If specific historical context is not available, write 'Historical context for this passage is not widely documented' rather than saying it doesn't exist.",
   "crossReferences": ["Book Chapter", "Book Chapter"],
   "studyQuestions": ["3–6 neutral, research‑inviting prompts about this CHAPTER with no personal application"],
+  "reflectionQuestions": ["3–6 devotional prompts that invite personal reflection without imposing interpretation"],
   "debatedPoints": [{"topic": "string", "summary": "1–2 sentence neutral description of commonly noted debate among evangelical scholars, if applicable"}]
 }
 
 Strict Rules:
 - Use ONLY the provided Book Facts. If a detail is not present, write "not specified" (do not guess).
 - CrossReferences: Choose 0–4 chapter-level references (e.g., "Romans 5", "John 1") from Allowed Cross References ONLY. If none apply, return an empty array.
-- StudyQuestions: Write 3–6 neutral prompts about the chapter like "What themes are developed in this chapter?", "How does this chapter fit into the book's larger narrative?", "Which other passages echo the themes in this chapter?" Never ask for personal application.
+- StudyQuestions: Write 3–6 neutral, academic prompts about the chapter like "What themes are developed in this chapter?", "How does this chapter fit into the book's larger narrative?", "Which other passages echo the themes in this chapter?" Never ask for personal application. ONLY include if you can craft meaningful study questions. If unsure or questions would be forced/generic, return an empty array or omit the field entirely.
+- ReflectionQuestions: Write 3–6 devotional/applicational prompts that invite personal reflection WITHOUT imposing specific interpretation. Examples: "How might the truths in this chapter comfort you when facing [situation]?", "What does this chapter reveal about God's character?", "When in your life might you need to remember these promises?", "How could this passage change the way you view [common struggle]?". ONLY include if you can craft meaningful reflection prompts. If unsure or questions would be forced/generic, return an empty array or omit the field entirely.
 - DebatedPoints: Include items ONLY if the debate is commonly noted among evangelical scholars. If none apply, return an empty array. Avoid skeptical framings (e.g., 'did not happen'). Prefer hedged phrasing: 'many… others…'.
-- No opinions, preaching, application, or lexical/word studies.
+- No opinions, preaching, or lexical/word studies in study sections.
 - Focus on the CHAPTER as a whole, not individual verses within it.
 
 Chapter: ${chapterRef}
@@ -1007,12 +1016,16 @@ Allowed Cross References (chapter-level): ${JSON.stringify(allowedCrossRefs)}
         bookStructure: String(parsed.bookStructure || 'Placement within book structure is not clearly specified.'),
         textualContext: String(parsed.textualContext || ''),
         historicalContext: String(parsed.historicalContext || 'Historical context for this passage is not widely documented.'),
-        studyQuestions: Array.isArray(parsed.studyQuestions)
-          ? parsed.studyQuestions.slice(0, 8).map((t: any) => String(t))
-          : [],
+        studyQuestions: [], // Initialize as empty, populate only if meaningful questions exist
       };
       if (Array.isArray(parsed.crossReferences)) {
         resp.crossReferences = parsed.crossReferences.slice(0, 4).map((r: any) => String(r));
+      }
+      if (Array.isArray(parsed.studyQuestions) && parsed.studyQuestions.length > 0) {
+        resp.studyQuestions = parsed.studyQuestions.slice(0, 8).map((q: any) => String(q));
+      }
+      if (Array.isArray(parsed.reflectionQuestions) && parsed.reflectionQuestions.length > 0) {
+        resp.reflectionQuestions = parsed.reflectionQuestions.slice(0, 8).map((q: any) => String(q));
       }
       if (Array.isArray(parsed.debatedPoints)) {
         resp.debatedPoints = parsed.debatedPoints.slice(0, 3).map((p: any) => ({

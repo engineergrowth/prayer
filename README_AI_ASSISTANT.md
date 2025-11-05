@@ -222,11 +222,15 @@ AI-generated responses are cached for **30 days** to reduce API calls and improv
   - `textualContext` (2-3 hedged sentences)
   - `historicalContext` (2-3 hedged sentences, fallback: "Historical context for this passage is not widely documented")
   - `crossReferences` (0-4 from approved list)
-  - `studyQuestions` (4-6 neutral prompts)
+  - `studyQuestions` (4-6 neutral academic prompts, conditional - only if meaningful questions can be crafted)
+  - `reflectionQuestions` (4-6 devotional prompts for personal application, conditional - only if meaningful questions can be crafted)
   - `debatedPoints` (0-3 items, conditional - only shown if not empty)
 - **Temperature**: 0.1 (low for factual accuracy)
 - **Caching**: 30 days, key: `bible:bg:{translation}:{verseRef}:BG_V4`
 - **Genre Derivation**: Programmatic lookup table (Law/Torah, Historical Narrative, Poetry, Wisdom Literature, Prophecy, Gospel, Epistolary, Apocalyptic)
+- **Question Types** (both optional):
+  - **Study Questions**: Academic, research-focused (e.g., "What is noted about...", "Where does this fit within...") - Only included if AI can craft meaningful academic prompts
+  - **Reflection Questions**: Devotional, applicational (e.g., "How might this comfort you when...", "What does this reveal about God's character...") - Only included if AI can craft meaningful devotional prompts
 
 #### 3. Bible Explore (`generateBibleExplore`)
 - **Input**: Verse reference, verse text, user translation, alternate translations
@@ -248,7 +252,9 @@ AI-generated responses are cached for **30 days** to reduce API calls and improv
 - **Temperature**: 0.5
 - **Requirements**: Protestant canon only, avoid excluded chapters, returns chapter reference only (e.g., "Romans 8")
 - **Usage**: Returns 1 chapter reference, then calls `generateChapterBackground` to get Jump Start data
+- **Chapter Background Output**: Same structure as verse background (literaryGenre, bookStructure, textualContext, historicalContext, crossReferences, studyQuestions, reflectionQuestions, debatedPoints)
 - **Caching**: Chapter backgrounds cached separately with key `bible:bg:chapter:{translation}:{chapterRef}:BG_CH_V1`
+- **Question Types**: Same as verse backgrounds - both study questions (academic) and reflection questions (devotional)
 
 #### 6. Prayer Request Moderation (`moderatePrayerRequest`)
 - **Input**: Prayer request text (details field)
@@ -954,8 +960,12 @@ Specific codes for moderation errors:
 **Bible Background Sections:**
 - `Literary Genre`: Always shown (programmatic, always exists)
 - `Book Structure`: Conditional (only if contains specific info, not "not clearly specified")
+- `Study Questions`: Conditional (only if array not empty - AI includes only if meaningful academic prompts can be crafted)
+- `Reflection Questions`: Conditional (only if array not empty - AI includes only if meaningful devotional prompts can be crafted)
 - `Debated Points`: Conditional (only if array not empty)
 - `Historical Context`: Always shown (has fallback message)
+
+**No Forced Content:** If AI cannot craft meaningful study or reflection questions, it returns empty arrays and UI should not display empty sections
 
 ---
 
