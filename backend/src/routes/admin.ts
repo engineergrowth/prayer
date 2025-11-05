@@ -720,12 +720,12 @@ router.post('/moderation-logs/:logId/review', authenticateToken, requireAdmin, a
       },
     });
 
-    res.json({
+    return res.json({
       success: true,
       message: `Successfully ${action}ned user and marked as reviewed`,
     });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 });
 
