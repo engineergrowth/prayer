@@ -194,14 +194,25 @@ router.post('/users/:id/unban', authenticateToken, requireAdmin, async (req, res
  */
 router.get('/reports', authenticateToken, requireAdmin, async (req, res, next) => {
   try {
-    const { status, page = '1', limit = '50' } = req.query;
+    const { status, page = '1', limit = '50', search } = req.query;
     const pageNum = parseInt(page as string, 10);
     const limitNum = parseInt(limit as string, 10);
     const skip = (pageNum - 1) * limitNum;
 
     const prisma = getPrismaClient();
 
-    const where = status ? { status: status as any } : {};
+    const where: any = status ? { status: status as any } : {};
+    
+    // Search: filter by request details, reporter email/name, or request user email/name
+    if (search) {
+      where.OR = [
+        { request: { details: { contains: search as string, mode: 'insensitive' } } },
+        { reporter: { email: { contains: search as string, mode: 'insensitive' } } },
+        { reporter: { displayName: { contains: search as string, mode: 'insensitive' } } },
+        { request: { user: { email: { contains: search as string, mode: 'insensitive' } } } },
+        { request: { user: { displayName: { contains: search as string, mode: 'insensitive' } } } },
+      ];
+    }
 
     const [reports, total] = await Promise.all([
       prisma.prayerReport.findMany({
@@ -548,7 +559,7 @@ router.post('/users/:id/ban-from-report', authenticateToken, requireAdmin, async
  */
 router.get('/moderation-logs', authenticateToken, requireAdmin, async (req, res, next) => {
   try {
-    const { page = '1', limit = '50', tier, userId } = req.query;
+    const { page = '1', limit = '50', tier, type, userId, search } = req.query;
     const pageNum = parseInt(page as string, 10);
     const limitNum = parseInt(limit as string, 10);
     const skip = (pageNum - 1) * limitNum;
@@ -559,8 +570,19 @@ router.get('/moderation-logs', authenticateToken, requireAdmin, async (req, res,
     if (tier) {
       where.moderationTier = parseInt(tier as string, 10);
     }
+    if (type) {
+      where.type = type as string;
+    }
     if (userId) {
       where.userId = userId as string;
+    }
+    // Search: filter by user email, display name, or request text
+    if (search) {
+      where.OR = [
+        { user: { email: { contains: search as string, mode: 'insensitive' } } },
+        { user: { displayName: { contains: search as string, mode: 'insensitive' } } },
+        { requestText: { contains: search as string, mode: 'insensitive' } },
+      ];
     }
 
     const [logs, total] = await Promise.all([

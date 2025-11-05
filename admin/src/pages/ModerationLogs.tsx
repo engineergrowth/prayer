@@ -91,6 +91,10 @@ const ModerationLogs = () => {
         params.type = typeFilter;
       }
 
+      if (searchQuery.trim()) {
+        params.search = searchQuery.trim();
+      }
+
       const response = await axios.get<PaginatedResponse>(`${API_URL}/admin/moderation-logs`, {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -113,7 +117,7 @@ const ModerationLogs = () => {
 
   useEffect(() => {
     fetchLogs();
-  }, [tierFilter, typeFilter]);
+  }, [tierFilter, typeFilter, searchQuery]);
 
   const handleViewDetails = (log: ModerationLog) => {
     setSelectedLog(log);
@@ -162,13 +166,7 @@ const ModerationLogs = () => {
     }
   };
 
-  const filteredLogs = logs.filter((log) => {
-    const matchesSearch =
-      log.user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      log.user.displayName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      log.requestText.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesSearch;
-  });
+  // Search is now handled on the backend - no client-side filtering needed
 
   return (
     <div className="space-y-6">
@@ -224,7 +222,7 @@ const ModerationLogs = () => {
             <div className="flex justify-center items-center py-12">
               <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
             </div>
-          ) : filteredLogs.length === 0 ? (
+          ) : logs.length === 0 ? (
             <div className="text-center py-12">
               <Shield className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
               <h3 className="text-lg font-semibold mb-2">No moderation logs found</h3>
@@ -267,7 +265,7 @@ const ModerationLogs = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredLogs.map((log) => (
+                  {logs.map((log) => (
                     <TableRow key={log.id}>
                       <TableCell className="text-sm">
                         {new Date(log.createdAt).toLocaleDateString('en-US', {

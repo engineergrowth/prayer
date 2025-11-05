@@ -104,10 +104,19 @@ const PrayerReports = () => {
         throw new Error('Not authenticated');
       }
 
+      const params: any = {};
+      if (statusFilter !== 'all') {
+        params.status = statusFilter;
+      }
+      if (searchQuery.trim()) {
+        params.search = searchQuery.trim();
+      }
+
       const response = await axios.get(`${API_URL}/admin/reports`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
+        params,
       });
       setReports(response.data.reports);
     } catch (error: any) {
@@ -124,7 +133,7 @@ const PrayerReports = () => {
 
   useEffect(() => {
     fetchReports();
-  }, []);
+  }, [statusFilter, searchQuery]);
 
   const handleViewDetails = (report: PrayerReport) => {
     setSelectedReport(report);
@@ -265,19 +274,7 @@ const PrayerReports = () => {
     }
   };
 
-  const filteredReports = reports.filter((item) => {
-    const matchesSearch =
-      item.request.details?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.reporter.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.reporter.displayName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.request.user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.request.user.displayName.toLowerCase().includes(searchQuery.toLowerCase());
-
-    const matchesStatus =
-      statusFilter === 'all' || item.status === statusFilter;
-
-    return matchesSearch && matchesStatus;
-  });
+  // Search and status filtering are now handled on the backend - no client-side filtering needed
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -335,7 +332,7 @@ const PrayerReports = () => {
               <Loader2 className="h-12 w-12 text-muted-foreground mx-auto mb-4 animate-spin" />
               <h3 className="text-lg font-semibold mb-2">Loading reports...</h3>
             </div>
-          ) : filteredReports.length === 0 ? (
+          ) : reports.length === 0 ? (
             <div className="text-center py-12">
               <Flag className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
               <h3 className="text-lg font-semibold mb-2">No reports found</h3>
@@ -359,7 +356,7 @@ const PrayerReports = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredReports.map((item) => (
+                {reports.map((item) => (
                   <TableRow key={item.id}>
                     <TableCell>
                       <div className="font-medium">{item.request.user.displayName}</div>
