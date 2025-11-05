@@ -7,7 +7,7 @@ class PrayerTaskCard extends StatefulWidget {
   final PrayerTask task;
   final VoidCallback onCompleted;
   final VoidCallback? onSkipped;
-  final VoidCallback? onReported;
+  final Function(String requestDetails)? onReported;
   final int skipsRemaining;
   final int prayersRemaining;
 
@@ -268,7 +268,7 @@ class _PrayerTaskCardState extends State<PrayerTaskCard> {
                             ),
                           if (widget.onReported != null)
                             TextButton.icon(
-                              onPressed: widget.onReported,
+                              onPressed: () => widget.onReported!(widget.task.request.details ?? 'This prayer request'),
                               icon: const Icon(Icons.flag_outlined, size: 18),
                               label: const Text('Report'),
                               style: TextButton.styleFrom(

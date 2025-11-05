@@ -162,7 +162,8 @@ const PrayerReports = () => {
       setResolveDialogOpen(false);
       setSheetOpen(false);
       setResolution('');
-      fetchReports();
+      setSelectedReport(null);
+      await fetchReports();
     } catch (error: any) {
       toast({
         title: 'Error',
@@ -199,7 +200,10 @@ const PrayerReports = () => {
         description: 'Prayer request reactivated and returned to queue',
       });
 
-      fetchReports();
+      // Close the sheet and refresh
+      setSheetOpen(false);
+      setSelectedReport(null);
+      await fetchReports();
     } catch (error: any) {
       toast({
         title: 'Error',
@@ -246,8 +250,10 @@ const PrayerReports = () => {
       });
 
       setBanDialogOpen(false);
+      setSheetOpen(false);
       setBanReason('');
-      fetchReports();
+      setSelectedReport(null);
+      await fetchReports();
     } catch (error: any) {
       toast({
         title: 'Error',

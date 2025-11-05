@@ -625,14 +625,14 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                 Navigator.of(context).pop();
                 _onTaskSkipped(taskId, requestId);
               },
-              onReported: () {
+              onReported: (requestDetails) {
                 final taskId = _currentTask?.id;
                 final requestId = _currentTask?.request.id;
                 setState(() {
                   _currentTask = null;
                 });
                 Navigator.of(context).pop();
-                _onTaskReported(taskId, requestId);
+                _onTaskReported(taskId, requestId, requestDetails);
               },
               skipsRemaining: _skipsRemaining,
             ),
@@ -758,14 +758,12 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
     }
   }
 
-  void _onTaskReported(String? taskId, String? requestId) {
+  void _onTaskReported(String? taskId, String? requestId, String requestDetails) {
     if (requestId != null) {
-      // Get request title from task if available, otherwise we'll need to fetch it
-      // For now, we'll pass a generic title since we cleared _currentTask
       showDialog(
         context: context,
         builder: (context) => PrayerReportDialog(
-          requestTitle: 'This prayer request',
+          requestTitle: requestDetails,
           onReported: (reason) {
             _handleReport(reason, requestId);
           },

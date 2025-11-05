@@ -37,36 +37,51 @@ class _PrayerReportDialogState extends State<PrayerReportDialog> {
           Text('Report Prayer Request'),
         ],
       ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Why are you reporting this prayer request?',
-            style: Theme.of(context).textTheme.bodyLarge,
-          ),
-          const SizedBox(height: 8),
-          if (widget.requestTitle != null && widget.requestTitle!.trim().isNotEmpty)
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
             Text(
-              '"${widget.requestTitle!.trim()}"',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                fontStyle: FontStyle.italic,
-                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-              ),
+              'Why are you reporting this prayer request?',
+              style: Theme.of(context).textTheme.bodyLarge,
             ),
-          const SizedBox(height: 16),
-          ..._reportReasons.map((reason) => RadioListTile<String>(
-            title: Text(reason['label']!),
-            value: reason['value']!,
-            groupValue: _selectedReason,
-            onChanged: (value) {
-              setState(() {
-                _selectedReason = value;
-              });
-            },
-            contentPadding: EdgeInsets.zero,
-          )),
-        ],
+            const SizedBox(height: 8),
+            if (widget.requestTitle != null && widget.requestTitle!.trim().isNotEmpty)
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.5),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.outline.withOpacity(0.3),
+                  ),
+                ),
+                child: Text(
+                  '"${widget.requestTitle!.trim()}"',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    fontStyle: FontStyle.italic,
+                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                  ),
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            const SizedBox(height: 16),
+            ..._reportReasons.map((reason) => RadioListTile<String>(
+              title: Text(reason['label']!),
+              value: reason['value']!,
+              groupValue: _selectedReason,
+              onChanged: (value) {
+                setState(() {
+                  _selectedReason = value;
+                });
+              },
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+            )),
+          ],
+        ),
       ),
       actions: [
         TextButton(
