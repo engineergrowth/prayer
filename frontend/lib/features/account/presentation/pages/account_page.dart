@@ -65,25 +65,13 @@ class _AccountPageState extends ConsumerState<AccountPage> {
       _AccountSection(
         icon: Icons.person_outline,
         title: 'Profile & Preferences',
-        description: 'Update your name, photo, and notification preferences.',
-        onTap: () => _showComingSoon('Profile & Preferences'),
-      ),
-      _AccountSection(
-        icon: Icons.favorite_outline,
-        title: 'Prayer Activity',
-        description: 'Review your requests, prayers, and messages of encouragement.',
-        onTap: () => _showComingSoon('Prayer Activity'),
-      ),
-      _AccountSection(
-        icon: Icons.menu_book_outlined,
-        title: 'Study Tools',
-        description: 'Manage Bible preferences, bookmarks, and reading plans.',
-        onTap: () => _showComingSoon('Study Tools'),
+        description: 'Update your personal information and app preferences',
+        onTap: () => context.push('/profile/edit'),
       ),
       _AccountSection(
         icon: Icons.help_outline,
         title: 'Support & Feedback',
-        description: 'Contact the team or share ideas to help others grow.',
+        description: 'Contact the team or share ideas to help others grow',
         onTap: () => _showComingSoon('Support & Feedback'),
       ),
     ];
@@ -207,52 +195,36 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                 ),
               ),
 
-              const SizedBox(height: 12),
+              const SizedBox(height: 24),
 
-              Card(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                elevation: 0,
-                color: theme.colorScheme.errorContainer.withOpacity(0.25),
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Ready to step away?',
-                        style: textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'You can sign back in anytime to pick up where you left off.',
-                        style: textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurface.withOpacity(0.7),
-                          height: 1.5,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      FilledButton.icon(
-                        onPressed: _isLoggingOut ? null : _handleLogout,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: theme.colorScheme.error,
-                          foregroundColor: theme.colorScheme.onError,
-                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                        ),
-                        icon: _isLoggingOut
-                            ? SizedBox(
-                                height: 18,
-                                width: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.4,
-                                  valueColor: AlwaysStoppedAnimation<Color>(theme.colorScheme.onError),
-                                ),
-                              )
-                            : const Icon(Icons.logout),
-                        label: Text(_isLoggingOut ? 'Signing out…' : 'Sign out'),
-                      ),
-                    ],
+              // Elegant sign out button
+              Center(
+                child: OutlinedButton.icon(
+                  onPressed: _isLoggingOut ? null : _handleLogout,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: theme.colorScheme.error,
+                    side: BorderSide(color: theme.colorScheme.error.withOpacity(0.5)),
+                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  icon: _isLoggingOut
+                      ? SizedBox(
+                          height: 16,
+                          width: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(theme.colorScheme.error),
+                          ),
+                        )
+                      : Icon(Icons.logout, size: 20),
+                  label: Text(
+                    _isLoggingOut ? 'Signing out…' : 'Sign Out',
+                    style: textTheme.labelLarge?.copyWith(
+                      color: theme.colorScheme.error,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),

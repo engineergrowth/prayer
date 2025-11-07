@@ -27,6 +27,14 @@ const updateProfileSchema = z.object({
   includeApocrypha: z.boolean().optional(),
 });
 
+const updatePersonalInfoSchema = z.object({
+  firstName: z.string().min(1).max(50).optional(),
+  lastName: z.string().min(1).max(50).optional(),
+  city: z.string().min(1).max(100).optional(),
+  state: z.string().min(1).max(50).optional(),
+  country: z.string().min(1).max(100).optional(),
+});
+
 /**
  * @swagger
  * /api/me:
@@ -164,6 +172,67 @@ router.patch('/preferences', authenticateToken, async (req, res, next) => {
     });
     
     res.json({ profile });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      next(new ValidationError('Invalid input data', error.errors[0]?.path.join('.')));
+      return;
+    }
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/me/profile:
+ *   patch:
+ *     summary: Update user personal information
+ *     tags: [User]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               firstName:
+ *                 type: string
+ *               lastName:
+ *                 type: string
+ *               city:
+ *                 type: string
+ *               state:
+ *                 type: string
+ *               country:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Profile updated successfully
+ *       400:
+ *         description: Validation error
+ *       401:
+ *         description: Unauthorized
+ */
+router.patch('/profile', authenticateToken, async (req, res, next) => {
+  try {
+    const data = updatePersonalInfoSchema.parse(req.body);
+
+    const prisma = getPrismaClient();
+
+    const profile = await prisma.userProfile.upsert({
+      where: { userId: req.user!.id },
+      update: data,
+      create: {
+        userId: req.user!.id,
+        ...data,
+      },
+    });
+
+    res.json({
+      success: true,
+      profile
+    });
   } catch (error) {
     if (error instanceof z.ZodError) {
       next(new ValidationError('Invalid input data', error.errors[0]?.path.join('.')));

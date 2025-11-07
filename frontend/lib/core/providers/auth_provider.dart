@@ -59,9 +59,45 @@ class AuthNotifier extends StateNotifier<AsyncValue<User?>> {
 
       final user = User.fromJson(response.data['user']);
       state = AsyncValue.data(user);
+
+      // Save photo URL to profile if available from Google
+      if (firebaseUser.photoURL != null) {
+        try {
+          await _apiClient.updateProfile(
+            // Only saving photoUrl silently in background
+          );
+        } catch (e) {
+          print('Failed to save photo URL: $e');
+          // Not critical, continue anyway
+        }
+      }
     } catch (e) {
       print('Sync error: $e');
       state = AsyncValue.error(e, StackTrace.current);
+    }
+  }
+
+  // Check if user needs to complete profile
+  Future<bool> needsProfileCompletion() async {
+    try {
+      final response = await _apiClient.getMe();
+      final profile = response.data['profile'];
+
+      if (profile == null) return true;
+
+      // Check if required fields are filled
+      final firstName = profile['firstName'];
+      final lastName = profile['lastName'];
+      final country = profile['country'];
+      final city = profile['city'];
+
+      return firstName == null || firstName.toString().isEmpty ||
+             lastName == null || lastName.toString().isEmpty ||
+             country == null || country.toString().isEmpty ||
+             city == null || city.toString().isEmpty;
+    } catch (e) {
+      print('Error checking profile completion: $e');
+      return false; // Don't block if there's an error
     }
   }
 

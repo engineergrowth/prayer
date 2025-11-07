@@ -95,7 +95,10 @@ All models use UUIDs as primary keys and include `createdAt`/`updatedAt` timesta
 - Related: reflections, prayerRequests, deviceTokens, profile, matchesAsIntercessor, reports, skips, verseNotes, verseGuideHistory, chapterGuideHistory, moderationLogs
 
 #### UserProfile
-- `userId` (unique), `denominations` (string[]), `bibleTranslation` (default: "BSB"), `bibleFontSize` (default: 18.0), `includeApocrypha` (default: false)
+- `userId` (unique)
+- **Personal Info**: `firstName`, `lastName`, `city`, `state` (required if country is "United States"), `country`, `photoUrl` (stored but not used in UI)
+- **Preferences**: `denominations` (string[]), `bibleTranslation` (default: "BSB"), `bibleFontSize` (default: 18.0), `includeApocrypha` (default: false)
+- Profile completion required on first login if any of: firstName, lastName, city, or country is missing
 
 #### Reflection
 - `userId`, `mood` (optional), `text`, `createdAt`
@@ -350,6 +353,37 @@ frontend/lib/
 
 ### Key Features UI
 
+#### Account Page (Explore Tab → More → Account)
+- **Profile & Preferences Section**:
+  - Edit personal information (firstName, lastName, city, state, country)
+  - Warm green-themed forms with rounded corners
+  - Country dropdown (13 options including "Other")
+  - US States dropdown (50 states, conditional - only shown for United States)
+  - Full validation for all fields
+  - Can be accessed via `/profile/edit` route
+- **Support & Feedback Section**:
+  - Placeholder for future support features
+  - Coming soon message
+- **Sign Out Button**:
+  - Elegant outlined button with error color
+  - Signs out from both Firebase and Google
+  - Loading state during sign out
+- **Removed Sections**: Prayer Activity and Study Tools (no longer displayed)
+
+#### Profile Edit Page
+- **Dual Purpose**:
+  - Onboarding mode (`isOnboarding=true`): Welcome message, no back button, "Get Started" button
+  - Edit mode (`isOnboarding=false`): Back button, "Save Changes" button, cancel button
+- **Form Fields**:
+  - First Name (required, text input)
+  - Last Name (required, text input)
+  - Country (required, dropdown)
+  - City (required, text input)
+  - State (conditional, dropdown - only if United States selected)
+- **Styling**: Matches app theme with green accents, rounded inputs, warm gradient welcome card
+- **Validation**: All required fields validated, state required only for US
+- **Navigation**: On save, goes to `/main` (onboarding) or pops back (edit mode)
+
 #### Prayer Page
 - **Landing**: Cross image (`assets/images/cross.PNG`), "Christ Growth" title, welcome message
 - **Tabs**: "Pray for Others" and "Request Prayer"
@@ -428,18 +462,35 @@ backend/src/
 ## Authentication (Firebase)
 
 ### Frontend
-- **Firebase Auth**: Email/password, OAuth-ready (Google/Apple)
+- **Firebase Auth**: Google Sign-In only (email/password removed)
+- **Google Sign-In Flow**:
+  1. User clicks "Continue with Google" button
+  2. Google Sign-In popup with account selection
+  3. Firebase credential created from Google tokens
+  4. User synced to backend database
+  5. Profile completion check on first login
 - **Token Management**: Auto-refresh, stored in memory (not persisted)
 - **Interceptors**: `AuthInterceptor` adds `Authorization: Bearer {token}` to requests
+- **Error Handling**: Comprehensive error messages for Firebase auth errors (account conflicts, network issues, credential problems)
+- **Platform Support**: Configured for Android (SHA-1 fingerprints), Web (Client ID meta tag), and iOS-ready
 
 ### Backend
 - **Firebase Admin SDK**: Verifies ID tokens from frontend
 - **User Sync**: `/api/auth/sync` endpoint creates/updates user in database on first login
 - **Database Link**: `User.firebaseUid` links Firebase user to database user
+- **Profile Completion**: Backend checks if required profile fields are filled (firstName, lastName, city, country)
 
 ### Admin CMS
-- **Login**: Firebase email/password, then verify admin role via `/api/auth/admin/login`
+- **Login**: Firebase email/password (admin accounts use email/password), then verify admin role via `/api/auth/admin/login`
 - **Protected Routes**: `ProtectedRoute` component checks Firebase auth + admin role
+
+### Profile Onboarding Flow
+1. User signs in with Google for first time
+2. Backend creates user account via `/api/auth/sync`
+3. Router checks profile completion via `needsProfileCompletion()`
+4. If profile incomplete, redirects to `/profile/edit?onboarding=true`
+5. User fills required fields: firstName, lastName, city, state (if USA), country
+6. On save, navigates to `/main` and user can access app
 
 ---
 
@@ -707,12 +758,19 @@ Content management system for admins to manage:
 - Excludes last 60 chapters (from ChapterGuideHistory table)
 - Query: `ORDER BY createdAt DESC LIMIT 60`
 
-### 3. User Preferences
+### 3. User Preferences & Profile
 
 **Bible Translation:**
 - Stored in `UserProfile.bibleTranslation`
 - Default: "BSB"
 - Cached in user session (fetched per request)
+
+**Personal Information:**
+- Stored in `UserProfile`: firstName, lastName, city, state (conditional), country
+- Required for app access (collected on first login)
+- US States: Dropdown with all 50 states (only shown when country = "United States")
+- Countries: Dropdown with predefined list (United States, Canada, UK, Australia, etc.)
+- Editable via Account page → Profile & Preferences
 
 ---
 
@@ -751,9 +809,11 @@ Content management system for admins to manage:
 
 ## API Endpoints
 
-### Authentication
-- `POST /api/auth/sync` - Sync Firebase user to database
-- `GET /api/auth/me` - Get current user
+### Authentication & User Profile
+- `POST /api/auth/sync` - Sync Firebase user to database (creates user on first login)
+- `GET /api/me` - Get current user with profile (includes personal info and preferences)
+- `PATCH /api/me/preferences` - Update user preferences (denominations, bibleTranslation, bibleFontSize, includeApocrypha)
+- `PATCH /api/me/profile` - Update personal information (firstName, lastName, city, state, country)
 - `POST /api/auth/admin/login` - Admin login (verify role)
 
 ### Reflections

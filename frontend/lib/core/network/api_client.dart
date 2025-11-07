@@ -20,9 +20,25 @@ class ApiClient {
   Future<Response> getMe() async {
     return _dio.get('/me');
   }
-  
+
   Future<Response> updatePreferences(Map<String, dynamic> preferences) async {
     return _dio.patch('/me/preferences', data: preferences);
+  }
+
+  Future<Response> updateProfile({
+    String? firstName,
+    String? lastName,
+    String? city,
+    String? state,
+    String? country,
+  }) async {
+    return _dio.patch('/me/profile', data: {
+      if (firstName != null) 'firstName': firstName,
+      if (lastName != null) 'lastName': lastName,
+      if (city != null) 'city': city,
+      if (state != null) 'state': state,
+      if (country != null) 'country': country,
+    });
   }
   
   // Reflection endpoints

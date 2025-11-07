@@ -21,13 +21,23 @@ class UserProfile with _$UserProfile {
   const factory UserProfile({
     required String id,
     required String userId,
+
+    // Personal Info
+    String? firstName,
+    String? lastName,
+    String? city,
+    String? state,
+    String? country,
+    String? photoUrl,
+
+    // Preferences
     required List<String> denominations,
     required String bibleTranslation,
     required bool includeApocrypha,
     required DateTime createdAt,
     required DateTime updatedAt,
   }) = _UserProfile;
-  
+
   factory UserProfile.fromJson(Map<String, dynamic> json) => _$UserProfileFromJson(json);
 }
 

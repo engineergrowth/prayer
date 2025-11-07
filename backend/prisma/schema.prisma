@@ -94,10 +94,21 @@ model UserProfile {
   id                 String   @id @default(uuid())
   userId             String   @unique
   user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Personal Info
+  firstName          String?
+  lastName           String?
+  city               String?
+  state              String?
+  country            String?
+  photoUrl           String?
+
+  // Preferences
   denominations      String[] @default([])
   bibleTranslation   String   @default("BSB")
   bibleFontSize      Float    @default(18.0)
   includeApocrypha   Boolean  @default(false)
+
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 }

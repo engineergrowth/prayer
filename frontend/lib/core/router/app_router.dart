@@ -14,42 +14,47 @@ import '../../features/books/presentation/pages/books_page.dart';
 import '../../features/concerts/presentation/pages/concerts_page.dart';
 import '../../features/account/presentation/pages/account_page.dart';
 import '../../features/bible101/presentation/pages/bible101_page.dart';
+import '../../features/profile/presentation/pages/profile_edit_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authStateProvider);
-  
+
   return GoRouter(
     initialLocation: '/splash',
-    redirect: (context, state) {
-      return authState.when(
-        data: (user) {
+    redirect: (context, state) async {
+      return await authState.when(
+        data: (user) async {
           final isLoggedIn = user != null;
-          final isOnboardingComplete = true; // TODO: Check from storage
-          
+
           print('Router redirect - isLoggedIn: $isLoggedIn, user: ${user?.email}, path: ${state.uri.path}');
-          
+
           // If not logged in and not on auth pages, redirect to login
           if (!isLoggedIn && !state.uri.path.startsWith('/auth') && state.uri.path != '/splash') {
             print('Redirecting to login - not logged in');
             return '/auth/login';
           }
-          
-          // Skip onboarding check for now
-          // if (isLoggedIn && !isOnboardingComplete && state.uri.path != '/onboarding') {
-          //   print('Redirecting to onboarding');
-          //   return '/onboarding';
-          // }
-          
+
+          // If logged in, check if profile needs completion (unless already on profile page)
+          if (isLoggedIn && !state.uri.path.startsWith('/profile/edit')) {
+            final authNotifier = ref.read(authStateProvider.notifier);
+            final needsProfile = await authNotifier.needsProfileCompletion();
+
+            if (needsProfile && state.uri.path != '/splash') {
+              print('Redirecting to profile completion');
+              return '/profile/edit?onboarding=true';
+            }
+          }
+
           // If logged in and on auth pages, redirect to main
           if (isLoggedIn && state.uri.path.startsWith('/auth')) {
             print('Redirecting to main - logged in on auth page');
             return '/main';
           }
-          
+
           print('No redirect needed');
           return null;
         },
-        loading: () {
+        loading: () async {
           print('Router redirect - loading state');
           // While loading, stay on current page or go to splash
           if (state.uri.path == '/splash') {
@@ -57,7 +62,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           }
           return '/splash';
         },
-        error: (_, __) {
+        error: (_, __) async {
           print('Router redirect - error state');
           // On error, redirect to login
           if (state.uri.path.startsWith('/auth')) {
@@ -183,6 +188,15 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const ConcertsPage(),
           ),
         ],
+      ),
+
+      // Profile edit route (accessible outside main navigation)
+      GoRoute(
+        path: '/profile/edit',
+        builder: (context, state) {
+          final isOnboarding = state.uri.queryParameters['onboarding'] == 'true';
+          return ProfileEditPage(isOnboarding: isOnboarding);
+        },
       ),
     ],
   );
