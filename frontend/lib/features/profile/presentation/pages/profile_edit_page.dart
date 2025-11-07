@@ -111,7 +111,7 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
           _cityController.text = (profile['city'] ?? '').toString();
           _selectedCountry = (profile['country'] ?? '').toString().isNotEmpty ? profile['country'] as String : null;
           _selectedState = (profile['state'] ?? '').toString().isNotEmpty ? profile['state'] as String : null;
-          _selectedBibleVersion = (profile['bibleTranslation'] ?? 'BSB') as String;
+          _selectedBibleVersion = (profile['bibleTranslation'] ?? 'NLT') as String;
           // Ensure selected country is present in list
           if (_selectedCountry != null && !_countries.contains(_selectedCountry)) {
             _countries.add(_selectedCountry!);

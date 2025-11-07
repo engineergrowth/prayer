@@ -34,7 +34,7 @@ class PreferencesService {
   }
   
   String getBibleTranslation() {
-    return _prefs.getString(_bibleTranslationKey) ?? 'BSB';
+    return _prefs.getString(_bibleTranslationKey) ?? 'NLT';
   }
 
   Future<void> setBibleFontSize(double size) async {

@@ -26,7 +26,7 @@ router.get('/versions', async (req, res, next) => {
  * Get user's Bible version preference
  */
 async function getUserBibleVersion(userId?: string): Promise<string> {
-  if (!userId) return 'BSB';
+  if (!userId) return 'NLT';
 
   const prisma = getPrismaClient();
   const profile = await prisma.userProfile.findUnique({
@@ -34,7 +34,7 @@ async function getUserBibleVersion(userId?: string): Promise<string> {
     select: { bibleTranslation: true },
   });
 
-  return profile?.bibleTranslation || 'BSB';
+  return profile?.bibleTranslation || 'NLT';
 }
 
 /**
@@ -115,7 +115,7 @@ router.get('/explore/limits', authenticateToken, async (req, res, next) => {
  * Get alternate translations based on user's current translation
  */
 function getAlternateTranslations(currentTranslation: string): string[] {
-  const allTranslations = ['BSB', 'KJV', 'WEB', 'LSV', 'ASV', 'EMT', 'NLT', 'NKJV'];
+  const allTranslations = ['BSB', 'KJV', 'WEB', 'ASV', 'NLT'];
   return allTranslations.filter(t => t !== currentTranslation);
 }
 

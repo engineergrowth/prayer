@@ -21,10 +21,7 @@ const BIBLE_ID_MAP: Record<string, string> = {
   'ASV': '06125adad2d5898a-01', // American Standard Version
   // Pro Plan versions (will be found via dynamic lookup once API access is activated):
   'BSB': 'bba9f40183526463-01', // Berean Standard Bible - Will be found dynamically when available
-  'LSV': '01b29f4b342acc35-01', // Literal Standard Version - Will be found dynamically when available
-  'EMT': '55ec700d9e0d77ea-01', // English Majority Text Version - Will be found dynamically when available
-  'NLT': 'de4e12af7f28f599-01', // New Living Translation - Will be found dynamically when Pro Plan activates (fallback to KJV until then)
-  'NKJV': 'de4e12af7f28f599-01', // New King James Version - Will be found dynamically when Pro Plan activates (fallback to KJV until then)
+  'NLT': 'd6e14a625393b4da-01', // New Living Translation - Pro Plan ($25) - Found! ID updated
 };
 
 export interface BibleBook {
@@ -96,13 +93,13 @@ async function resolveBibleId(version: string): Promise<string> {
   }
 
   // Fall back to hardcoded map
-  // If version not found, try BSB, then KJV, then WEB as ultimate fallback
+  // If version not found, try NLT, then KJV, then WEB as ultimate fallback
   if (BIBLE_ID_MAP[code] && !BIBLE_ID_MAP[code].includes('NOT_AVAILABLE')) {
     return BIBLE_ID_MAP[code];
   }
-  // If BSB not available, fall back to KJV, then WEB
-  if (BIBLE_ID_MAP['BSB'] && !BIBLE_ID_MAP['BSB'].includes('NOT_AVAILABLE')) {
-    return BIBLE_ID_MAP['BSB'];
+  // If NLT not available, fall back to KJV, then WEB
+  if (BIBLE_ID_MAP['NLT'] && !BIBLE_ID_MAP['NLT'].includes('NOT_AVAILABLE')) {
+    return BIBLE_ID_MAP['NLT'];
   }
   if (BIBLE_ID_MAP['KJV']) {
     return BIBLE_ID_MAP['KJV'];
@@ -145,7 +142,7 @@ export async function getAvailableVersions(): Promise<{ id?: string; abbreviatio
     
     // Approved versions for evangelical/non-denom Christians
     // Only include mainstream Protestant/evangelical translations
-    const approvedAbbreviations = ['BSB', 'KJV', 'WEB', 'LSV', 'ASV', 'EMT', 'NLT', 'NKJV', 'NASB', 'AMP', 'CSB', 'NIV', 'ESV', 'NRSV'];
+    const approvedAbbreviations = ['BSB', 'KJV', 'WEB', 'ASV', 'NLT'];
     
     const items: { id?: string; abbreviation: string; name: string; isDefault?: boolean }[] = (data?.data || [])
       .filter((b: any) => {
@@ -164,20 +161,11 @@ export async function getAvailableVersions(): Promise<{ id?: string; abbreviatio
           'berean standard',
           'king james',
           'world english',
-          'literal standard',
           'american standard',
-          'majority text',
-          'new living',
-          'new king james',
-          'new american standard',
-          'amplified',
-          'christian standard',
-          'new international',
-          'english standard',
-          'new revised standard'
+          'new living'
         ];
         
-        return approvedNamePatterns.some(pattern => name.includes(pattern));
+        return approvedNamePatterns.some((pattern: string) => name.includes(pattern));
       })
       .map((b: any) => {
         // Prefer abbreviationLocal (cleaner, e.g. "BSB") over abbreviation (may have language prefix, e.g. "ENGBSB")
@@ -197,14 +185,14 @@ export async function getAvailableVersions(): Promise<{ id?: string; abbreviatio
         };
       });
 
-    // Mark BSB as default if present (check both abbreviation and abbreviationLocal)
-    const hasBSB = items.find(v => 
-      v.abbreviation === 'BSB' || 
-      (v as any)._abbreviationLocal === 'BSB' || 
-      (v as any)._abbreviation === 'BSB' ||
-      (v as any)._abbreviation?.includes('BSB')
+    // Mark NLT as default if present (check both abbreviation and abbreviationLocal)
+    const hasNLT = items.find(v => 
+      v.abbreviation === 'NLT' || 
+      (v as any)._abbreviationLocal === 'NLT' || 
+      (v as any)._abbreviation === 'NLT' ||
+      (v as any)._abbreviation?.includes('NLT')
     );
-    if (hasBSB) hasBSB.isDefault = true;
+    if (hasNLT) hasNLT.isDefault = true;
     else if (items.length > 0) items[0].isDefault = true;
 
     try { await redis.setex(cacheKey, 60 * 60 * 24, JSON.stringify(items)); } catch {}
@@ -221,21 +209,18 @@ export async function getAvailableVersions(): Promise<{ id?: string; abbreviatio
   } catch (e) {
     // Fallback to the static list if API call fails
     // Only evangelical/Protestant versions appropriate for non-denom Christians
-    // NOTE: BSB, LSV, EMT, NLT, NKJV may not be available in all API instances
+      // NOTE: NLT requires Pro Plan ($25) - now available!
     return [
-      { abbreviation: 'BSB', name: 'Berean Standard Bible', isDefault: true },
+      { abbreviation: 'BSB', name: 'Berean Standard Bible' },
       { abbreviation: 'KJV', name: 'King James Version' },
       { abbreviation: 'WEB', name: 'World English Bible' },
       { abbreviation: 'ASV', name: 'American Standard Version' },
-      { abbreviation: 'LSV', name: 'Literal Standard Version' },
-      { abbreviation: 'EMT', name: 'English Majority Text' },
-      { abbreviation: 'NLT', name: 'New Living Translation' },
-      { abbreviation: 'NKJV', name: 'New King James Version' },
+      { abbreviation: 'NLT', name: 'New Living Translation', isDefault: true },
     ];
   }
 }
 
-export async function getBibleBooks(version: string = 'BSB'): Promise<BibleBook[]> {
+export async function getBibleBooks(version: string = 'NLT'): Promise<BibleBook[]> {
   const redis = getRedisClient();
   const cacheKey = `bible:books:${version}`;
 
@@ -272,17 +257,17 @@ export async function getBibleBooks(version: string = 'BSB'): Promise<BibleBook[
 
     return books;
   } catch (error) {
-    // If the translation is not available, fall back to BSB
-    if (version !== 'BSB') {
-      console.warn(`Books not found for ${version}, falling back to BSB`);
-      return getBibleBooks('BSB');
+    // If the translation is not available, fall back to NLT
+    if (version !== 'NLT') {
+      console.warn(`Books not found for ${version}, falling back to NLT`);
+      return getBibleBooks('NLT');
     }
-    // If BSB also fails, propagate the error
+    // If NLT also fails, propagate the error
     throw error;
   }
 }
 
-export async function getBookChapters(bookId: string, version: string = 'BSB'): Promise<BibleChapter[]> {
+export async function getBookChapters(bookId: string, version: string = 'NLT'): Promise<BibleChapter[]> {
   const redis = getRedisClient();
   const cacheKey = `bible:chapters:${version}:${bookId}`;
 
@@ -321,17 +306,17 @@ export async function getBookChapters(bookId: string, version: string = 'BSB'): 
 
     return chapters;
   } catch (error) {
-    // If the book/chapters don't exist in the requested translation, fall back to BSB
-    if (version !== 'BSB') {
-      console.warn(`Chapters for ${bookId} not found in ${version}, falling back to BSB`);
-      return getBookChapters(bookId, 'BSB');
+    // If the book/chapters don't exist in the requested translation, fall back to NLT
+    if (version !== 'NLT') {
+      console.warn(`Chapters for ${bookId} not found in ${version}, falling back to NLT`);
+      return getBookChapters(bookId, 'NLT');
     }
-    // If BSB also fails, propagate the error
+    // If NLT also fails, propagate the error
     throw error;
   }
 }
 
-export async function getChapterContent(chapterId: string, version: string = 'BSB'): Promise<BibleChapterContent> {
+export async function getChapterContent(chapterId: string, version: string = 'NLT'): Promise<BibleChapterContent> {
   const redis = getRedisClient();
   const cacheKey = `bible:content:${version}:${chapterId}`;
 
@@ -384,12 +369,12 @@ export async function getChapterContent(chapterId: string, version: string = 'BS
     return result;
   } catch (error) {
     // If the chapter doesn't exist in the requested translation (outlier case),
-    // fall back to BSB (default translation)
-    if (version !== 'BSB') {
-      console.warn(`Chapter ${chapterId} not found in ${version}, falling back to BSB`);
-      return getChapterContent(chapterId, 'BSB');
+    // fall back to NLT (default translation)
+    if (version !== 'NLT') {
+      console.warn(`Chapter ${chapterId} not found in ${version}, falling back to NLT`);
+      return getChapterContent(chapterId, 'NLT');
     }
-    // If BSB also fails, propagate the error
+    // If NLT also fails, propagate the error
     throw error;
   }
 }
