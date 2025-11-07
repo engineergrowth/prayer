@@ -22,10 +22,12 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
   final _firstNameController = TextEditingController();
   final _lastNameController = TextEditingController();
   final _cityController = TextEditingController();
+  final _countrySearchController = TextEditingController();
   String? _selectedCountry;
   String? _selectedState;
   String? _selectedBibleVersion;
   List<Map<String, String>> _bibleVersions = const [];
+  late List<String> _filteredCountries;
   bool _isSaving = false;
 
   final List<String> _countries = [
@@ -76,12 +78,22 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
     _firstNameController.dispose();
     _lastNameController.dispose();
     _cityController.dispose();
+    _countrySearchController.dispose();
     super.dispose();
   }
 
   @override
   void initState() {
     super.initState();
+    _filteredCountries = List.from(_countries);
+    _countrySearchController.addListener(() {
+      final q = _countrySearchController.text.trim().toLowerCase();
+      setState(() {
+        _filteredCountries = q.isEmpty
+            ? List.from(_countries)
+            : _countries.where((c) => c.toLowerCase().contains(q)).toList();
+      });
+    });
     _loadProfileAndVersions();
   }
 
@@ -104,6 +116,7 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
           if (_selectedCountry != null && !_countries.contains(_selectedCountry)) {
             _countries.add(_selectedCountry!);
           }
+          _filteredCountries = List.from(_countries);
         });
       }
 
@@ -228,11 +241,15 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [
-                          theme.colorScheme.primary.withOpacity(0.12),
-                          theme.colorScheme.primary.withOpacity(0.06),
+                          theme.colorScheme.primary.withOpacity(0.08),
+                          theme.colorScheme.primary.withOpacity(0.04),
                         ],
                       ),
                       borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: theme.colorScheme.primary.withOpacity(0.2),
+                        width: 1.5,
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -347,6 +364,21 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
                   ),
                 ),
                 const SizedBox(height: 8),
+                // Country search input
+                TextField(
+                  controller: _countrySearchController,
+                  decoration: InputDecoration(
+                    hintText: 'Search country',
+                    filled: true,
+                    fillColor: theme.colorScheme.surfaceVariant.withOpacity(0.3),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                    prefixIcon: const Icon(Icons.search),
+                  ),
+                ),
+                const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
                   value: _selectedCountry,
                   decoration: InputDecoration(
@@ -365,7 +397,7 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
                       ),
                     ),
                   ),
-                  items: _countries.map((country) {
+                  items: _filteredCountries.map((country) {
                     return DropdownMenuItem(
                       value: country,
                       child: Text(country),
@@ -517,36 +549,59 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
 
                 const SizedBox(height: 20),
 
-                // Save button
-                ElevatedButton(
-                  onPressed: _isSaving ? null : _saveProfile,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: theme.colorScheme.primary,
-                    foregroundColor: theme.colorScheme.onPrimary,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    elevation: 0,
-                  ),
-                  child: _isSaving
-                      ? SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              theme.colorScheme.onPrimary,
-                            ),
-                          ),
-                        )
-                      : Text(
-                          widget.isOnboarding ? 'Get Started' : 'Save Changes',
-                          style: textTheme.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 16,
-                          ),
+                // Save button (match gradient style used across app)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 500),
+                  child: Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          theme.colorScheme.primary,
+                          theme.colorScheme.primary.withOpacity(0.85),
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: theme.colorScheme.primary.withOpacity(0.3),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
                         ),
+                      ],
+                    ),
+                    child: ElevatedButton(
+                      onPressed: _isSaving ? null : _saveProfile,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.transparent,
+                        foregroundColor: Colors.white,
+                        shadowColor: Colors.transparent,
+                        padding: const EdgeInsets.symmetric(vertical: 20),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      child: _isSaving
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Text(
+                              widget.isOnboarding ? 'Get Started' : 'Save Changes',
+                              style: const TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.3,
+                              ),
+                            ),
+                    ),
+                  ),
                 ),
 
                 if (!widget.isOnboarding) ...[

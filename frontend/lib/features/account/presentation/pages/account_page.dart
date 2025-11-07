@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/providers/auth_provider.dart';
 import '../../../main/presentation/widgets/bottom_navigation.dart';
+import '../../../bible/providers/bible_provider.dart';
 
 class AccountPage extends ConsumerStatefulWidget {
   const AccountPage({super.key});
@@ -58,6 +59,8 @@ class _AccountPageState extends ConsumerState<AccountPage> {
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authStateProvider);
+    final versionsAsync = ref.watch(bibleVersionsProvider);
+    final currentVersionAsync = ref.watch(currentBibleVersionProvider);
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
 
@@ -97,6 +100,81 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                   height: 1.5,
                 ),
               ),
+              const SizedBox(height: 24),
+
+              // Bible Version quick change card
+              Card(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                elevation: 0,
+                color: theme.colorScheme.surfaceVariant.withOpacity(0.35),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.menu_book, color: theme.colorScheme.primary),
+                          const SizedBox(width: 8),
+                          Text('Bible Version', style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      versionsAsync.when(
+                        data: (versions) {
+                          final items = versions
+                              .map((v) => DropdownMenuItem<String>(
+                                    value: v['abbreviation'],
+                                    child: Text('${v['abbreviation']} - ${v['name']}'),
+                                  ))
+                              .toList();
+                          return currentVersionAsync.when(
+                            data: (current) => DropdownButtonFormField<String>(
+                              value: current,
+                              items: items,
+                              onChanged: (val) async {
+                                if (val == null) return;
+                                try {
+                                  final svc = ref.read(bibleServiceProvider);
+                                  await svc.updateVersion(val);
+                                  if (!context.mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('Bible version updated to $val'),
+                                      backgroundColor: theme.colorScheme.primary,
+                                    ),
+                                  );
+                                } catch (e) {
+                                  if (!context.mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('Failed to update Bible version'),
+                                      backgroundColor: theme.colorScheme.error,
+                                    ),
+                                  );
+                                }
+                              },
+                              decoration: InputDecoration(
+                                filled: true,
+                                fillColor: theme.colorScheme.surface.withOpacity(0.6),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide.none,
+                                ),
+                              ),
+                            ),
+                            loading: () => const LinearProgressIndicator(minHeight: 2),
+                            error: (e, _) => Text('Error loading current version', style: textTheme.bodySmall),
+                          );
+                        },
+                        loading: () => const LinearProgressIndicator(minHeight: 2),
+                        error: (e, _) => Text('Error loading versions', style: textTheme.bodySmall),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
               const SizedBox(height: 24),
 
               // Profile summary card

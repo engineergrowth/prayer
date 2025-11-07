@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 
@@ -157,36 +158,32 @@ class AuthNotifier extends StateNotifier<AsyncValue<User?>> {
   Future<void> signInWithGoogle() async {
     try {
       state = const AsyncValue.loading();
-
-      // Initialize Google Sign-In
-      final GoogleSignIn googleSignIn = GoogleSignIn();
-
-      // Trigger the authentication flow
-      final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
-
-      if (googleUser == null) {
-        // User canceled the sign-in
-        state = const AsyncValue.data(null);
-        return;
+      firebase_auth.UserCredential userCredential;
+      if (kIsWeb) {
+        // On web, use Firebase popup flow to avoid People API calls
+        final provider = firebase_auth.GoogleAuthProvider();
+        provider.addScope('email');
+        userCredential = await _firebaseAuth.signInWithPopup(provider);
+      } else {
+        // Mobile: use google_sign_in to obtain tokens
+        final GoogleSignIn googleSignIn = GoogleSignIn();
+        final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
+        if (googleUser == null) {
+          state = const AsyncValue.data(null);
+          return;
+        }
+        final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+        final credential = firebase_auth.GoogleAuthProvider.credential(
+          accessToken: googleAuth.accessToken,
+          idToken: googleAuth.idToken,
+        );
+        userCredential = await _firebaseAuth.signInWithCredential(credential);
       }
-
-      // Obtain the auth details from the request
-      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
-
-      // Create a new credential
-      final credential = firebase_auth.GoogleAuthProvider.credential(
-        accessToken: googleAuth.accessToken,
-        idToken: googleAuth.idToken,
-      );
-
-      // Sign in to Firebase with the Google credential
-      final userCredential = await _firebaseAuth.signInWithCredential(credential);
 
       if (userCredential.user == null) {
         throw Exception('Google sign-in failed: No user returned');
       }
 
-      // Sync with backend
       await _syncUserWithBackend(userCredential.user!);
 
       print('Google sign-in successful: ${userCredential.user!.email}');
