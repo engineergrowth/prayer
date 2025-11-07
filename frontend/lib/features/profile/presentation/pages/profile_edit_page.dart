@@ -111,7 +111,8 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
           _cityController.text = (profile['city'] ?? '').toString();
           _selectedCountry = (profile['country'] ?? '').toString().isNotEmpty ? profile['country'] as String : null;
           _selectedState = (profile['state'] ?? '').toString().isNotEmpty ? profile['state'] as String : null;
-          _selectedBibleVersion = (profile['bibleTranslation'] ?? 'NLT') as String;
+          // Get Bible version from profile, defaulting to BSB
+          _selectedBibleVersion = (profile['bibleTranslation'] ?? 'BSB').toString();
           // Ensure selected country is present in list
           if (_selectedCountry != null && !_countries.contains(_selectedCountry)) {
             _countries.add(_selectedCountry!);
@@ -131,8 +132,15 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
           .toList();
       setState(() {
         _bibleVersions = versions;
-        // Fallback if null
-        _selectedBibleVersion = _selectedBibleVersion ?? (versions.isNotEmpty ? versions.first['abbreviation'] : 'BSB');
+        // Fallback if null or if selected version doesn't exist in list
+        if (_selectedBibleVersion == null || !versions.any((v) => v['abbreviation'] == _selectedBibleVersion)) {
+          // Try to find BSB, then NLT, otherwise use first version
+          _selectedBibleVersion = versions.any((v) => v['abbreviation'] == 'BSB')
+              ? 'BSB'
+              : (versions.any((v) => v['abbreviation'] == 'NLT')
+                  ? 'NLT'
+                  : (versions.isNotEmpty ? versions.first['abbreviation'] : 'BSB'));
+        }
       });
     } catch (e) {
       // Non-blocking; user can still enter info

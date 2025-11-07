@@ -16,11 +16,10 @@ const BIBLE_CACHE_TTL = 60 * 60 * 24 * 90;
 // Run: node scripts/fetch-bible-version-ids.js to get current IDs from your API
 const BIBLE_ID_MAP: Record<string, string> = {
   // Available versions (confirmed in API):
-  'KJV': 'de4e12af7f28f599-01', // King James Version
+  'BSB': 'bba9f40183526463-01', // Berean Standard Bible
+  'KJV': 'de4e12af7f28f599-02', // King James Version (using latest -02)
   'WEB': '9879dbb7cfe39e4d-04', // World English Bible (using latest version -04)
   'ASV': '06125adad2d5898a-01', // American Standard Version
-  // Pro Plan versions (will be found via dynamic lookup once API access is activated):
-  'BSB': 'bba9f40183526463-01', // Berean Standard Bible - Will be found dynamically when available
   'NLT': 'd6e14a625393b4da-01', // New Living Translation - Pro Plan ($25) - Found! ID updated
 };
 
@@ -104,7 +103,7 @@ async function resolveBibleId(version: string): Promise<string> {
   if (BIBLE_ID_MAP['KJV']) {
     return BIBLE_ID_MAP['KJV'];
   }
-  return BIBLE_ID_MAP['WEB'] || 'de4e12af7f28f599-01'; // Ultimate fallback to KJV
+  return BIBLE_ID_MAP['WEB'] || '9879dbb7cfe39e4d-04'; // Ultimate fallback to WEB
 }
 
 function transformScriptureAPIContent(htmlContent: string): string {
@@ -139,42 +138,32 @@ export async function getAvailableVersions(): Promise<{ id?: string; abbreviatio
 
   try {
     const data = await fetchScriptureAPI('/bibles');
-    
+
     // Approved versions for evangelical/non-denom Christians
     // Only include mainstream Protestant/evangelical translations
     const approvedAbbreviations = ['BSB', 'KJV', 'WEB', 'ASV', 'NLT'];
-    
+
     const items: { id?: string; abbreviation: string; name: string; isDefault?: boolean }[] = (data?.data || [])
       .filter((b: any) => {
         // Filter to only approved evangelical/Protestant versions
         const abbrevLocal = String(b.abbreviationLocal || '').toUpperCase();
         const abbrev = String(b.abbreviation || '').toUpperCase();
         const name = String(b.name || b.description || '').toLowerCase();
-        
-        // Check if abbreviation matches approved list
+
+        // Check if abbreviation matches approved list (exact match only, no variants)
         if (approvedAbbreviations.includes(abbrevLocal) || approvedAbbreviations.includes(abbrev)) {
           return true;
         }
-        
-        // Also check by name patterns for versions that might have different abbreviations
-        const approvedNamePatterns = [
-          'berean standard',
-          'king james',
-          'world english',
-          'american standard',
-          'new living'
-        ];
-        
-        return approvedNamePatterns.some((pattern: string) => name.includes(pattern));
+
+        return false;
       })
       .map((b: any) => {
-        // Prefer abbreviationLocal (cleaner, e.g. "BSB") over abbreviation (may have language prefix, e.g. "ENGBSB")
-        // But also check both for matching
+        // Prefer abbreviationLocal (cleaner, e.g. "KJV") over abbreviation (may have language prefix, e.g. "ENGKJV")
         const abbrevLocal = String(b.abbreviationLocal || '').toUpperCase();
         const abbrev = String(b.abbreviation || '').toUpperCase();
         // Use the cleaner abbreviation (without language prefix) if available
         const finalAbbrev = abbrevLocal || abbrev || String(b.id || '').toUpperCase();
-        
+
         return {
           id: String(b.id || ''),
           abbreviation: finalAbbrev,
@@ -185,37 +174,56 @@ export async function getAvailableVersions(): Promise<{ id?: string; abbreviatio
         };
       });
 
-    // Mark NLT as default if present (check both abbreviation and abbreviationLocal)
-    const hasNLT = items.find(v => 
-      v.abbreviation === 'NLT' || 
-      (v as any)._abbreviationLocal === 'NLT' || 
+    // DEDUPLICATE by abbreviation (keep the latest version ID, which is higher -0X number)
+    const deduped = new Map<string, any>();
+    for (const item of items) {
+      const existing = deduped.get(item.abbreviation);
+      if (!existing) {
+        deduped.set(item.abbreviation, item);
+      } else {
+        // Keep the one with the higher version number (e.g., -04 > -01)
+        const existingVer = existing.id?.match(/-(\d+)$/)?.[1] || '0';
+        const currentVer = item.id?.match(/-(\d+)$/)?.[1] || '0';
+        if (parseInt(currentVer) > parseInt(existingVer)) {
+          deduped.set(item.abbreviation, item);
+        }
+      }
+    }
+
+    const uniqueItems = Array.from(deduped.values());
+
+    // Mark BSB as default if present, otherwise NLT, otherwise first item
+    const hasBSB = uniqueItems.find(v => v.abbreviation === 'BSB');
+    const hasNLT = uniqueItems.find(v =>
+      v.abbreviation === 'NLT' ||
+      (v as any)._abbreviationLocal === 'NLT' ||
       (v as any)._abbreviation === 'NLT' ||
       (v as any)._abbreviation?.includes('NLT')
     );
-    if (hasNLT) hasNLT.isDefault = true;
-    else if (items.length > 0) items[0].isDefault = true;
+    if (hasBSB) hasBSB.isDefault = true;
+    else if (hasNLT) hasNLT.isDefault = true;
+    else if (uniqueItems.length > 0) uniqueItems[0].isDefault = true;
 
-    try { await redis.setex(cacheKey, 60 * 60 * 24, JSON.stringify(items)); } catch {}
+    try { await redis.setex(cacheKey, 60 * 60 * 24, JSON.stringify(uniqueItems)); } catch {}
     // Also cache id lookup for quick resolution
     try {
-      for (const v of items) {
+      for (const v of uniqueItems) {
         if (v.id && v.abbreviation) {
           await redis.setex(`bible:versionId:${v.abbreviation}`, 60 * 60 * 24, v.id);
         }
       }
     } catch {}
 
-    return items;
+    return uniqueItems;
   } catch (e) {
     // Fallback to the static list if API call fails
     // Only evangelical/Protestant versions appropriate for non-denom Christians
-      // NOTE: NLT requires Pro Plan ($25) - now available!
     return [
-      { abbreviation: 'BSB', name: 'Berean Standard Bible' },
+      { abbreviation: 'BSB', name: 'Berean Standard Bible', isDefault: true },
       { abbreviation: 'KJV', name: 'King James Version' },
       { abbreviation: 'WEB', name: 'World English Bible' },
       { abbreviation: 'ASV', name: 'American Standard Version' },
-      { abbreviation: 'NLT', name: 'New Living Translation', isDefault: true },
+      { abbreviation: 'NLT', name: 'New Living Translation' },
     ];
   }
 }
