@@ -18,6 +18,7 @@ import '../../features/profile/presentation/pages/profile_edit_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authStateProvider);
+  final authNotifier = ref.read(authStateProvider.notifier);
 
   return GoRouter(
     initialLocation: '/splash',
@@ -36,7 +37,6 @@ final routerProvider = Provider<GoRouter>((ref) {
 
           // If logged in, check if profile needs completion (unless already on profile page)
           if (isLoggedIn && !state.uri.path.startsWith('/profile/edit')) {
-            final authNotifier = ref.read(authStateProvider.notifier);
             final needsProfile = await authNotifier.needsProfileCompletion();
 
             if (needsProfile && state.uri.path != '/splash') {
