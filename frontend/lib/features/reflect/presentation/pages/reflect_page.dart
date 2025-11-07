@@ -246,6 +246,15 @@ class _ReflectPageState extends State<ReflectPage> {
                   ),
                   textAlign: TextAlign.center,
                 ),
+                const SizedBox(height: 12),
+                Text(
+                  'How was your day? What\'s on your mind?\nReflect below and receive encouragement tied to Scripture.',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: const Color(0xFF6B7280),
+                    height: 1.5,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
                 const SizedBox(height: 24),
 
                 // Modern text input with soft styling
@@ -388,35 +397,8 @@ class _ReflectPageState extends State<ReflectPage> {
                         ),
                       ),
                     ],
-                    // Disclaimer
-                    const SizedBox(height: 16),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                      child: Text(
-                        'Reflect is a helpful tool to connect Scripture with your life, but it should never replace conversations with a pastor or your church community.',
-                        style: const TextStyle(
-                          color: Color(0xFF6B7280),
-                          fontSize: 12,
-                          height: 1.5,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
                   ],
                 ),
-
-                // Remaining reflections indicator - subtle
-                if (_remainingReflections > 0 && _remainingReflections <= 10) ...[
-                  const SizedBox(height: 16),
-                  Text(
-                    '$_remainingReflections ${_remainingReflections == 1 ? 'reflection' : 'reflections'} left today',
-                    style: const TextStyle(
-                      color: Color(0xFF9CA3AF),
-                      fontSize: 13,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
 
                 const SizedBox(height: 32),
                   ],

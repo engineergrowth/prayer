@@ -3,8 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/providers/auth_provider.dart';
+import '../../../../core/di/injection.dart';
+import '../../../../core/network/api_client.dart';
 import '../../../main/presentation/widgets/bottom_navigation.dart';
-import '../../../bible/providers/bible_provider.dart';
 
 class AccountPage extends ConsumerStatefulWidget {
   const AccountPage({super.key});
@@ -59,16 +60,14 @@ class _AccountPageState extends ConsumerState<AccountPage> {
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authStateProvider);
-    final versionsAsync = ref.watch(bibleVersionsProvider);
-    final currentVersionAsync = ref.watch(currentBibleVersionProvider);
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
 
     final sectionCards = [
       _AccountSection(
         icon: Icons.person_outline,
-        title: 'Profile & Preferences',
-        description: 'Update your personal information and app preferences',
+        title: 'Profile',
+        description: 'Update your personal information',
         onTap: () => context.push('/profile/edit'),
       ),
       _AccountSection(
@@ -102,172 +101,63 @@ class _AccountPageState extends ConsumerState<AccountPage> {
               ),
               const SizedBox(height: 24),
 
-              // Bible Version quick change card
-              Card(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                elevation: 0,
-                color: theme.colorScheme.surfaceVariant.withOpacity(0.35),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(Icons.menu_book, color: theme.colorScheme.primary),
-                          const SizedBox(width: 8),
-                          Text('Bible Version', style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      versionsAsync.when(
-                        data: (versions) {
-                          final items = versions
-                              .map((v) => DropdownMenuItem<String>(
-                                    value: v['abbreviation'],
-                                    child: Text('${v['abbreviation']} - ${v['name']}'),
-                                  ))
-                              .toList();
-                          return currentVersionAsync.when(
-                            data: (current) {
-                              // Only use current value if it exists in the versions list
-                              final currentExists = versions.any((v) => v['abbreviation'] == current);
-                              final displayValue = currentExists ? current : (versions.isNotEmpty ? versions.first['abbreviation'] : null);
-
-                              return DropdownButtonFormField<String>(
-                                value: displayValue,
-                                items: items,
-                              onChanged: (val) async {
-                                if (val == null) return;
-                                try {
-                                  final svc = ref.read(bibleServiceProvider);
-                                  await svc.updateVersion(val);
-                                  if (!context.mounted) return;
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text('Bible version updated to $val'),
-                                      backgroundColor: theme.colorScheme.primary,
-                                    ),
-                                  );
-                                } catch (e) {
-                                  if (!context.mounted) return;
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text('Failed to update Bible version'),
-                                      backgroundColor: theme.colorScheme.error,
-                                    ),
-                                  );
-                                }
-                              },
-                              decoration: InputDecoration(
-                                filled: true,
-                                fillColor: theme.colorScheme.surface.withOpacity(0.6),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide.none,
-                                ),
-                              ),
-                              );
-                            },
-                            loading: () => const LinearProgressIndicator(minHeight: 2),
-                            error: (e, _) => Text('Error loading current version', style: textTheme.bodySmall),
-                          );
-                        },
-                        loading: () => const LinearProgressIndicator(minHeight: 2),
-                        error: (e, _) => Text('Error loading versions', style: textTheme.bodySmall),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
               // Profile summary card
-              Card(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                elevation: 0,
-                color: theme.colorScheme.primaryContainer.withOpacity(0.4),
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: authState.when(
-                    data: (user) {
-                      if (user == null) {
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'You are signed out',
-                              style: textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Sign in again to access your profile settings.',
-                              style: textTheme.bodyMedium,
-                            ),
-                          ],
-                        );
-                      }
+              FutureBuilder(
+                future: ref.read(apiClientProvider).getMe(),
+                builder: (context, snapshot) {
+                  String firstName = 'Friend';
+                  String email = authState.value?.email ?? '';
 
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                  if (snapshot.hasData) {
+                    final data = snapshot.data?.data as Map<String, dynamic>?;
+                    final profile = data?['profile'] as Map<String, dynamic>?;
+                    firstName = profile?['firstName']?.toString() ?? 'Friend';
+                  }
+
+                  return Card(
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    elevation: 0,
+                    color: theme.colorScheme.primaryContainer.withOpacity(0.3),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(
                         children: [
-                          Row(
-                            children: [
-                              CircleAvatar(
-                                backgroundColor: theme.colorScheme.primary.withOpacity(0.15),
-                                radius: 26,
-                                child: Icon(
-                                  Icons.person,
-                                  color: theme.colorScheme.primary,
-                                  size: 28,
-                                ),
-                              ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      user.displayName ?? 'Friend of Christ Growth',
-                                      style: textTheme.titleMedium?.copyWith(
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      user.email ?? 'Email not available',
-                                      style: textTheme.bodyMedium?.copyWith(
-                                        color: theme.colorScheme.onSurface.withOpacity(0.7),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
+                          CircleAvatar(
+                            backgroundColor: theme.colorScheme.primary.withOpacity(0.15),
+                            radius: 20,
+                            child: Icon(
+                              Icons.person,
+                              color: theme.colorScheme.primary,
+                              size: 22,
+                            ),
                           ),
-                          const SizedBox(height: 16),
-                          Text(
-                            'Stay connected daily in Scripture, prayer, and community encouragement.',
-                            style: textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.onSurface.withOpacity(0.75),
-                              height: 1.5,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  firstName,
+                                  style: textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  email,
+                                  style: textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurface.withOpacity(0.6),
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
                             ),
                           ),
                         ],
-                      );
-                    },
-                    loading: () => const Center(child: CircularProgressIndicator()),
-                    error: (_, __) => Text(
-                      'Unable to load your profile right now.',
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.error,
                       ),
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
 
               const SizedBox(height: 24),
