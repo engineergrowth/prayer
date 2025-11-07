@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 
@@ -117,9 +118,105 @@ class AuthNotifier extends StateNotifier<AsyncValue<User?>> {
     }
   }
 
+  Future<void> signInWithGoogle() async {
+    try {
+      state = const AsyncValue.loading();
+
+      // Initialize Google Sign-In
+      final GoogleSignIn googleSignIn = GoogleSignIn();
+
+      // Trigger the authentication flow
+      final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
+
+      if (googleUser == null) {
+        // User canceled the sign-in
+        state = const AsyncValue.data(null);
+        return;
+      }
+
+      // Obtain the auth details from the request
+      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+
+      // Create a new credential
+      final credential = firebase_auth.GoogleAuthProvider.credential(
+        accessToken: googleAuth.accessToken,
+        idToken: googleAuth.idToken,
+      );
+
+      // Sign in to Firebase with the Google credential
+      final userCredential = await _firebaseAuth.signInWithCredential(credential);
+
+      if (userCredential.user == null) {
+        throw Exception('Google sign-in failed: No user returned');
+      }
+
+      // Sync with backend
+      await _syncUserWithBackend(userCredential.user!);
+
+      print('Google sign-in successful: ${userCredential.user!.email}');
+    } on firebase_auth.FirebaseAuthException catch (e) {
+      print('Firebase auth error: ${e.code} - ${e.message}');
+
+      // Handle specific Firebase auth errors
+      String errorMessage;
+      switch (e.code) {
+        case 'account-exists-with-different-credential':
+          errorMessage = 'An account already exists with this email using a different sign-in method.';
+          break;
+        case 'invalid-credential':
+          errorMessage = 'The credential is invalid or expired. Please try again.';
+          break;
+        case 'operation-not-allowed':
+          errorMessage = 'Google sign-in is not enabled. Please contact support.';
+          break;
+        case 'user-disabled':
+          errorMessage = 'This account has been disabled. Please contact support.';
+          break;
+        case 'user-not-found':
+          errorMessage = 'No account found. Please sign up first.';
+          break;
+        case 'network-request-failed':
+          errorMessage = 'Network error. Please check your internet connection.';
+          break;
+        default:
+          errorMessage = 'Sign-in failed: ${e.message ?? "Unknown error"}';
+      }
+
+      state = AsyncValue.error(errorMessage, StackTrace.current);
+      throw Exception(errorMessage);
+    } catch (e) {
+      print('Google sign-in error: $e');
+
+      // Handle other errors (network, platform, etc.)
+      String errorMessage = 'Google sign-in failed. Please try again.';
+
+      if (e.toString().contains('network') || e.toString().contains('SocketException')) {
+        errorMessage = 'Network error. Please check your internet connection.';
+      } else if (e.toString().contains('PlatformException')) {
+        if (e.toString().contains('sign_in_failed')) {
+          errorMessage = 'Google Play Services is not available. Please update Google Play Services.';
+        } else if (e.toString().contains('sign_in_canceled')) {
+          // User canceled - just return without error
+          state = const AsyncValue.data(null);
+          return;
+        }
+      }
+
+      state = AsyncValue.error(errorMessage, StackTrace.current);
+      throw Exception(errorMessage);
+    }
+  }
+
   Future<void> logout() async {
     try {
+      // Sign out from Firebase
       await _firebaseAuth.signOut();
+
+      // Sign out from Google (if they signed in with Google)
+      final GoogleSignIn googleSignIn = GoogleSignIn();
+      if (await googleSignIn.isSignedIn()) {
+        await googleSignIn.signOut();
+      }
     } catch (e) {
       print('Logout error: $e');
     } finally {

@@ -111,3 +111,12 @@ local.properties
 .env.development.local
 .env.test.local
 .env.production.local
+
+# Signing keys (NEVER commit these!)
+**/android/key.properties
+**/android/*.keystore
+**/android/*.jks
+
+# Firebase config files (contains API keys)
+**/android/app/google-services.json
+**/ios/Runner/GoogleService-Info.plist
