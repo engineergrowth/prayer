@@ -26,13 +26,13 @@ class ApiErrorHandler {
         if (code == 'MODERATION_TIER_2_FLAGGED') {
           return ApiErrorInfo(
             message: _getModerationTier2Message(errorMessage),
-            code: code,
+            code: code!,
             isModerationError: true,
           );
         } else if (code == 'MODERATION_TIER_3_BANNED') {
           return ApiErrorInfo(
             message: _getModerationTier3Message(),
-            code: code,
+            code: code!,
             isModerationError: true,
           );
         } else if (errorMessage != null) {

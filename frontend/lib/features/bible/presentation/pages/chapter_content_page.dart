@@ -909,6 +909,35 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                 ],
               ),
             ),
+          if (data['reflectionQuestions'] != null && (data['reflectionQuestions'] as List).isNotEmpty)
+            _buildExploreSection(
+              context,
+              'Reflection Questions',
+              Icons.auto_awesome,
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final question in (data['reflectionQuestions'] as List))
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF3F4F6),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: const Color(0xFFE5E7EB)),
+                      ),
+                       child: Text(
+                         question.toString(),
+                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                               color: const Color(0xFF374151),
+                               fontWeight: FontWeight.w700,
+                               fontSize: 16,
+                             ) ?? const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                       ),
+                    ),
+                ],
+              ),
+            ),
         ],
         // Legacy Explore fallback
         if (!isBackground) ...[

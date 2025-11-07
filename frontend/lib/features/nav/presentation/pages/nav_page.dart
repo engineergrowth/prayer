@@ -3,8 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/api_client.dart';
 import '../../../../core/di/injection.dart';
-import '../widgets/verses_bottom_sheet.dart';
-import '../widgets/verse_guide_bottom_sheet.dart';
 import '../widgets/chapter_guide_bottom_sheet.dart';
 
 class NavPage extends ConsumerStatefulWidget {

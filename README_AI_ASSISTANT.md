@@ -32,7 +32,6 @@ This document provides comprehensive information about the Christ Growth applica
 - **Community Prayer**: Queue-based prayer request system where users can submit requests and pray for others
 - **Daily Reflections**: AI-powered reflections with personalized Bible verse responses
 - **Bible Study**: Full Bible reader with translations, verse notes, and AI-powered study tools
-- **Verse Guide**: Topic/mood-based verse discovery with Bible study "Jump Start" backgrounds
 - **Chapter Guide**: Topic/mood-based chapter recommendations with "Jump Start" backgrounds and direct navigation to Bible reader
 - **Content Discovery**: Books, concerts, and educational content (Bible 101)
 
@@ -142,7 +141,7 @@ All models use UUIDs as primary keys and include `createdAt`/`updatedAt` timesta
 
 #### VerseGuideHistory
 - `userId`, `verseRef`, `verseText`, `subject` (topic/mood searched), `type` ("topic" or "mood"), `createdAt`
-- Used to exclude last 60 verses shown to avoid repetition in Verse Guide
+- Used to exclude last 60 verses in subject verse lookups (backend endpoint exists, no frontend UI currently)
 - Indexed on `userId, createdAt` and `userId, verseRef`
 
 #### ChapterGuideHistory
@@ -173,7 +172,7 @@ Rate limits reset at **midnight UTC** using TTL (time-to-live) counters. Keys fo
 - **Reflections**: 20/day (creating reflections)
 - **Skips**: 5/day (skipping prayer requests)
 - **Bible Explore**: 100/day (Bible background/explore lookups)
-- **Bible Subject**: 100/day (Verse Guide topic/mood lookups)
+- **Bible Subject**: 100/day (Chapter Guide topic/mood lookups)
 
 **Implementation:**
 - `checkRateLimit(userId, action)` - Returns `true` if under limit (does NOT increment)
@@ -193,7 +192,7 @@ AI-generated responses are cached for **30 days** to reduce API calls and improv
 **Cache Strategy:**
 - Check cache before calling AI API
 - Cache for 30 days (`60 * 60 * 24 * 30` seconds)
-- Same cache shared between "Jump Start" (Bible tab) and "Verse Guide" (Nav tab) for consistency
+- Same verse background cache used by Jump Start feature and backend subject-verses endpoint
 
 ---
 
@@ -239,12 +238,13 @@ AI-generated responses are cached for **30 days** to reduce API calls and improv
 - **Purpose**: Deeper study with original language insights when relevant
 - **Caching**: Not currently cached
 
-#### 4. Verse Guide / Subject Verses (`generateSubjectVerses`)
+#### 4. Subject Verses (`generateSubjectVerses`)
 - **Input**: Subject (topic or mood), type ("topic" or "mood"), user translation, excluded verses (last 60)
 - **Output**: JSON with exactly 1 verse: `{ subject, type, verses: [{ ref, text }] }`
 - **Temperature**: 0.5
 - **Requirements**: Protestant canon only, prefer user's translation, avoid excluded verses, no commentary
 - **Usage**: Returns 1 verse, then calls `generateBibleBackground` to get Jump Start data (uses same cache)
+- **Note**: Backend endpoint exists (`/api/bible/subject-verses`) but no frontend UI currently implemented
 
 #### 5. Chapter Guide / Subject Chapters (`generateSubjectChapters`)
 - **Input**: Subject (topic or mood), type ("topic" or "mood"), user translation, excluded chapters (last 60)
@@ -401,7 +401,7 @@ backend/src/
 │   └── errorHandler.ts    # Error handling, custom errors
 ├── routes/
 │   ├── auth.ts            # Authentication endpoints
-│   ├── bible.ts           # Bible reader, Jump Start, Verse Guide, Chapter Guide
+│   ├── bible.ts           # Bible reader, Jump Start, Chapter Guide
 │   ├── books.ts           # Books CRUD, featured books
 │   ├── concerts.ts         # Concerts CRUD, featured concerts
 │   ├── prayer.ts           # Prayer requests, tasks, matches
@@ -579,7 +579,8 @@ Content management system for admins to manage:
   - Textual Context
   - Historical Context (or "not widely documented")
   - Cross References (0-4)
-  - Study Questions (4-6)
+  - Study Questions (4-6, conditional - academic/research-focused)
+  - Reflection Questions (4-6, conditional - devotional/personal application)
   - Debated Points (conditional - only if not empty)
 - Cached for 30 days
 - Rate limited to 100/day
@@ -606,7 +607,7 @@ Content management system for admins to manage:
 - Uses Riverpod bibleBooksProvider and bookChaptersProvider (leverages frontend + backend Redis caching)
 
 **Rate Limits:**
-- 100 subject lookups/day (shared rate limit with Verse Guide under 'bible-subject')
+- 100 subject lookups/day (uses 'bible-subject' rate limit key)
 
 ### 5. Bible 101
 
@@ -674,7 +675,7 @@ Content management system for admins to manage:
 **Bible Background Cache (Verses):**
 - Key: `bible:bg:{translation}:{verseRef}:{promptVersion}`
 - TTL: 30 days
-- Shared between Jump Start and Verse Guide
+- Shared between Jump Start feature and subject-verses endpoint
 - Versioned (`BG_V4`) to invalidate old cache on prompt changes
 
 **Bible Background Cache (Chapters):**
@@ -697,9 +698,10 @@ Content management system for admins to manage:
 - Excludes last 15 verses (from ReflectionResponse table)
 - Query: `ORDER BY createdAt DESC LIMIT 15`
 
-**Verse Guide:**
+**Subject Verses:**
 - Excludes last 60 verses (from VerseGuideHistory table)
 - Query: `ORDER BY createdAt DESC LIMIT 60`
+- Backend endpoint exists but no frontend UI currently
 
 **Chapter Guide:**
 - Excludes last 60 chapters (from ChapterGuideHistory table)
@@ -776,8 +778,8 @@ Content management system for admins to manage:
 - `GET /api/bible/chapters/:chapterId` - Get formatted chapter content
 - `POST /api/bible/background` - Get Jump Start background (100/day limit)
 - `POST /api/bible/explore` - Get Bible Explore deep study (100/day limit)
-- `POST /api/bible/subject-verses` - Get verse for topic/mood (100/day limit)
-- `POST /api/bible/subject-chapters` - Get chapter for topic/mood with background (100/day limit, shared with subject-verses)
+- `POST /api/bible/subject-verses` - Get verse for topic/mood (100/day limit, no frontend UI currently)
+- `POST /api/bible/subject-chapters` - Get chapter for topic/mood with background (100/day limit, used by Chapter Guide)
 - `GET /api/bible/notes` - List user's verse notes
 - `POST /api/bible/notes` - Create/update verse note
 
@@ -937,9 +939,9 @@ Specific codes for moderation errors:
 - Excludes last 15 verses (from ReflectionResponse)
 - Ensures ~5 days of unique verses at 20/day limit
 
-**Verse Guide:**
+**Subject Verses:**
 - Excludes last 60 verses (from VerseGuideHistory)
-- Ensures variety for topic/mood searches
+- Ensures variety for topic/mood searches (backend endpoint only, no frontend UI)
 
 ### Literary Genre Derivation
 
