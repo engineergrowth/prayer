@@ -230,7 +230,7 @@ router.get('/tasks/next', authenticateToken, async (req, res, next) => {
       res.status(200).json({
         message: 'No prayer tasks available at this time',
         prayerLimit: {
-          limit: 3,
+          limit: RATE_LIMITS.PRAYERS,
           remaining,
         },
       });
@@ -252,7 +252,7 @@ router.get('/tasks/next', authenticateToken, async (req, res, next) => {
         },
       },
       prayerLimit: {
-        limit: 3,
+        limit: RATE_LIMITS.PRAYERS,
         remaining, // Count only completed prayers
       },
     });
@@ -316,7 +316,7 @@ router.post('/matches/:matchId/complete', authenticateToken, async (req, res, ne
     const { matchId } = req.params;
     const { message } = completeMatchSchema.parse(req.body);
 
-    // Check Redis rate limit: 15 prayers for others per day
+    // Check Redis rate limit: prayers for others per day
     const allowed = await checkRateLimit(req.user!.id, 'prayers');
     if (!allowed) {
       throw new ConflictError(`Rate limit exceeded: You can only pray for others ${RATE_LIMITS.PRAYERS} times per day`);
@@ -568,7 +568,7 @@ router.post('/skip', authenticateToken, async (req, res, next) => {
     const allowed = await checkRateLimit(req.user!.id, 'skips');
     if (!allowed) {
       res.status(429).json({
-        error: 'Daily skip limit exceeded. You can only skip 5 prayer requests per day.',
+        error: `Daily skip limit exceeded. You can only skip ${RATE_LIMITS.SKIPS} prayer requests per day.`,
         skipsRemaining: 0
       });
       return;
@@ -624,7 +624,7 @@ router.post('/skip', authenticateToken, async (req, res, next) => {
     // Calculate remaining skips from Redis
     const redis = getRedisClient();
     const count = await redis.get(`ratelimit:${req.user!.id}:skips`);
-    const skipsRemaining = 5 - parseInt(count || '0');
+    const skipsRemaining = RATE_LIMITS.SKIPS - parseInt(count || '0');
 
     res.json({
       message: 'Prayer request skipped successfully',
@@ -879,10 +879,10 @@ router.post('/requests', authenticateToken, async (req, res, next) => {
     // TIER 1: Approved - continue with normal flow
     console.log('Prayer request approved by moderation');
 
-    // Check Redis rate limit: 3 prayer requests per day per user
+    // Check Redis rate limit: prayer requests per day per user
     const allowed = await checkRateLimit(req.user!.id, 'requests');
     if (!allowed) {
-      throw new ConflictError('Rate limit exceeded: You can only submit 3 prayer requests per day');
+      throw new ConflictError(`Rate limit exceeded: You can only submit ${RATE_LIMITS.REQUESTS} prayer requests per day`);
     }
 
     // Create the prayer request

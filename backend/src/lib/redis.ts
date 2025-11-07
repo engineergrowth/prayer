@@ -42,12 +42,12 @@ export async function disconnectRedis(): Promise<void> {
 
 // Rate limiting constants
 export const RATE_LIMITS = {
-  PRAYERS: 15,          // Pray for others: 15 per day
-  REQUESTS: 3,          // Prayer requests: 3 per day
-  REFLECTIONS: 20,      // Reflections: 20 per day
+  PRAYERS: 20,          // Pray for others: 20 per day
+  REQUESTS: 5,          // Prayer requests: 5 per day
+  REFLECTIONS: 10,      // Reflections: 10 per day
   SKIPS: 5,             // Skip prayers: 5 per day
-  BIBLE_EXPLORE: 100,   // Bible Explore: 100 per day
-  BIBLE_SUBJECT: 100,   // Bible Nav subject lookups: 100 per day
+  BIBLE_EXPLORE: 50,    // Bible Explore / Jump Start: 50 per day
+  BIBLE_SUBJECT: 50,    // Chapter Guide & subject lookups: 50 per day
 };
 
 // Get seconds until midnight (for TTL)

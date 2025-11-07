@@ -24,7 +24,7 @@ class _ReflectPageState extends State<ReflectPage> {
   int _currentPage = 1;
   bool _hasMoreReflections = true;
   bool _isLoadingMore = false;
-  int _remainingReflections = 3;
+  int _remainingReflections = 10;
 
   @override
   void initState() {
@@ -173,7 +173,7 @@ class _ReflectPageState extends State<ReflectPage> {
       if (mounted) {
         // Check if it's a rate limit error
         final errorMessage = e.toString().contains('Rate limit')
-            ? 'You can only create 3 reflections per day. Come back tomorrow!'
+            ? 'You can only create 10 reflections per day. Come back tomorrow!'
             : 'Failed to share reflection. Please try again.';
 
         ScaffoldMessenger.of(context).showSnackBar(
@@ -269,7 +269,7 @@ class _ReflectPageState extends State<ReflectPage> {
                     textAlignVertical: TextAlignVertical.top,
                     scrollPadding: const EdgeInsets.only(bottom: 120),
                     decoration: InputDecoration(
-                      hintText: 'Share what\'s on your heart…',
+                      hintText: 'Share what\'s on your heart...',
                       hintMaxLines: 3,
                       hintStyle: const TextStyle(
                         color: Color(0xFF9CA3AF),
@@ -406,7 +406,7 @@ class _ReflectPageState extends State<ReflectPage> {
                 ),
 
                 // Remaining reflections indicator - subtle
-                if (_remainingReflections > 0 && _remainingReflections <= 20) ...[
+                if (_remainingReflections > 0 && _remainingReflections <= 10) ...[
                   const SizedBox(height: 16),
                   Text(
                     '$_remainingReflections ${_remainingReflections == 1 ? 'reflection' : 'reflections'} left today',

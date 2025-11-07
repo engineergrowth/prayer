@@ -6,6 +6,28 @@ export interface AIResponse {
   responseText: string;
 }
 
+UPDATED SCHEMA (clean ASCII; use this, ignore earlier example):
+{
+  "bookStructure": "1-2 sentences describing where this chapter fits within the book's structure or flow (e.g., 'Appears within [theme]', 'Part of [larger narrative]', 'Within [major division]'). If uncertain, write 'Placement within book structure is not clearly specified.'",
+  "textualContext": "2-3 hedged sentences about what happens in this chapter, the author's focus, audience, and purpose (e.g., 'commonly noted...', 'often understood as...', 'not specified'). Avoid exact years. Focus on the CHAPTER as a whole.",
+  "historicalContext": "2-3 hedged sentences about cultural/political/geographical setting and broad timeframe if commonly noted (e.g., 'commonly dated to...', 'some place earlier/later'). Avoid precise dating unless near-universal; still hedge. If specific historical context is not available, write 'Historical context for this passage is not widely documented' rather than saying it doesn't exist.",
+  "crossReferences": ["Book Chapter", "Book Chapter"],
+  "studyQuestions": ["3-6 neutral, research-inviting prompts about this CHAPTER with no personal application"],
+  "reflectionQuestions": ["3-6 devotional prompts that invite personal reflection without imposing interpretation"],
+  "debatedPoints": [{"topic": "string", "summary": "1-2 sentence neutral description of commonly noted debate among Protestant scholars, if applicable"}]
+}
+
+UPDATED SCHEMA (clean ASCII; use this, ignore earlier example):
+{
+  "bookStructure": "1-2 sentences describing where this verse fits within the book's structure or thematic section (e.g., 'Appears within [theme]', 'Part of [larger passage/teaching]', 'Within the narrative about [event]'). If uncertain, write 'Placement within book structure is not clearly specified.'",
+  "textualContext": "2-3 hedged sentences about author, audience, purpose, and placement within the book (e.g., 'commonly noted...', 'often understood as...', 'not specified'). Avoid exact years.",
+  "historicalContext": "2-3 hedged sentences about cultural/political/geographical setting and broad timeframe if commonly noted (e.g., 'commonly dated to...', 'some place earlier/later'). Avoid precise dating unless near-universal; still hedge. If specific historical context is not available, write 'Historical context for this passage is not widely documented' rather than saying it doesn't exist.",
+  "crossReferences": ["Book X:Y", "Book A:B-C"],
+  "studyQuestions": ["4-6 neutral, research-inviting prompts with no application"],
+  "reflectionQuestions": ["4-6 devotional prompts that invite personal reflection without imposing interpretation"],
+  "debatedPoints": [{"topic": "string", "summary": "1-2 sentence neutral description of commonly noted debate among Protestant scholars, if applicable"}]
+}
+
 /**
  * Retry helper for AI API calls - retries on JSON parsing errors
  * Uses exponential backoff: 200ms, 400ms, 800ms
@@ -333,7 +355,7 @@ export async function generateBibleBackground(
   const model = 'gemini-2.5-flash-lite';
 
   const prompt = `
-You are a Bible study assistant for evangelical, Trinitarian Protestant Christians.
+You are a Bible study assistant for Trinitarian Protestant Christians (evangelical and non-denominational).
 Provide neutral, factual background to help readers begin study of a Bible verse.
 Do not interpret, apply, or express opinions. Do not include lexical/word studies.
 
@@ -347,7 +369,7 @@ CRITICAL: Determine literary genre based on the BOOK the verse is from. Use thes
 - Epistolary (Letter): Romans, 1 Corinthians, 2 Corinthians, Galatians, Ephesians, Philippians, Colossians, 1 Thessalonians, 2 Thessalonians, 1 Timothy, 2 Timothy, Titus, Philemon, Hebrews, James, 1 Peter, 2 Peter, 1 John, 2 John, 3 John, Jude
 - Apocalyptic: Daniel (apocalyptic sections), Revelation
 
-Return ONLY JSON with these fields (no extra text):
+Return ONLY JSON with these fields (no extra text; do not use code fences or markdown):
 {
   "bookStructure": "1–2 sentences describing where this verse fits within the book's structure or thematic section (e.g., 'This verse appears in the section on [theme]', 'Part of [larger passage/teaching]', 'Within the narrative about [event]'). If uncertain, write 'Placement within book structure is not clearly specified.'",
   "textualContext": "2–3 hedged sentences about author, audience, purpose, and placement within the book (e.g., 'evangelical scholars commonly note…', 'often understood as…', 'not specified'). Avoid exact years.",
@@ -365,6 +387,12 @@ Strict Rules:
 - ReflectionQuestions: Write 4–6 devotional/applicational prompts that invite personal reflection WITHOUT imposing specific interpretation. Examples: "How might this verse comfort you when facing [situation]?", "What does this reveal about God's character that encourages you today?", "When in your life might you need to remember this truth?", "How could this passage change the way you view [common struggle]?". ONLY include if you can craft meaningful reflection prompts. If unsure or questions would be forced/generic, return an empty array or omit the field entirely.
 - DebatedPoints: Include 0–3 items ONLY if the debate is commonly noted among evangelical scholars. If none apply, return an empty array or omit the field. Avoid skeptical framings (e.g., 'did not happen'). Prefer hedged phrasing: 'many… others…'.
 - No opinions, preaching, or lexical/word studies in study sections.
+
+Additional Guidance:
+- Do NOT force a fixed number of questions. Include studyQuestions and reflectionQuestions only when they are genuinely meaningful for this specific verse. If the verse is brief or lacks sufficient context, return an empty array or omit the field.
+- ReflectionQuestions tone: warm, pastoral, and caring (similar to the reflections feature), concise and considerate.
+- DebatedPoints: consider commonly noted debates within broader Protestant scholarship (evangelical and non-denominational), not limited to a single subtradition.
+- Style: Vary sentence openings in bookStructure/textualContext/historicalContext. Avoid repeating phrases like "This verse..." in consecutive sentences.
 
 Verse: ${verseRef}
 Text: "${verseText}"
@@ -510,7 +538,7 @@ export async function generateSubjectVerses(
     - Choose a verse that best matches the ${type} and is different from any excluded verses
     - No commentary, no greetings, no extra prose
 
-    CRITICAL: Return ONLY valid JSON in this exact format and nothing else:
+    CRITICAL: Return ONLY valid JSON in this exact format and nothing else. Do not use code fences or markdown:
     {
       "subject": "${subject}",
       "type": "${type}",
@@ -901,7 +929,7 @@ export async function generateChapterBackground(
   const model = 'gemini-2.5-flash-lite';
 
   const prompt = `
-You are a Bible study assistant for evangelical, Trinitarian Protestant Christians.
+You are a Bible study assistant for Trinitarian Protestant Christians (evangelical and non-denominational).
 Provide neutral, factual background to help readers begin study of a Bible CHAPTER.
 Do not interpret, apply, or express opinions. Do not include lexical/word studies.
 
@@ -915,7 +943,7 @@ CRITICAL: Determine literary genre based on the BOOK the chapter is from. Use th
 - Epistolary (Letter): Romans, 1 Corinthians, 2 Corinthians, Galatians, Ephesians, Philippians, Colossians, 1 Thessalonians, 2 Thessalonians, 1 Timothy, 2 Timothy, Titus, Philemon, Hebrews, James, 1 Peter, 2 Peter, 1 John, 2 John, 3 John, Jude
 - Apocalyptic: Daniel (apocalyptic sections), Revelation
 
-Return ONLY JSON with these fields (no extra text):
+Return ONLY JSON with these fields (no extra text; do not use code fences or markdown):
 {
   "bookStructure": "1–2 sentences describing where this chapter fits within the book's structure or flow (e.g., 'This chapter appears in the section on [theme]', 'Part of [larger narrative]', 'Within [major division]'). If uncertain, write 'Placement within book structure is not clearly specified.'",
   "textualContext": "2–3 hedged sentences about what happens in this chapter, the author's focus, audience, and purpose (e.g., 'evangelical scholars commonly note…', 'often understood as…', 'not specified'). Avoid exact years. Focus on the CHAPTER as a whole.",
@@ -934,6 +962,12 @@ Strict Rules:
 - DebatedPoints: Include items ONLY if the debate is commonly noted among evangelical scholars. If none apply, return an empty array. Avoid skeptical framings (e.g., 'did not happen'). Prefer hedged phrasing: 'many… others…'.
 - No opinions, preaching, or lexical/word studies in study sections.
 - Focus on the CHAPTER as a whole, not individual verses within it.
+
+Additional Guidance:
+- Do NOT force a fixed number of questions. Include studyQuestions and reflectionQuestions only when they are genuinely meaningful for this chapter. If content would be generic or forced, return an empty array or omit the field.
+- ReflectionQuestions tone: warm, pastoral, and caring (similar to the reflections feature), concise and considerate.
+- DebatedPoints: consider commonly noted debates within broader Protestant scholarship (evangelical and non-denominational), not limited to a single subtradition.
+- Style: Vary sentence openings in bookStructure/textualContext/historicalContext. Avoid repeating phrases like "This chapter..." in consecutive sentences.
 
 Chapter: ${chapterRef}
 Book Facts: ${JSON.stringify(bookFacts)}

@@ -170,12 +170,12 @@ Redis serves two primary purposes: **rate limiting** and **AI response caching**
 Rate limits reset at **midnight UTC** using TTL (time-to-live) counters. Keys format: `ratelimit:{userId}:{action}`
 
 **Rate Limits:**
-- **Prayers**: 15/day (praying for others)
-- **Requests**: 3/day (submitting prayer requests)
-- **Reflections**: 20/day (creating reflections)
+- **Prayers**: 20/day (praying for others)
+- **Requests**: 5/day (submitting prayer requests)
+- **Reflections**: 10/day (creating reflections)
 - **Skips**: 5/day (skipping prayer requests)
-- **Bible Explore**: 100/day (Bible background/explore lookups)
-- **Bible Subject**: 100/day (Chapter Guide topic/mood lookups)
+- **Bible Explore**: 50/day (Bible background/explore lookups)
+- **Bible Subject**: 50/day (Chapter Guide topic/mood lookups)
 
 **Implementation:**
 - `checkRateLimit(userId, action)` - Returns `true` if under limit (does NOT increment)
@@ -586,8 +586,8 @@ Content management system for admins to manage:
 - **Logging**: All moderation decisions logged with AI reasoning for admin review
 
 **Rate Limits:**
-- 15 prayers/day (praying for others)
-- 3 requests/day (submitting requests)
+- 20 prayers/day (praying for others)
+- 5 requests/day (submitting requests)
 - 5 skips/day (skipping requests)
 
 **Queue Logic:**
@@ -599,7 +599,7 @@ Content management system for admins to manage:
 
 **Flow:**
 1. User writes reflection text (optional mood)
-2. Backend checks Redis rate limit (20/day)
+2. Backend checks Redis rate limit (10/day)
 3. Fetches last 15 verses shown to user
 4. Calls AI to generate response (excludes those verses)
 5. Saves reflection + response to database
@@ -634,7 +634,7 @@ Content management system for admins to manage:
   - Reflection Questions (4-6, conditional - devotional/personal application)
   - Debated Points (conditional - only if not empty)
 - Cached for 30 days
-- Rate limited to 100/day
+- Rate limited to 50/day
 
 ### 4. Chapter Guide (Nav Tab)
 
@@ -791,12 +791,12 @@ Content management system for admins to manage:
 
 | Action | Limit | Purpose |
 |--------|-------|---------|
-| Prayers | 15/day | Community engagement, prevent abuse |
-| Requests | 3/day | Prevent spam |
-| Reflections | 20/day | AI cost control |
+| Prayers | 20/day | Community engagement, prevent abuse |
+| Requests | 5/day | Prevent spam |
+| Reflections | 10/day | AI cost control |
 | Skips | 5/day | Prevent skipping abuse |
-| Bible Explore | 100/day | AI cost control |
-| Bible Subject | 100/day | AI cost control |
+| Bible Explore | 50/day | AI cost control |
+| Bible Subject | 50/day | AI cost control |
 
 ### Reset Logic
 
@@ -836,10 +836,10 @@ Content management system for admins to manage:
 - `GET /api/bible/books` - List all 66 books
 - `GET /api/bible/books/:bookId/chapters` - Get chapters for a book
 - `GET /api/bible/chapters/:chapterId` - Get formatted chapter content
-- `POST /api/bible/background` - Get Jump Start background (100/day limit)
-- `POST /api/bible/explore` - Get Bible Explore deep study (100/day limit)
-- `POST /api/bible/subject-verses` - Get verse for topic/mood (100/day limit, no frontend UI currently)
-- `POST /api/bible/subject-chapters` - Get chapter for topic/mood with background (100/day limit, used by Chapter Guide)
+- `POST /api/bible/background` - Get Jump Start background (50/day limit)
+- `POST /api/bible/explore` - Get Bible Explore deep study (50/day limit)
+- `POST /api/bible/subject-verses` - Get verse for topic/mood (50/day limit, no frontend UI currently)
+- `POST /api/bible/subject-chapters` - Get chapter for topic/mood with background (50/day limit, used by Chapter Guide)
 - `GET /api/bible/notes` - List user's verse notes
 - `POST /api/bible/notes` - Create/update verse note
 
@@ -997,7 +997,7 @@ Specific codes for moderation errors:
 
 **Reflections:**
 - Excludes last 15 verses (from ReflectionResponse)
-- Ensures ~5 days of unique verses at 20/day limit
+- Ensures ~1.5 days of unique verses at 10/day limit
 
 **Subject Verses:**
 - Excludes last 60 verses (from VerseGuideHistory)
@@ -1101,4 +1101,3 @@ Specific codes for moderation errors:
 ---
 
 This document should be updated as the application evolves. Keep it current to ensure future AI assistants have accurate information.
-

@@ -5,7 +5,7 @@ import { authenticateToken } from '../middleware/auth';
 import { getPrismaClient } from '../lib/database';
 import { generateBibleExplore, generateSubjectVerses, generateBibleBackground, generateSubjectChapters, generateChapterBackground } from '../lib/ai';
 import { getBookMetadata } from '../lib/data/bible_metadata';
-import { checkRateLimit, incrementRateLimit, getRedisClient } from '../lib/redis';
+import { checkRateLimit, incrementRateLimit, getRedisClient, RATE_LIMITS } from '../lib/redis';
 import { ConflictError } from '../middleware/errorHandler';
 
 const router = Router();
@@ -84,7 +84,7 @@ router.get('/chapters/:chapterId', authenticateToken, async (req, res, next) => 
 
 /**
  * Bible Explore - Deep study with translations, word insights, and theological reflection
- * Rate limited to 10 explores per day
+ * Rate limited to RATE_LIMITS.BIBLE_EXPLORE per day
  */
 const exploreSchema = z.object({
   verseRef: z.string().min(1, 'Verse reference is required'),
@@ -100,11 +100,11 @@ router.get('/explore/limits', authenticateToken, async (req, res, next) => {
     const key = `ratelimit:${req.user!.id}:bible-explore`;
     const count = await redis.get(key);
     const used = count ? parseInt(count) : 0;
-    const remaining = 100 - used;
+    const remaining = RATE_LIMITS.BIBLE_EXPLORE - used;
 
     res.json({
       remaining,
-      limit: 100,
+      limit: RATE_LIMITS.BIBLE_EXPLORE,
     });
   } catch (error) {
     next(error);
@@ -123,10 +123,10 @@ router.post('/explore', authenticateToken, async (req, res, next) => {
   try {
     const { verseRef, verseText } = exploreSchema.parse(req.body);
 
-    // Rate limit: 100 explores per day
+    // Rate limit: explores per day
     const allowed = await checkRateLimit(req.user!.id, 'bible-explore');
     if (!allowed) {
-      throw new ConflictError('Rate limit exceeded: You can explore 100 verses per day');
+      throw new ConflictError(`Rate limit exceeded: You can explore ${RATE_LIMITS.BIBLE_EXPLORE} verses per day`);
     }
 
     // Get user's Bible version
@@ -163,7 +163,7 @@ export { router as bibleRoutes };
 /**
  * Bible Nav - Get 1 verse with background for a topic or mood
  * Excludes last 60 verses shown to user to avoid repetition
- * Rate limited to 100 per day (separate key)
+ * Rate limited to 50 per day (separate key)
  */
 const subjectSchema = z.object({
   subject: z.string().min(1, 'Subject is required').max(40, 'Subject too long'),
@@ -175,10 +175,10 @@ router.post('/subject-verses', authenticateToken, async (req, res, next) => {
     const { subject, type } = subjectSchema.parse(req.body);
     const prisma = getPrismaClient();
 
-    // Rate limit: 100 per day for subject lookup
+    // Rate limit: per day for subject lookup
     const allowed = await checkRateLimit(req.user!.id, 'bible-subject');
     if (!allowed) {
-      throw new ConflictError('Rate limit exceeded: You can request 100 subject verse lookups per day');
+      throw new ConflictError(`Rate limit exceeded: You can request ${RATE_LIMITS.BIBLE_SUBJECT} subject verse lookups per day`);
     }
 
     // Get user's recent verse guide history to avoid repetition (last 60 verses)
@@ -213,7 +213,7 @@ router.post('/subject-verses', authenticateToken, async (req, res, next) => {
     
     // Cache by verse + translation + prompt version (same as Jump Start)
     const redis = getRedisClient();
-    const promptVersion = 'BG_V4';
+    const promptVersion = 'BG_V5';
     const cacheKey = `bible:bg:${userTranslation}:${verse.ref}:${promptVersion}`;
     const cached = await redis.get(cacheKey);
     
@@ -269,17 +269,17 @@ router.post('/subject-verses', authenticateToken, async (req, res, next) => {
 /**
  * Bible Chapter Guide - Get 1 chapter with background for a topic or mood
  * Excludes last 60 chapters shown to user to avoid repetition
- * Rate limited to 100 per day (shared with bible-subject key)
+ * Rate limited to 50 per day (shared with bible-subject key)
  */
 router.post('/subject-chapters', authenticateToken, async (req, res, next) => {
   try {
     const { subject, type } = subjectSchema.parse(req.body);
     const prisma = getPrismaClient();
 
-    // Rate limit: 100 per day for subject lookup (shared with verse guide)
+    // Rate limit: per day for subject lookup (shared with verse guide)
     const allowed = await checkRateLimit(req.user!.id, 'bible-subject');
     if (!allowed) {
-      throw new ConflictError('Rate limit exceeded: You can request 100 subject lookups per day');
+      throw new ConflictError(`Rate limit exceeded: You can request ${RATE_LIMITS.BIBLE_SUBJECT} subject lookups per day`);
     }
 
     // Get user's recent chapter guide history to avoid repetition (last 60 chapters)
@@ -314,7 +314,7 @@ router.post('/subject-chapters', authenticateToken, async (req, res, next) => {
 
     // Cache by chapter + translation + prompt version (different from verse cache)
     const redis = getRedisClient();
-    const promptVersion = 'BG_CH_V1';
+    const promptVersion = 'BG_CH_V2';
     const cacheKey = `bible:bg:chapter:${userTranslation}:${chapter.ref}:${promptVersion}`;
     const cached = await redis.get(cacheKey);
 
@@ -407,14 +407,14 @@ router.post('/background', authenticateToken, async (req, res, next) => {
     // Share rate limit with explore (UI currently shows explore limits)
     const allowed = await checkRateLimit(req.user!.id, 'bible-explore');
     if (!allowed) {
-      throw new ConflictError('Rate limit exceeded: You can explore 100 verses per day');
+      throw new ConflictError(`Rate limit exceeded: You can explore ${RATE_LIMITS.BIBLE_EXPLORE} verses per day`);
     }
 
     const userTranslation = await getUserBibleVersion(req.user!.id);
 
     // Cache by verse + translation + prompt version
     const redis = getRedisClient();
-    const promptVersion = 'BG_V4';
+    const promptVersion = 'BG_V5';
     const cacheKey = `bible:bg:${userTranslation}:${verseRef}:${promptVersion}`;
     const cached = await redis.get(cacheKey);
     if (cached) {
