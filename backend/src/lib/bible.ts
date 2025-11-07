@@ -139,38 +139,43 @@ export async function getAvailableVersions(): Promise<{ id?: string; abbreviatio
   try {
     const data = await fetchScriptureAPI('/bibles');
 
-    // Approved versions for evangelical/non-denom Christians
-    // Only include mainstream Protestant/evangelical translations
-    const approvedAbbreviations = ['BSB', 'KJV', 'WEB', 'ASV', 'NLT'];
+    // WHITELIST: Only these exact version IDs are approved for evangelical/non-denom Christians
+    const approvedVersionIds = new Set([
+      'bba9f40183526463-01', // Berean Standard Bible (BSB)
+      'de4e12af7f28f599-02', // King James Version (KJV) - latest
+      'de4e12af7f28f599-01', // King James Version (KJV) - backup
+      '9879dbb7cfe39e4d-04', // World English Bible (WEB) - latest
+      '9879dbb7cfe39e4d-03', // World English Bible (WEB) - backup
+      '9879dbb7cfe39e4d-02', // World English Bible (WEB) - backup
+      '9879dbb7cfe39e4d-01', // World English Bible (WEB) - backup
+      '06125adad2d5898a-01', // American Standard Version (ASV)
+      'd6e14a625393b4da-01', // New Living Translation (NLT) - if available
+    ]);
+
+    // Map approved IDs to clean abbreviations
+    const idToAbbreviation: Record<string, string> = {
+      'bba9f40183526463-01': 'BSB',
+      'de4e12af7f28f599-02': 'KJV',
+      'de4e12af7f28f599-01': 'KJV',
+      '9879dbb7cfe39e4d-04': 'WEB',
+      '9879dbb7cfe39e4d-03': 'WEB',
+      '9879dbb7cfe39e4d-02': 'WEB',
+      '9879dbb7cfe39e4d-01': 'WEB',
+      '06125adad2d5898a-01': 'ASV',
+      'd6e14a625393b4da-01': 'NLT',
+    };
 
     const items: { id?: string; abbreviation: string; name: string; isDefault?: boolean }[] = (data?.data || [])
       .filter((b: any) => {
-        // Filter to only approved evangelical/Protestant versions
-        const abbrevLocal = String(b.abbreviationLocal || '').toUpperCase();
-        const abbrev = String(b.abbreviation || '').toUpperCase();
-        const name = String(b.name || b.description || '').toLowerCase();
-
-        // Check if abbreviation matches approved list (exact match only, no variants)
-        if (approvedAbbreviations.includes(abbrevLocal) || approvedAbbreviations.includes(abbrev)) {
-          return true;
-        }
-
-        return false;
+        // Only include versions in our whitelist
+        return approvedVersionIds.has(String(b.id || ''));
       })
       .map((b: any) => {
-        // Prefer abbreviationLocal (cleaner, e.g. "KJV") over abbreviation (may have language prefix, e.g. "ENGKJV")
-        const abbrevLocal = String(b.abbreviationLocal || '').toUpperCase();
-        const abbrev = String(b.abbreviation || '').toUpperCase();
-        // Use the cleaner abbreviation (without language prefix) if available
-        const finalAbbrev = abbrevLocal || abbrev || String(b.id || '').toUpperCase();
-
+        const id = String(b.id || '');
         return {
-          id: String(b.id || ''),
-          abbreviation: finalAbbrev,
+          id: id,
+          abbreviation: idToAbbreviation[id] || 'UNKNOWN',
           name: String(b.name || b.description || ''),
-          // Store both for matching purposes
-          _abbreviationLocal: abbrevLocal,
-          _abbreviation: abbrev,
         };
       });
 

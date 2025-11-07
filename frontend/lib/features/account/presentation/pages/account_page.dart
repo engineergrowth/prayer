@@ -129,9 +129,14 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                                   ))
                               .toList();
                           return currentVersionAsync.when(
-                            data: (current) => DropdownButtonFormField<String>(
-                              value: current,
-                              items: items,
+                            data: (current) {
+                              // Only use current value if it exists in the versions list
+                              final currentExists = versions.any((v) => v['abbreviation'] == current);
+                              final displayValue = currentExists ? current : (versions.isNotEmpty ? versions.first['abbreviation'] : null);
+
+                              return DropdownButtonFormField<String>(
+                                value: displayValue,
+                                items: items,
                               onChanged: (val) async {
                                 if (val == null) return;
                                 try {
@@ -162,7 +167,8 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                                   borderSide: BorderSide.none,
                                 ),
                               ),
-                            ),
+                              );
+                            },
                             loading: () => const LinearProgressIndicator(minHeight: 2),
                             error: (e, _) => Text('Error loading current version', style: textTheme.bodySmall),
                           );
