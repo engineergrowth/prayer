@@ -176,7 +176,7 @@ class _PrayerTaskCardState extends State<PrayerTaskCard> {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'When you\'re done, tap below to share encouragement',
+                                  'When you\'re done, tap below to continue',
                                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                     color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
                                     height: 1.4,

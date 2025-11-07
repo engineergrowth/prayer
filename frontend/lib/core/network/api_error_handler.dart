@@ -76,17 +76,15 @@ class ApiErrorHandler {
   }
 
   static String _getModerationTier2Message(String? serverMessage) {
-    // Use server message if available, otherwise use default
+    // Use server message if available, otherwise use warm default
     return serverMessage ??
-      'Your submission has been flagged by our moderation system. '
-      'Please revise your content to ensure it\'s kind, supportive, and appropriate. '
-      'Avoid personal information, spam, or inappropriate language.';
+        'Thanks for sharing. Let\'s try that again with kind, supportive language. '
+        'Please revise and avoid personal info, spam, or unkind words.';
   }
 
   static String _getModerationTier3Message() {
-    return 'Your account has been temporarily suspended due to a violation of our Community Guidelines. '
-           'This helps us maintain a safe, respectful space for everyone. '
-           '\n\nIf you believe this was a mistake, please contact us at support@christgrowth.com';
+    return 'We\'ve paused your account while our team reviews your recent submission. '
+        'We\'re sorry for the inconvenience—if this seems like a mistake, please email support@christgrowth.com so we can help.';
   }
 
   /// Check if an error is a ban/suspension error

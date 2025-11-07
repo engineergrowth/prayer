@@ -10,6 +10,7 @@ import '../widgets/prayer_task_card.dart';
 import '../widgets/prayer_request_sheet.dart';
 import '../widgets/prayer_report_dialog.dart';
 import '../widgets/prayer_message_inbox_dialog.dart';
+import '../widgets/prayer_encouragement_sheet.dart';
 
 class PrayerPage extends ConsumerStatefulWidget {
   final bool isActive;
@@ -811,68 +812,56 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
   }
 
   void _showPrayerCompletionDialog(PrayerTask task) {
-    // Save context and theme data BEFORE showing dialog to avoid deactivated widget errors
-    final parentContext = context;
     final primaryColor = Theme.of(context).colorScheme.primary;
     final scaffoldMessenger = ScaffoldMessenger.of(context);
-    
-    showDialog(
+
+    showModalBottomSheet(
       context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => PrayerCompletionDialog(
-        task: task, // Pass the task object directly!
-        onMessageSubmitted: (message) async {
-          if (!mounted) return;
-          Navigator.of(dialogContext).pop();
-          
-          // Refresh limits and check for new tasks
-          await _loadAllLimits();
-          if (mounted) {
-            setState(() {
-              _hasAvailableRequests = _prayersRemaining > 0;
-            });
-          }
-          
-          // Show thank you message using saved messenger (no context access needed)
-          if (mounted) {
-            scaffoldMessenger.showSnackBar(
-              SnackBar(
-                content: const Text('Thank you for praying! Your encouragement has been sent.'),
-                backgroundColor: primaryColor,
-                duration: const Duration(seconds: 3),
-              ),
-            );
-            setState(() {
-              _isInDialogFlow = false;
-            });
-          }
-        },
-        onSkip: () async {
-          if (!mounted) return;
-          Navigator.of(dialogContext).pop();
-          
-          // Refresh limits and check for new tasks
-          await _loadAllLimits();
-          if (mounted) {
-            setState(() {
-              _hasAvailableRequests = _prayersRemaining > 0;
-            });
-          }
-          
-          // Show thank you message using saved messenger (no context access needed)
-          if (mounted) {
-            scaffoldMessenger.showSnackBar(
-              SnackBar(
-                content: const Text('Thank you for praying! God bless you.'),
-                backgroundColor: primaryColor,
-                duration: const Duration(seconds: 3),
-              ),
-            );
-            setState(() {
-              _isInDialogFlow = false;
-            });
-          }
-        },
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      useSafeArea: true,
+      isDismissible: false,
+      builder: (sheetContext) => FractionallySizedBox(
+        heightFactor: 0.9,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: PrayerEncouragementSheet(
+            matchId: task.id,
+            onSubmitted: () async {
+              await _loadAllLimits();
+              if (!mounted) return;
+              setState(() {
+                _hasAvailableRequests = _prayersRemaining > 0;
+                _isInDialogFlow = false;
+              });
+              scaffoldMessenger.showSnackBar(
+                SnackBar(
+                  content: const Text('Thank you for praying! Your encouragement has been sent.'),
+                  backgroundColor: primaryColor,
+                  duration: const Duration(seconds: 3),
+                ),
+              );
+            },
+            onSkip: () async {
+              await _loadAllLimits();
+              if (!mounted) return;
+              setState(() {
+                _hasAvailableRequests = _prayersRemaining > 0;
+                _isInDialogFlow = false;
+              });
+              scaffoldMessenger.showSnackBar(
+                SnackBar(
+                  content: const Text('Thank you for praying! God bless you.'),
+                  backgroundColor: primaryColor,
+                  duration: const Duration(seconds: 3),
+                ),
+              );
+            },
+          ),
+        ),
       ),
     );
   }

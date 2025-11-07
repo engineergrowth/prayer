@@ -90,7 +90,7 @@ class _PrayerRequestSheetState extends State<PrayerRequestSheet> {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'Share your heart with the community so others can lift you up.',
+                          'Please share your prayer request below. Someone in our community will pray for you.',
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: theme.colorScheme.onSurface.withOpacity(0.7),
                             height: 1.45,
