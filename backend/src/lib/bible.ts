@@ -130,7 +130,7 @@ function transformScriptureAPIContent(htmlContent: string): string {
 
 export async function getAvailableVersions(): Promise<{ id?: string; abbreviation: string; name: string; isDefault?: boolean }[]> {
   const redis = getRedisClient();
-  const cacheKey = 'bible:versions:list';
+  const cacheKey = 'bible:versions:list:v2'; // v2 to bust old cache
   try {
     const cached = await redis.get(cacheKey);
     if (cached) return JSON.parse(cached);
