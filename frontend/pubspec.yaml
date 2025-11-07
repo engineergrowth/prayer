@@ -54,6 +54,7 @@ dependencies:
   firebase_auth: ^6.1.0
   google_sign_in: ^6.2.1
   flutter_dotenv: ^6.0.0
+  country_picker: ^2.0.27
 
 dev_dependencies:
   flutter_test:

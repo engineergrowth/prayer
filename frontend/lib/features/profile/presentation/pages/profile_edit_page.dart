@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:country_picker/country_picker.dart';
 
 import '../../../../core/network/api_client.dart';
 import '../../../../core/providers/auth_provider.dart';
@@ -22,43 +23,9 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
   final _firstNameController = TextEditingController();
   final _lastNameController = TextEditingController();
   final _cityController = TextEditingController();
-  final _countrySearchController = TextEditingController();
   String? _selectedCountry;
   String? _selectedState;
-  String? _selectedBibleVersion;
-  List<Map<String, String>> _bibleVersions = const [];
-  late List<String> _filteredCountries;
   bool _isSaving = false;
-
-  final List<String> _countries = [
-    // Keep United States at the top for convenience
-    'United States',
-    // Rest of countries A–Z
-    'Afghanistan','Albania','Algeria','Andorra','Angola','Antigua and Barbuda','Argentina','Armenia','Austria','Azerbaijan',
-    'Bahamas','Bahrain','Bangladesh','Barbados','Belarus','Belgium','Belize','Benin','Bhutan','Bolivia','Bosnia and Herzegovina','Botswana','Brazil','Brunei','Bulgaria','Burkina Faso','Burundi',
-    'Cabo Verde','Cambodia','Cameroon','Canada','Central African Republic','Chad','Chile','China','Colombia','Comoros','Costa Rica','Cote d\'Ivoire','Croatia','Cuba','Cyprus','Czechia',
-    'Democratic Republic of the Congo','Denmark','Djibouti','Dominica','Dominican Republic',
-    'Ecuador','Egypt','El Salvador','Equatorial Guinea','Eritrea','Estonia','Eswatini','Ethiopia',
-    'Fiji','Finland','France',
-    'Gabon','Gambia','Georgia','Germany','Ghana','Greece','Grenada','Guatemala','Guinea','Guinea-Bissau','Guyana',
-    'Haiti','Honduras','Hungary',
-    'Iceland','India','Indonesia','Iran','Iraq','Ireland','Israel','Italy',
-    'Jamaica','Japan','Jordan',
-    'Kazakhstan','Kenya','Kiribati','Kuwait','Kyrgyzstan',
-    'Laos','Latvia','Lebanon','Lesotho','Liberia','Libya','Liechtenstein','Lithuania','Luxembourg',
-    'Madagascar','Malawi','Malaysia','Maldives','Mali','Malta','Marshall Islands','Mauritania','Mauritius','Mexico','Micronesia','Moldova','Monaco','Mongolia','Montenegro','Morocco','Mozambique','Myanmar',
-    'Namibia','Nauru','Nepal','Netherlands','New Zealand','Nicaragua','Niger','Nigeria','North Korea','North Macedonia','Norway',
-    'Oman',
-    'Pakistan','Palau','Panama','Papua New Guinea','Paraguay','Peru','Philippines','Poland','Portugal',
-    'Qatar',
-    'Republic of the Congo','Romania','Russia','Rwanda',
-    'Saint Kitts and Nevis','Saint Lucia','Saint Vincent and the Grenadines','Samoa','San Marino','Sao Tome and Principe','Saudi Arabia','Senegal','Serbia','Seychelles','Sierra Leone','Singapore','Slovakia','Slovenia','Solomon Islands','Somalia','South Africa','South Korea','South Sudan','Spain','Sri Lanka','Sudan','Suriname','Sweden','Switzerland','Syria',
-    'Taiwan','Tajikistan','Tanzania','Thailand','Timor-Leste','Togo','Tonga','Trinidad and Tobago','Tunisia','Turkey','Turkmenistan','Tuvalu',
-    'Uganda','Ukraine','United Arab Emirates','United Kingdom','Uruguay','Uzbekistan',
-    'Vanuatu','Vatican City','Venezuela','Vietnam',
-    'Yemen',
-    'Zambia','Zimbabwe',
-  ];
 
   final List<String> _usStates = [
     'Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado',
@@ -78,26 +45,16 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
     _firstNameController.dispose();
     _lastNameController.dispose();
     _cityController.dispose();
-    _countrySearchController.dispose();
     super.dispose();
   }
 
   @override
   void initState() {
     super.initState();
-    _filteredCountries = List.from(_countries);
-    _countrySearchController.addListener(() {
-      final q = _countrySearchController.text.trim().toLowerCase();
-      setState(() {
-        _filteredCountries = q.isEmpty
-            ? List.from(_countries)
-            : _countries.where((c) => c.toLowerCase().contains(q)).toList();
-      });
-    });
-    _loadProfileAndVersions();
+    _loadProfile();
   }
 
-  Future<void> _loadProfileAndVersions() async {
+  Future<void> _loadProfile() async {
     try {
       final apiClient = ref.read(apiClientProvider);
       // Load profile
@@ -111,45 +68,27 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
           _cityController.text = (profile['city'] ?? '').toString();
           _selectedCountry = (profile['country'] ?? '').toString().isNotEmpty ? profile['country'] as String : null;
           _selectedState = (profile['state'] ?? '').toString().isNotEmpty ? profile['state'] as String : null;
-          // Get Bible version from profile, defaulting to BSB
-          _selectedBibleVersion = (profile['bibleTranslation'] ?? 'BSB').toString();
-          // Ensure selected country is present in list
-          if (_selectedCountry != null && !_countries.contains(_selectedCountry)) {
-            _countries.add(_selectedCountry!);
-          }
-          _filteredCountries = List.from(_countries);
         });
       }
-
-      // Load versions list
-      final versionsResp = await apiClient.getBibleVersions();
-      final versions = (versionsResp.data as List)
-          .cast<Map<String, dynamic>>()
-          .map((e) => {
-                'abbreviation': (e['abbreviation'] ?? '').toString(),
-                'name': (e['name'] ?? '').toString(),
-              })
-          .toList();
-      setState(() {
-        _bibleVersions = versions;
-        // Fallback if null or if selected version doesn't exist in list
-        if (_selectedBibleVersion == null || !versions.any((v) => v['abbreviation'] == _selectedBibleVersion)) {
-          // Try to find BSB, then NLT, otherwise use first version
-          _selectedBibleVersion = versions.any((v) => v['abbreviation'] == 'BSB')
-              ? 'BSB'
-              : (versions.any((v) => v['abbreviation'] == 'NLT')
-                  ? 'NLT'
-                  : (versions.isNotEmpty ? versions.first['abbreviation'] : 'BSB'));
-        }
-      });
     } catch (e) {
       // Non-blocking; user can still enter info
-      print('Error loading profile/versions: $e');
+      print('Error loading profile: $e');
     }
   }
 
   Future<void> _saveProfile() async {
     if (!_formKey.currentState!.validate()) return;
+
+    // Check if country is selected
+    if (_selectedCountry == null || _selectedCountry!.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Please select your country'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+      return;
+    }
 
     setState(() {
       _isSaving = true;
@@ -165,15 +104,6 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
         state: _selectedCountry == 'United States' ? _selectedState : null,
         country: _selectedCountry,
       );
-
-      // Update bible version if selected
-      if (_selectedBibleVersion != null && _selectedBibleVersion!.isNotEmpty) {
-        try {
-          await apiClient.updateBibleVersion(_selectedBibleVersion!);
-        } catch (e) {
-          print('Failed to update Bible version: $e');
-        }
-      }
 
       if (mounted) {
         if (widget.isOnboarding) {
@@ -372,56 +302,64 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                // Country search input
-                TextField(
-                  controller: _countrySearchController,
-                  decoration: InputDecoration(
-                    hintText: 'Search country',
-                    filled: true,
-                    fillColor: theme.colorScheme.surfaceVariant.withOpacity(0.3),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
-                    ),
-                    prefixIcon: const Icon(Icons.search),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                DropdownButtonFormField<String>(
-                  value: _selectedCountry,
-                  decoration: InputDecoration(
-                    hintText: 'Select your country',
-                    filled: true,
-                    fillColor: theme.colorScheme.surfaceVariant.withOpacity(0.3),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(
-                        color: theme.colorScheme.primary,
-                        width: 2,
+                InkWell(
+                  onTap: () {
+                    showCountryPicker(
+                      context: context,
+                      showPhoneCode: false,
+                      countryListTheme: CountryListThemeData(
+                        borderRadius: BorderRadius.circular(12),
+                        inputDecoration: InputDecoration(
+                          labelText: 'Search',
+                          hintText: 'Start typing to search',
+                          prefixIcon: const Icon(Icons.search),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                      onSelect: (Country country) {
+                        setState(() {
+                          _selectedCountry = country.name;
+                        });
+                      },
+                    );
+                  },
+                  child: InputDecorator(
+                    decoration: InputDecoration(
+                      hintText: 'Select your country',
+                      filled: true,
+                      fillColor: theme.colorScheme.surfaceVariant.withOpacity(0.3),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(
+                          color: theme.colorScheme.primary,
+                          width: 2,
+                        ),
                       ),
                     ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          _selectedCountry ?? 'Select your country',
+                          style: TextStyle(
+                            color: _selectedCountry == null
+                                ? theme.colorScheme.onSurface.withOpacity(0.6)
+                                : theme.colorScheme.onSurface,
+                          ),
+                        ),
+                        Icon(
+                          Icons.arrow_drop_down,
+                          color: theme.colorScheme.onSurface.withOpacity(0.6),
+                        ),
+                      ],
+                    ),
                   ),
-                  items: _filteredCountries.map((country) {
-                    return DropdownMenuItem(
-                      value: country,
-                      child: Text(country),
-                    );
-                  }).toList(),
-                  onChanged: (value) {
-                    setState(() {
-                      _selectedCountry = value;
-                    });
-                  },
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please select your country';
-                    }
-                    return null;
-                  },
                 ),
 
                 const SizedBox(height: 20),
@@ -514,64 +452,6 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
                 ],
 
                 const SizedBox(height: 12),
-
-                // Bible Version
-                Text(
-                  'Bible Version',
-                  style: textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: theme.colorScheme.onSurface.withOpacity(0.9),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                DropdownButtonFormField<String>(
-                  value: _bibleVersions.isNotEmpty && _selectedBibleVersion != null
-                      ? (_bibleVersions.any((v) => v['abbreviation'] == _selectedBibleVersion)
-                          ? _selectedBibleVersion
-                          : null)
-                      : null,
-                  decoration: InputDecoration(
-                    hintText: _bibleVersions.isEmpty
-                        ? 'Loading versions...'
-                        : 'Select your preferred version',
-                    filled: true,
-                    fillColor: theme.colorScheme.surfaceVariant.withOpacity(0.3),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(
-                        color: theme.colorScheme.primary,
-                        width: 2,
-                      ),
-                    ),
-                  ),
-                  items: _bibleVersions.isEmpty
-                      ? [
-                          DropdownMenuItem<String>(
-                            value: null,
-                            enabled: false,
-                            child: Text('Loading...'),
-                          ),
-                        ]
-                      : _bibleVersions.map((v) {
-                          return DropdownMenuItem<String>(
-                            value: v['abbreviation'],
-                            child: Text('${v['abbreviation']} - ${v['name']}'),
-                          );
-                        }).toList(),
-                  onChanged: _bibleVersions.isEmpty
-                      ? null
-                      : (value) {
-                          setState(() {
-                            _selectedBibleVersion = value;
-                          });
-                        },
-                ),
-
-                const SizedBox(height: 20),
 
                 // Save button (match gradient style used across app)
                 ConstrainedBox(
