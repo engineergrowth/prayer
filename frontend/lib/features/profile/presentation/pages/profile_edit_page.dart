@@ -517,9 +517,15 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
                 ),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
-                  value: _selectedBibleVersion,
+                  value: _bibleVersions.isNotEmpty && _selectedBibleVersion != null
+                      ? (_bibleVersions.any((v) => v['abbreviation'] == _selectedBibleVersion)
+                          ? _selectedBibleVersion
+                          : null)
+                      : null,
                   decoration: InputDecoration(
-                    hintText: 'Select your preferred version',
+                    hintText: _bibleVersions.isEmpty
+                        ? 'Loading versions...'
+                        : 'Select your preferred version',
                     filled: true,
                     fillColor: theme.colorScheme.surfaceVariant.withOpacity(0.3),
                     border: OutlineInputBorder(
@@ -534,17 +540,27 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
                       ),
                     ),
                   ),
-                  items: _bibleVersions.map((v) {
-                    return DropdownMenuItem<String>(
-                      value: v['abbreviation'],
-                      child: Text('${v['abbreviation']} - ${v['name']}'),
-                    );
-                  }).toList(),
-                  onChanged: (value) {
-                    setState(() {
-                      _selectedBibleVersion = value;
-                    });
-                  },
+                  items: _bibleVersions.isEmpty
+                      ? [
+                          DropdownMenuItem<String>(
+                            value: null,
+                            enabled: false,
+                            child: Text('Loading...'),
+                          ),
+                        ]
+                      : _bibleVersions.map((v) {
+                          return DropdownMenuItem<String>(
+                            value: v['abbreviation'],
+                            child: Text('${v['abbreviation']} - ${v['name']}'),
+                          );
+                        }).toList(),
+                  onChanged: _bibleVersions.isEmpty
+                      ? null
+                      : (value) {
+                          setState(() {
+                            _selectedBibleVersion = value;
+                          });
+                        },
                 ),
 
                 const SizedBox(height: 20),

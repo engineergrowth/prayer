@@ -61,17 +61,9 @@ class AuthNotifier extends StateNotifier<AsyncValue<User?>> {
       final user = User.fromJson(response.data['user']);
       state = AsyncValue.data(user);
 
-      // Save photo URL to profile if available from Google
-      if (firebaseUser.photoURL != null) {
-        try {
-          await _apiClient.updateProfile(
-            // Only saving photoUrl silently in background
-          );
-        } catch (e) {
-          print('Failed to save photo URL: $e');
-          // Not critical, continue anyway
-        }
-      }
+      // Note: Photo URL from Google is available in firebaseUser.photoURL
+      // but we're not saving it to avoid additional API calls
+      // If you want to save it, implement the updateProfile method properly
     } catch (e) {
       print('Sync error: $e');
       state = AsyncValue.error(e, StackTrace.current);
