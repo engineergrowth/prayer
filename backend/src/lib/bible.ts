@@ -118,7 +118,7 @@ export async function getAvailableVersions(): Promise<{ id?: string; abbreviatio
 
   try {
     const data = await fetchScriptureAPI('/bibles');
-    const items = (data?.data || []).map((b: any) => ({
+    const items: { id?: string; abbreviation: string; name: string; isDefault?: boolean }[] = (data?.data || []).map((b: any) => ({
       id: String(b.id || ''),
       abbreviation: String(b.abbreviationLocal || b.abbreviation || b.id || '').toUpperCase(),
       name: String(b.name || b.description || ''),
