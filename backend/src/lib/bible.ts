@@ -2,13 +2,15 @@ import axios from 'axios';
 import { getRedisClient } from './redis';
 
 // Scripture API configuration
-const SCRIPTURE_API_BASE = 'https://api.scripture.api.bible/v1';
+// Prefer environment variable to allow switching providers/versions.
+// Example: https://rest.api.bible/v1
+const SCRIPTURE_API_BASE = (process.env.BIBLE_API_BASE || 'https://rest.api.bible/v1').replace(/\/$/, '');
 const API_KEY = process.env.BIBLE_API_KEY || '';
 
 // Cache TTL - 90 days (Bible content rarely changes)
 const BIBLE_CACHE_TTL = 60 * 60 * 24 * 90;
 
-// Map our version names to scripture.api.bible IDs
+// Static fallback map for common versions (used only if dynamic lookup fails)
 const BIBLE_ID_MAP: Record<string, string> = {
   'BSB': 'bba9f40183526463-01', // Berean Standard Bible
   'KJV': 'de4e12af7f28f599-01', // King James Version
@@ -56,8 +58,32 @@ async function fetchScriptureAPI(endpoint: string) {
   }
 }
 
-function getBibleId(version: string): string {
-  return BIBLE_ID_MAP[version.toUpperCase()] || BIBLE_ID_MAP['BSB'];
+async function resolveBibleId(version: string): Promise<string> {
+  const redis = getRedisClient();
+  const code = (version || 'BSB').toUpperCase();
+  const cacheKey = `bible:versionId:${code}`;
+  try {
+    const cached = await redis.get(cacheKey);
+    if (cached) return cached;
+  } catch (e) {
+    // cache read failure – continue
+  }
+
+  // Try dynamic versions list
+  try {
+    const list = await getAvailableVersions();
+    const match = list.find(v => v.abbreviation.toUpperCase() === code);
+    if (match && (match as any).id) {
+      const id = (match as any).id as string;
+      try { await redis.setex(cacheKey, 60 * 60 * 24, id); } catch {}
+      return id;
+    }
+  } catch (e) {
+    // ignore and fall back
+  }
+
+  // Fall back to hardcoded map
+  return BIBLE_ID_MAP[code] || BIBLE_ID_MAP['BSB'];
 }
 
 function transformScriptureAPIContent(htmlContent: string): string {
@@ -82,15 +108,49 @@ function transformScriptureAPIContent(htmlContent: string): string {
     .trim();
 }
 
-export async function getAvailableVersions(): Promise<{ abbreviation: string; name: string; isDefault?: boolean }[]> {
-  return [
-    { abbreviation: 'BSB', name: 'Berean Standard Bible', isDefault: true },
-    { abbreviation: 'KJV', name: 'King James Version', isDefault: false },
-    { abbreviation: 'WEB', name: 'World English Bible', isDefault: false },
-    { abbreviation: 'LSV', name: 'Literal Standard Version', isDefault: false },
-    { abbreviation: 'ASV', name: 'American Standard Version', isDefault: false },
-    { abbreviation: 'EMT', name: 'English Majority Text', isDefault: false },
-  ];
+export async function getAvailableVersions(): Promise<{ id?: string; abbreviation: string; name: string; isDefault?: boolean }[]> {
+  const redis = getRedisClient();
+  const cacheKey = 'bible:versions:list';
+  try {
+    const cached = await redis.get(cacheKey);
+    if (cached) return JSON.parse(cached);
+  } catch {}
+
+  try {
+    const data = await fetchScriptureAPI('/bibles');
+    const items = (data?.data || []).map((b: any) => ({
+      id: String(b.id || ''),
+      abbreviation: String(b.abbreviationLocal || b.abbreviation || b.id || '').toUpperCase(),
+      name: String(b.name || b.description || ''),
+    }));
+
+    // Mark BSB as default if present, else first item
+    const hasBSB = items.find(v => v.abbreviation === 'BSB');
+    if (hasBSB) hasBSB.isDefault = true;
+    else if (items.length > 0) items[0].isDefault = true;
+
+    try { await redis.setex(cacheKey, 60 * 60 * 24, JSON.stringify(items)); } catch {}
+    // Also cache id lookup for quick resolution
+    try {
+      for (const v of items) {
+        if (v.id && v.abbreviation) {
+          await redis.setex(`bible:versionId:${v.abbreviation}`, 60 * 60 * 24, v.id);
+        }
+      }
+    } catch {}
+
+    return items;
+  } catch (e) {
+    // Fallback to the static list if API call fails
+    return [
+      { abbreviation: 'BSB', name: 'Berean Standard Bible', isDefault: true },
+      { abbreviation: 'KJV', name: 'King James Version' },
+      { abbreviation: 'WEB', name: 'World English Bible' },
+      { abbreviation: 'LSV', name: 'Literal Standard Version' },
+      { abbreviation: 'ASV', name: 'American Standard Version' },
+      { abbreviation: 'EMT', name: 'English Majority Text' },
+    ];
+  }
 }
 
 export async function getBibleBooks(version: string = 'BSB'): Promise<BibleBook[]> {
@@ -109,7 +169,7 @@ export async function getBibleBooks(version: string = 'BSB'): Promise<BibleBook[
   }
 
   // Fetch from API
-  const bibleId = getBibleId(version);
+  const bibleId = await resolveBibleId(version);
 
   try {
     const data = await fetchScriptureAPI(`/bibles/${bibleId}/books`);
@@ -156,7 +216,7 @@ export async function getBookChapters(bookId: string, version: string = 'BSB'): 
   }
 
   // Fetch from API
-  const bibleId = getBibleId(version);
+  const bibleId = await resolveBibleId(version);
 
   try {
     const data = await fetchScriptureAPI(`/bibles/${bibleId}/books/${bookId}/chapters`);
@@ -205,7 +265,7 @@ export async function getChapterContent(chapterId: string, version: string = 'BS
   }
 
   // Fetch from API
-  const bibleId = getBibleId(version);
+  const bibleId = await resolveBibleId(version);
 
   // Fetch with HTML content and formatting options
   const params = new URLSearchParams({

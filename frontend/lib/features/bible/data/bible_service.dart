@@ -27,10 +27,14 @@ class BibleService {
 
   Future<List<Map<String, String>>> getVersions() async {
     final response = await _apiClient.getBibleVersions();
-    return (response.data as List).cast<Map<String, dynamic>>().map((json) => {
-      'abbreviation': json['abbreviation'] as String,
-      'name': json['name'] as String,
-    }).toList();
+    return (response.data as List)
+        .cast<Map<String, dynamic>>()
+        .map((json) => {
+              'id': (json['id'] ?? '').toString(),
+              'abbreviation': (json['abbreviation'] ?? '').toString(),
+              'name': (json['name'] ?? '').toString(),
+            })
+        .toList();
   }
 
   Future<void> updateVersion(String version) async {
