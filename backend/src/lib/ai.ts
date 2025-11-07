@@ -6,28 +6,6 @@ export interface AIResponse {
   responseText: string;
 }
 
-UPDATED SCHEMA (clean ASCII; use this, ignore earlier example):
-{
-  "bookStructure": "1-2 sentences describing where this chapter fits within the book's structure or flow (e.g., 'Appears within [theme]', 'Part of [larger narrative]', 'Within [major division]'). If uncertain, write 'Placement within book structure is not clearly specified.'",
-  "textualContext": "2-3 hedged sentences about what happens in this chapter, the author's focus, audience, and purpose (e.g., 'commonly noted...', 'often understood as...', 'not specified'). Avoid exact years. Focus on the CHAPTER as a whole.",
-  "historicalContext": "2-3 hedged sentences about cultural/political/geographical setting and broad timeframe if commonly noted (e.g., 'commonly dated to...', 'some place earlier/later'). Avoid precise dating unless near-universal; still hedge. If specific historical context is not available, write 'Historical context for this passage is not widely documented' rather than saying it doesn't exist.",
-  "crossReferences": ["Book Chapter", "Book Chapter"],
-  "studyQuestions": ["3-6 neutral, research-inviting prompts about this CHAPTER with no personal application"],
-  "reflectionQuestions": ["3-6 devotional prompts that invite personal reflection without imposing interpretation"],
-  "debatedPoints": [{"topic": "string", "summary": "1-2 sentence neutral description of commonly noted debate among Protestant scholars, if applicable"}]
-}
-
-UPDATED SCHEMA (clean ASCII; use this, ignore earlier example):
-{
-  "bookStructure": "1-2 sentences describing where this verse fits within the book's structure or thematic section (e.g., 'Appears within [theme]', 'Part of [larger passage/teaching]', 'Within the narrative about [event]'). If uncertain, write 'Placement within book structure is not clearly specified.'",
-  "textualContext": "2-3 hedged sentences about author, audience, purpose, and placement within the book (e.g., 'commonly noted...', 'often understood as...', 'not specified'). Avoid exact years.",
-  "historicalContext": "2-3 hedged sentences about cultural/political/geographical setting and broad timeframe if commonly noted (e.g., 'commonly dated to...', 'some place earlier/later'). Avoid precise dating unless near-universal; still hedge. If specific historical context is not available, write 'Historical context for this passage is not widely documented' rather than saying it doesn't exist.",
-  "crossReferences": ["Book X:Y", "Book A:B-C"],
-  "studyQuestions": ["4-6 neutral, research-inviting prompts with no application"],
-  "reflectionQuestions": ["4-6 devotional prompts that invite personal reflection without imposing interpretation"],
-  "debatedPoints": [{"topic": "string", "summary": "1-2 sentence neutral description of commonly noted debate among Protestant scholars, if applicable"}]
-}
-
 /**
  * Retry helper for AI API calls - retries on JSON parsing errors
  * Uses exponential backoff: 200ms, 400ms, 800ms
@@ -379,6 +357,18 @@ Return ONLY JSON with these fields (no extra text; do not use code fences or mar
   "reflectionQuestions": ["4–6 devotional prompts that invite personal reflection without imposing interpretation"],
   "debatedPoints": [{"topic": "string", "summary": "1–2 sentence neutral description of commonly noted debate among evangelical scholars, if applicable"}]
 }
+
+Updated JSON schema (ASCII-only; prefer this exact shape over any earlier example):
+{
+  "bookStructure": "1-2 sentences describing where this verse fits within the book's structure or thematic section (e.g., 'Appears within [theme]', 'Part of [larger passage/teaching]', 'Within the narrative about [event]'). If uncertain, write 'Placement within book structure is not clearly specified.'",
+  "textualContext": "2-3 hedged sentences about author, audience, purpose, and placement within the book (e.g., 'commonly noted...', 'often understood as...', 'not specified'). Avoid exact years.",
+  "historicalContext": "2-3 hedged sentences about cultural/political/geographical setting and broad timeframe if commonly noted (e.g., 'commonly dated to...', 'some place earlier/later'). Avoid precise dating unless near-universal; still hedge. If specific historical context is not available, write 'Historical context for this passage is not widely documented' rather than saying it doesn't exist.",
+  "crossReferences": ["Book X:Y", "Book A:B-C"],
+  "studyQuestions": ["4-6 neutral, research-inviting prompts with no application"],
+  "reflectionQuestions": ["4-6 devotional prompts that invite personal reflection without imposing interpretation"],
+  "debatedPoints": [{"topic": "string", "summary": "1-2 sentence neutral description of commonly noted debate among Protestant scholars, if applicable"}]
+}
+
 
 Strict Rules:
 - Use ONLY the provided Book Facts. If a detail is not present, write "not specified" (do not guess).
@@ -952,6 +942,17 @@ Return ONLY JSON with these fields (no extra text; do not use code fences or mar
   "studyQuestions": ["3–6 neutral, research‑inviting prompts about this CHAPTER with no personal application"],
   "reflectionQuestions": ["3–6 devotional prompts that invite personal reflection without imposing interpretation"],
   "debatedPoints": [{"topic": "string", "summary": "1–2 sentence neutral description of commonly noted debate among evangelical scholars, if applicable"}]
+}
+
+Updated JSON schema (ASCII-only; prefer this exact shape over any earlier example):
+{
+  "bookStructure": "1-2 sentences describing where this chapter fits within the book's structure or flow (e.g., 'Appears within [theme]', 'Part of [larger narrative]', 'Within [major division]'). If uncertain, write 'Placement within book structure is not clearly specified.'",
+  "textualContext": "2-3 hedged sentences about what happens in this chapter, the author's focus, audience, and purpose (e.g., 'commonly noted...', 'often understood as...', 'not specified'). Avoid exact years. Focus on the CHAPTER as a whole.",
+  "historicalContext": "2-3 hedged sentences about cultural/political/geographical setting and broad timeframe if commonly noted (e.g., 'commonly dated to...', 'some place earlier/later'). Avoid precise dating unless near-universal; still hedge. If specific historical context is not available, write 'Historical context for this passage is not widely documented' rather than saying it doesn't exist.",
+  "crossReferences": ["Book Chapter", "Book Chapter"],
+  "studyQuestions": ["3-6 neutral, research-inviting prompts about this CHAPTER with no personal application"],
+  "reflectionQuestions": ["3-6 devotional prompts that invite personal reflection without imposing interpretation"],
+  "debatedPoints": [{"topic": "string", "summary": "1-2 sentence neutral description of commonly noted debate among Protestant scholars, if applicable"}]
 }
 
 Strict Rules:
