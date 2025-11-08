@@ -99,6 +99,10 @@ const banUserSchema = z.object({
   reason: z.string().min(1, 'Ban reason is required'),
 });
 
+const warnUserSchema = z.object({
+  reason: z.string().optional(),
+});
+
 /**
  * @swagger
  * /api/admin/users/{id}/ban:
@@ -134,6 +138,49 @@ router.post('/users/:id/ban', authenticateToken, requireAdmin, async (req, res, 
 
     res.json({
       message: 'User banned successfully',
+      user,
+    });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      next(new ValidationError('Invalid request data', error.errors[0]?.path.join('.')));
+      return;
+    }
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/admin/users/{id}/warn:
+ *   post:
+ *     summary: Warn a user (increment moderationWarningCount)
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ */
+router.post('/users/:id/warn', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    // Reason currently unused but accepted for future logging
+    warnUserSchema.parse(req.body ?? {});
+
+    const prisma = getPrismaClient();
+
+    const user = await prisma.user.update({
+      where: { id },
+      data: {
+        moderationWarningCount: { increment: 1 },
+      },
+      select: {
+        id: true,
+        email: true,
+        displayName: true,
+        moderationWarningCount: true,
+      },
+    });
+
+    res.json({
+      message: 'User warned successfully',
       user,
     });
   } catch (error) {
@@ -461,13 +508,25 @@ router.post('/prayer-requests/:id/reactivate', authenticateToken, requireAdmin, 
       throw new ValidationError('Only CLOSED prayer requests can be reactivated');
     }
 
-    // Reactivate the prayer request
-    const updated = await prisma.prayerRequest.update({
-      where: { id },
-      data: {
-        status: 'ACTIVE',
-      },
-    });
+    // Reactivate the prayer request and mark related reports as DISMISSED (false reports)
+    const [updated, _reportsDismissed] = await prisma.$transaction([
+      prisma.prayerRequest.update({
+        where: { id },
+        data: { status: 'ACTIVE' },
+      }),
+      prisma.prayerReport.updateMany({
+        where: {
+          requestId: id,
+          NOT: { status: 'DISMISSED' },
+        },
+        data: {
+          status: 'DISMISSED',
+          reviewedAt: new Date(),
+          reviewedBy: req.user!.id,
+          resolution: 'Returned to queue (false report)',
+        },
+      }),
+    ]);
 
     res.json({
       message: 'Prayer request reactivated successfully',
@@ -819,9 +878,18 @@ router.get('/users/:id', authenticateToken, requireAdmin, async (req, res, next)
       take: 20,
     });
 
+    // Count of reporter's false reports (dismissed)
+    const falseReportCount = await prisma.prayerReport.count({
+      where: {
+        reporterId: id,
+        status: 'DISMISSED',
+      },
+    });
+
     res.json({
       user,
       moderationLogs,
+      falseReportCount,
     });
   } catch (error) {
     next(error);

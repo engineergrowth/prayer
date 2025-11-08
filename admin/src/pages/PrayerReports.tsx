@@ -90,9 +90,12 @@ const PrayerReports = () => {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [resolveDialogOpen, setResolveDialogOpen] = useState(false);
   const [banDialogOpen, setBanDialogOpen] = useState(false);
+  const [banReporterDialogOpen, setBanReporterDialogOpen] = useState(false);
   const [resolution, setResolution] = useState('');
   const [banReason, setBanReason] = useState('');
+  const [banReporterReason, setBanReporterReason] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
+  const [reporterFalseReportCount, setReporterFalseReportCount] = useState<number | null>(null);
   const { toast } = useToast();
 
   // Fetch reports
@@ -138,6 +141,19 @@ const PrayerReports = () => {
   const handleViewDetails = (report: PrayerReport) => {
     setSelectedReport(report);
     setSheetOpen(true);
+    // Fetch reporter false report count
+    (async () => {
+      try {
+        const token = await getAuthToken();
+        if (!token) throw new Error('Not authenticated');
+        const res = await axios.get(`${API_URL}/admin/users/${report.reporter.id}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        setReporterFalseReportCount(res.data.falseReportCount ?? 0);
+      } catch (e) {
+        setReporterFalseReportCount(null);
+      }
+    })();
   };
 
   const handleResolveReport = async (status: 'REVIEWED' | 'RESOLVED' | 'DISMISSED') => {
@@ -177,6 +193,58 @@ const PrayerReports = () => {
       toast({
         title: 'Error',
         description: error.response?.data?.error || 'Failed to resolve report',
+        variant: 'destructive',
+      });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleWarnReporter = async () => {
+    if (!selectedReport) return;
+    try {
+      setActionLoading(true);
+      const token = await getAuthToken();
+      if (!token) throw new Error('Not authenticated');
+      await axios.post(
+        `${API_URL}/admin/users/${selectedReport.reporter.id}/warn`,
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      toast({ title: 'Reporter warned', description: 'Warning has been recorded.' });
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.response?.data?.error || 'Failed to warn reporter',
+        variant: 'destructive',
+      });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleBanReporter = async () => {
+    if (!selectedReport || !banReporterReason.trim()) {
+      toast({ title: 'Error', description: 'Please provide a ban reason', variant: 'destructive' });
+      return;
+    }
+
+    try {
+      setActionLoading(true);
+      const token = await getAuthToken();
+      if (!token) throw new Error('Not authenticated');
+      await axios.post(
+        `${API_URL}/admin/users/${selectedReport.reporter.id}/ban-from-report`,
+        { reason: banReporterReason },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      toast({ title: 'Success', description: 'Reporter has been suspended from the prayer feature' });
+      setBanReporterDialogOpen(false);
+      setBanReporterReason('');
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.response?.data?.error || 'Failed to ban reporter',
         variant: 'destructive',
       });
     } finally {
@@ -434,6 +502,11 @@ const PrayerReports = () => {
                 <h4 className="text-sm font-medium text-muted-foreground mb-1">Reported By</h4>
                 <p className="text-sm">{selectedReport.reporter.displayName}</p>
                 <p className="text-xs text-muted-foreground">{selectedReport.reporter.email}</p>
+                <div className="mt-2">
+                  <Badge variant="outline">
+                    False reports dismissed: {reporterFalseReportCount ?? '—'}
+                  </Badge>
+                </div>
               </div>
 
               <div>
@@ -497,6 +570,24 @@ const PrayerReports = () => {
                 >
                   <Flag className="mr-2 h-4 w-4" />
                   Resolve Report
+                </Button>
+
+                <Button
+                  variant="outline"
+                  className="w-full"
+                  onClick={handleWarnReporter}
+                  disabled={actionLoading}
+                >
+                  Warn Reporter
+                </Button>
+
+                <Button
+                  variant="destructive"
+                  className="w-full"
+                  onClick={() => setBanReporterDialogOpen(true)}
+                  disabled={actionLoading}
+                >
+                  Ban Reporter from Prayer Feature
                 </Button>
 
                 <Button
@@ -622,6 +713,68 @@ const PrayerReports = () => {
                 <>
                   <UserX className="mr-2 h-4 w-4" />
                   Ban User
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Ban Reporter Dialog */}
+      <Dialog open={banReporterDialogOpen} onOpenChange={setBanReporterDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Ban Reporter from Prayer Feature</DialogTitle>
+            <DialogDescription>
+              This will suspend the reporter from both creating prayer requests AND praying for others.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+              <div className="flex gap-2">
+                <AlertTriangle className="h-5 w-5 text-yellow-600 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-sm font-medium text-yellow-900">Warning</p>
+                  <p className="text-sm text-yellow-800 mt-1">
+                    This action will suspend{' '}
+                    <span className="font-semibold">
+                      {selectedReport?.reporter.displayName}
+                    </span>{' '}
+                    from using the prayer feature.
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="banReporterReason">Ban Reason *</Label>
+              <Textarea
+                id="banReporterReason"
+                value={banReporterReason}
+                onChange={(e) => setBanReporterReason(e.target.value)}
+                placeholder="Explain why this reporter is being banned..."
+                rows={4}
+                required
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setBanReporterDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleBanReporter}
+              disabled={actionLoading || !banReporterReason.trim()}
+            >
+              {actionLoading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Banning...
+                </>
+              ) : (
+                <>
+                  <UserX className="mr-2 h-4 w-4" />
+                  Ban Reporter
                 </>
               )}
             </Button>
