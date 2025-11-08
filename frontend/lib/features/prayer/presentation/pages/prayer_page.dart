@@ -40,6 +40,8 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
   int _requestsLimit = 3; // Default fallback, updated from API
   int _skipsRemaining = 0; // Skip prayer requests
   int _skipsLimit = 5; // Default fallback, updated from API
+  int _reportsRemaining = 0; // Report requests
+  int _reportsLimit = 3; // Default fallback, updated from API
   bool _hasAvailableRequests = true; // Whether there are prayer requests available to pray for
   bool _isUserBanned = false; // Whether user is banned from prayer feature
 
@@ -415,6 +417,8 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
           _requestsLimit = data['requestsLimit'] as int? ?? 3;
           _skipsRemaining = data['skipsRemaining'] as int;
           _skipsLimit = data['skipsLimit'] as int? ?? 5;
+          _reportsRemaining = (data['reportsRemaining'] as int?) ?? _reportsRemaining;
+          _reportsLimit = (data['reportsLimit'] as int?) ?? _reportsLimit;
           // Proactively hide actions when banned
           final banned = data['isBanned'] as bool?;
           if (banned != null) {
@@ -644,6 +648,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                 _onTaskReported(taskId, requestId, requestDetails);
               },
               skipsRemaining: _skipsRemaining,
+              reportsRemaining: _reportsRemaining,
             ),
           ),
         ),
@@ -2322,18 +2327,30 @@ class _PrayerCompletionDialogState extends ConsumerState<PrayerCompletionDialog>
 
       widget.onMessageSubmitted(message);
     } catch (e) {
-      if (mounted) {
-        final errorInfo = ApiErrorHandler.parseError(e);
+      if (!mounted) return;
+      final errorInfo = ApiErrorHandler.parseError(e);
 
-        // Show user-friendly error message
+      // If banned (Tier 3), close dialog immediately
+      if (ApiErrorHandler.isBanError(e)) {
+        Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(errorInfo.message),
             backgroundColor: Theme.of(context).colorScheme.error,
-            duration: errorInfo.isModerationError ? const Duration(seconds: 6) : const Duration(seconds: 4),
+            duration: const Duration(seconds: 8),
           ),
         );
+        return;
       }
+
+      // Show warm moderation or general error and keep dialog open for revision
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(errorInfo.message),
+          backgroundColor: Theme.of(context).colorScheme.error,
+          duration: errorInfo.isModerationError ? const Duration(seconds: 6) : const Duration(seconds: 4),
+        ),
+      );
     } finally {
       if (mounted) {
         setState(() {

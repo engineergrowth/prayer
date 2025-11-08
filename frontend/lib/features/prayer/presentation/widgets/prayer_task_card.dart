@@ -10,6 +10,7 @@ class PrayerTaskCard extends StatefulWidget {
   final Function(String requestDetails)? onReported;
   final int skipsRemaining;
   final int prayersRemaining;
+  final int reportsRemaining;
 
   const PrayerTaskCard({
     super.key,
@@ -19,6 +20,7 @@ class PrayerTaskCard extends StatefulWidget {
     this.onReported,
     this.skipsRemaining = 0,
     this.prayersRemaining = 0,
+    this.reportsRemaining = 0,
   });
 
   @override
@@ -266,7 +268,7 @@ class _PrayerTaskCardState extends State<PrayerTaskCard> {
                                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                               ),
                             ),
-                          if (widget.onReported != null)
+                          if (widget.onReported != null && widget.reportsRemaining > 0)
                             TextButton.icon(
                               onPressed: () => widget.onReported!(widget.task.request.details ?? 'This prayer request'),
                               icon: const Icon(Icons.flag_outlined, size: 18),

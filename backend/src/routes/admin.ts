@@ -141,11 +141,6 @@ router.post('/users/:id/ban', authenticateToken, requireAdmin, async (req, res, 
     // Fire-and-forget ban email
     sendPrayerBanEmail(user.email, user.displayName, { reason }).catch((e) => {
       console.error('Failed to send ban email:', e);
-  });
-
-    // Fire-and-forget ban email
-    sendPrayerBanEmail(user.email, user.displayName, { reason }).catch((e) => {
-      console.error('Failed to send ban email:', e);
     });
 
     res.json({
@@ -173,8 +168,8 @@ router.post('/users/:id/ban', authenticateToken, requireAdmin, async (req, res, 
 router.post('/users/:id/warn', authenticateToken, requireAdmin, async (req, res, next) => {
   try {
     const { id } = req.params;
-    // Reason currently unused but accepted for future logging
-    warnUserSchema.parse(req.body ?? {});
+    // Accept optional reportId to auto-resolve the related report
+    const body = warnUserSchema.extend({ reportId: z.string().uuid().optional() }).parse(req.body ?? {});
 
     const prisma = getPrismaClient();
 
@@ -189,16 +184,32 @@ router.post('/users/:id/warn', authenticateToken, requireAdmin, async (req, res,
         displayName: true,
         moderationWarningCount: true,
       },
-  });
-
-    // Fire-and-forget warning email
-    sendReporterWarningEmail(user.email, user.displayName).catch((e) => {
-      console.error('Failed to send warning email:', e);
     });
+
+    // If a reportId is provided, mark that report RESOLVED with a resolution note
+    if (body.reportId) {
+      await prisma.prayerReport.update({
+        where: { id: body.reportId },
+        data: {
+          status: 'RESOLVED',
+          reviewedAt: new Date(),
+          reviewedBy: req.user!.id,
+          resolution: 'Reporter warned for inaccurate/false report',
+        },
+      }).catch(() => {});
+    }
+
+    // Include false-report count in email if available
+    const falseCount = await prisma.prayerReport.count({ where: { reporterId: id, status: 'DISMISSED' } });
 
     res.json({
       message: 'User warned successfully',
       user,
+    });
+
+    // Fire-and-forget warning email after response
+    sendReporterWarningEmail(user.email, user.displayName, { falseCount }).catch((e) => {
+      console.error('Failed to send warning email:', e);
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -222,6 +233,7 @@ router.post('/users/:id/unban', authenticateToken, requireAdmin, async (req, res
   try {
     const { id } = req.params;
     const prisma = getPrismaClient();
+    const redis = getRedisClient();
 
     const user = await prisma.user.update({
       where: { id },
@@ -237,6 +249,9 @@ router.post('/users/:id/unban', authenticateToken, requireAdmin, async (req, res
         isBanned: true,
       },
   });
+
+    // Clear any report cooldown for this user
+    try { await redis.del(`cooldown:reports:${id}`); } catch {}
 
     // Fire-and-forget unban email
     sendPrayerUnbanEmail(user.email, user.displayName).catch((e) => {
@@ -593,7 +608,9 @@ const banPrayerRequestSchema = z.object({
 router.post('/users/:id/ban-from-report', authenticateToken, requireAdmin, async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { reason } = banPrayerRequestSchema.parse(req.body);
+    // Accept optional reportId to auto-resolve the related report
+    const parsed = banPrayerRequestSchema.extend({ reportId: z.string().uuid().optional() }).parse(req.body);
+    const reason = parsed.reason;
 
     const prisma = getPrismaClient();
 
@@ -613,6 +630,28 @@ router.post('/users/:id/ban-from-report', authenticateToken, requireAdmin, async
         bannedAt: true,
         bannedReason: true,
       },
+    });
+
+    // If a reportId is provided, mark that report RESOLVED with a resolution note
+    if (parsed.reportId) {
+      await prisma.prayerReport.update({
+        where: { id: parsed.reportId },
+        data: {
+          status: 'RESOLVED',
+          reviewedAt: new Date(),
+          reviewedBy: req.user!.id,
+          resolution: 'Reporter banned for repeated false or inaccurate reports',
+        },
+      }).catch(() => {});
+    }
+
+    // Compute false-report count to include in the email
+    const falseCount = await prisma.prayerReport.count({ where: { reporterId: id, status: 'DISMISSED' } });
+    const emailReason = reason || `Repeated unconfirmed reports (${falseCount} dismissed)`;
+
+    // Fire-and-forget ban email
+    sendPrayerBanEmail(user.email, user.displayName, { reason: emailReason }).catch((e) => {
+      console.error('Failed to send ban email:', e);
     });
 
     res.json({
@@ -821,6 +860,8 @@ router.post('/moderation-logs/:logId/review', authenticateToken, requireAdmin, a
             bannedReason: null,
           },
         });
+        // Clear any report cooldown for this user
+        try { const redis = getRedisClient(); await redis.del(`cooldown:reports:${log.userId}`); } catch {}
         // Send unban email (fire-and-forget)
         sendPrayerUnbanEmail(log.user.email, log.user.displayName).catch((e) => {
           console.error('Failed to send unban email:', e);

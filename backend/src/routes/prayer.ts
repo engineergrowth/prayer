@@ -736,6 +736,7 @@ router.post('/matches/:matchId/cancel', authenticateToken, async (req, res, next
 router.get('/limits', authenticateToken, async (req, res, next) => {
   try {
     const prisma = getPrismaClient();
+    const redis = getRedisClient();
     
     // Check daily prayer limit
     const today = new Date();
@@ -774,6 +775,24 @@ router.get('/limits', authenticateToken, async (req, res, next) => {
       },
     });
     
+    // Compute daily report limit with cooldown support (1/day in cooldown, else 3/day)
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+
+    const todayReportCount = await prisma.prayerReport.count({
+      where: {
+        reporterId: req.user!.id,
+        createdAt: { gte: today, lt: tomorrow },
+      },
+    });
+
+    const cooldownKey = `cooldown:reports:${req.user!.id}`;
+    const inCooldown = await redis.get(cooldownKey);
+    const reportsLimit = inCooldown ? 1 : 3;
+    const reportsRemaining = Math.max(0, reportsLimit - todayReportCount);
+
     // Also return ban status so clients can hide prayer UI proactively
     const user = await prisma.user.findUnique({
       where: { id: req.user!.id },
@@ -787,6 +806,8 @@ router.get('/limits', authenticateToken, async (req, res, next) => {
       requestsLimit: RATE_LIMITS.REQUESTS,
       skipsRemaining: Math.max(0, RATE_LIMITS.SKIPS - todaySkipCount),
       skipsLimit: RATE_LIMITS.SKIPS,
+      reportsRemaining,
+      reportsLimit,
       isBanned: user?.isBanned ?? false,
       bannedReason: user?.bannedReason ?? null,
     });

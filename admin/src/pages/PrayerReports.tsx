@@ -32,7 +32,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Search, Flag, Eye, Loader2, AlertTriangle, CheckCircle2, UserX } from 'lucide-react';
+import { Search, Eye, Loader2, AlertTriangle, CheckCircle2, UserX } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
@@ -88,10 +88,8 @@ const PrayerReports = () => {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [selectedReport, setSelectedReport] = useState<PrayerReport | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [resolveDialogOpen, setResolveDialogOpen] = useState(false);
   const [banDialogOpen, setBanDialogOpen] = useState(false);
   const [banReporterDialogOpen, setBanReporterDialogOpen] = useState(false);
-  const [resolution, setResolution] = useState('');
   const [banReason, setBanReason] = useState('');
   const [banReporterReason, setBanReporterReason] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
@@ -159,49 +157,7 @@ const PrayerReports = () => {
     })();
   };
 
-  const handleResolveReport = async (status: 'REVIEWED' | 'RESOLVED' | 'DISMISSED') => {
-    if (!selectedReport) return;
-
-    try {
-      setActionLoading(true);
-      const token = await getAuthToken();
-      if (!token) {
-        throw new Error('Not authenticated');
-      }
-
-      await axios.post(
-        `${API_URL}/admin/reports/${selectedReport.id}/resolve`,
-        {
-          status,
-          resolution: resolution || undefined,
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-      toast({
-        title: 'Success',
-        description: `Report ${status.toLowerCase()} successfully`,
-      });
-
-      setResolveDialogOpen(false);
-      setSheetOpen(false);
-      setResolution('');
-      setSelectedReport(null);
-      await fetchReports();
-    } catch (error: any) {
-      toast({
-        title: 'Error',
-        description: error.response?.data?.error || 'Failed to resolve report',
-        variant: 'destructive',
-      });
-    } finally {
-      setActionLoading(false);
-    }
-  };
+  // Removed manual resolve flow – handled by specific actions
 
   const handleWarnReporter = async () => {
     if (!selectedReport) return;
@@ -211,10 +167,14 @@ const PrayerReports = () => {
       if (!token) throw new Error('Not authenticated');
       await axios.post(
         `${API_URL}/admin/users/${selectedReport.reporter.id}/warn`,
-        {},
+        { reportId: selectedReport.id },
         { headers: { Authorization: `Bearer ${token}` } }
       );
       toast({ title: 'Reporter warned', description: 'Warning has been recorded.' });
+      // Auto-close details to reflect resolved state
+      setSheetOpen(false);
+      setSelectedReport(null);
+      await fetchReports();
     } catch (error: any) {
       toast({
         title: 'Error',
@@ -238,12 +198,15 @@ const PrayerReports = () => {
       if (!token) throw new Error('Not authenticated');
       await axios.post(
         `${API_URL}/admin/users/${selectedReport.reporter.id}/ban-from-report`,
-        { reason: banReporterReason },
+        { reason: banReporterReason, reportId: selectedReport.id },
         { headers: { Authorization: `Bearer ${token}` } }
       );
       toast({ title: 'Success', description: 'Reporter has been suspended from the prayer feature' });
       setBanReporterDialogOpen(false);
       setBanReporterReason('');
+      setSheetOpen(false);
+      setSelectedReport(null);
+      await fetchReports();
     } catch (error: any) {
       toast({
         title: 'Error',
@@ -571,16 +534,6 @@ const PrayerReports = () => {
                 <Button
                   variant="outline"
                   className="w-full"
-                  onClick={() => setResolveDialogOpen(true)}
-                  disabled={actionLoading}
-                >
-                  <Flag className="mr-2 h-4 w-4" />
-                  Resolve Report
-                </Button>
-
-                <Button
-                  variant="outline"
-                  className="w-full"
                   onClick={handleWarnReporter}
                   disabled={actionLoading}
                 >
@@ -611,58 +564,7 @@ const PrayerReports = () => {
         </SheetContent>
       </Sheet>
 
-      {/* Resolve Report Dialog */}
-      <Dialog open={resolveDialogOpen} onOpenChange={setResolveDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Resolve Report</DialogTitle>
-            <DialogDescription>
-              Choose how to resolve this prayer report
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="resolution">Resolution Notes (Optional)</Label>
-              <Textarea
-                id="resolution"
-                value={resolution}
-                onChange={(e) => setResolution(e.target.value)}
-                placeholder="Add any notes about your decision..."
-                rows={4}
-              />
-            </div>
-          </div>
-          <DialogFooter className="flex-col sm:flex-row gap-2">
-            <Button
-              variant="outline"
-              onClick={() => handleResolveReport('DISMISSED')}
-              disabled={actionLoading}
-            >
-              Dismiss (False Report)
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => handleResolveReport('REVIEWED')}
-              disabled={actionLoading}
-            >
-              Mark as Reviewed
-            </Button>
-            <Button
-              onClick={() => handleResolveReport('RESOLVED')}
-              disabled={actionLoading}
-            >
-              {actionLoading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Resolving...
-                </>
-              ) : (
-                'Resolve'
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* Manual resolve removed; actions above auto-finalize reports */}
 
       {/* Ban User Dialog */}
       <Dialog open={banDialogOpen} onOpenChange={setBanDialogOpen}>

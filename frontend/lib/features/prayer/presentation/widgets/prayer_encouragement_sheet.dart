@@ -249,7 +249,7 @@ class _PrayerEncouragementSheetState extends ConsumerState<PrayerEncouragementSh
             // Sticky bottom bar with Skip
             Container(
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: const Color(0xFFF8FAF9),
                 border: Border(top: BorderSide(color: theme.dividerColor.withOpacity(0.5))),
               ),
               child: SafeArea(
