@@ -201,7 +201,11 @@ router.get('/reports', authenticateToken, requireAdmin, async (req, res, next) =
 
     const prisma = getPrismaClient();
 
-    const where: any = status ? { status: status as any } : {};
+    // By default, exclude RESOLVED reports (they're archived/completed)
+    // Only show RESOLVED if explicitly requested via status=RESOLVED
+    const where: any = status 
+      ? { status: status as any } 
+      : { NOT: { status: 'RESOLVED' } };
     
     // Search: filter by request details, reporter email/name, or request user email/name
     if (search) {

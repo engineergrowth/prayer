@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../../core/providers/auth_provider.dart';
 
@@ -48,77 +49,233 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isTablet = screenWidth > 600;
+    final maxContentWidth = isTablet ? 500.0 : double.infinity;
+    
     return Scaffold(
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Spacer(),
-
-              // Logo and title
-              Column(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: maxContentWidth),
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: isTablet ? 48.0 : 24.0,
+                vertical: isTablet ? 32.0 : 24.0,
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(
-                    width: 100,
-                    height: 100,
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primary,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Icon(
-                      Icons.favorite,
-                      size: 50,
-                      color: Colors.white,
-                    ),
+                  // Logo and title
+                  Column(
+                    children: [
+                      Image.asset(
+                        'images/logo-transparent.png',
+                        width: isTablet ? 140 : 120,
+                        height: isTablet ? 140 : 120,
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            width: isTablet ? 140 : 120,
+                            height: isTablet ? 140 : 120,
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.primary,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Icon(
+                              Icons.favorite,
+                              size: isTablet ? 70 : 60,
+                              color: Colors.white,
+                            ),
+                          );
+                        },
+                      ),
+                      SizedBox(height: isTablet ? 40 : 32),
+                      Text(
+                        'Christ Growth',
+                        style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: Theme.of(context).colorScheme.primary,
+                          fontSize: isTablet ? 32 : 24,
+                        ),
+                      ),
+                      SizedBox(height: isTablet ? 32 : 24),
+                      Text(
+                        "Welcome! We're excited you joined us today.",
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurface,
+                          fontWeight: FontWeight.w500,
+                          fontSize: isTablet ? 22 : 20,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 32),
+
+                  SizedBox(height: isTablet ? 80 : 64),
+
+                  // Login instruction
                   Text(
-                    'Christ Growth',
-                    style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Sign in to continue your faith journey',
+                    'Please select a login method below',
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                      fontSize: isTablet ? 16 : 14,
                     ),
+                  ),
+
+                  SizedBox(height: isTablet ? 32 : 24),
+
+                  // Social Sign-In buttons - side by side
+                  Row(
+                    children: [
+                      // Google Sign-In button
+                      Expanded(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                              width: 2,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: _isLoading ? null : _signInWithGoogle,
+                              borderRadius: BorderRadius.circular(16),
+                              child: Padding(
+                                padding: EdgeInsets.symmetric(
+                                  vertical: isTablet ? 28 : 20,
+                                  horizontal: isTablet ? 20 : 16,
+                                ),
+                                child: _isLoading
+                                    ? const Center(
+                                        child: SizedBox(
+                                          height: 20,
+                                          width: 20,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        ),
+                                      )
+                                    : Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Container(
+                                            width: isTablet ? 56 : 48,
+                                            height: isTablet ? 56 : 48,
+                                            alignment: Alignment.center,
+                                            child: SvgPicture.asset(
+                                              'icons/google.svg',
+                                              width: isTablet ? 56 : 48,
+                                              height: isTablet ? 56 : 48,
+                                              package: null,
+                                              fit: BoxFit.contain,
+                                            ),
+                                          ),
+                                          SizedBox(height: isTablet ? 16 : 12),
+                                          Text(
+                                            'Google',
+                                            style: TextStyle(
+                                              fontSize: isTablet ? 16 : 14,
+                                              fontWeight: FontWeight.w600,
+                                              color: Theme.of(context).colorScheme.onSurface,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      SizedBox(width: isTablet ? 20 : 16),
+
+                      // Apple Sign-In button (placeholder)
+                      Expanded(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: Theme.of(context).colorScheme.outline.withOpacity(0.3),
+                              width: 2,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.05),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: null, // Disabled until implemented
+                              borderRadius: BorderRadius.circular(16),
+                              child: Opacity(
+                                opacity: 0.5,
+                                child: Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    vertical: isTablet ? 28 : 20,
+                                    horizontal: isTablet ? 20 : 16,
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        width: isTablet ? 56 : 48,
+                                        height: isTablet ? 56 : 48,
+                                        alignment: Alignment.center,
+                                        child: Transform.scale(
+                                          scale: 1.3,
+                                          child: SvgPicture.asset(
+                                            'icons/apple.svg',
+                                            width: isTablet ? 56 : 48,
+                                            height: isTablet ? 56 : 48,
+                                            package: null,
+                                            fit: BoxFit.contain,
+                                            colorFilter: ColorFilter.mode(
+                                              Theme.of(context).colorScheme.onSurface,
+                                              BlendMode.srcIn,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      SizedBox(height: isTablet ? 16 : 12),
+                                      Text(
+                                        'Apple',
+                                        style: TextStyle(
+                                          fontSize: isTablet ? 16 : 14,
+                                          fontWeight: FontWeight.w600,
+                                          color: Theme.of(context).colorScheme.onSurface,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-
-              const SizedBox(height: 64),
-
-              // Google Sign-In button
-              ElevatedButton.icon(
-                onPressed: _isLoading ? null : _signInWithGoogle,
-                icon: _isLoading
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                        ),
-                      )
-                    : const Icon(Icons.login, size: 24),
-                label: Text(
-                  _isLoading ? 'Signing in...' : 'Continue with Google',
-                  style: const TextStyle(fontSize: 16),
-                ),
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  backgroundColor: Theme.of(context).colorScheme.primary,
-                  foregroundColor: Colors.white,
-                ),
-              ),
-
-              const Spacer(flex: 2),
-            ],
+            ),
           ),
         ),
       ),

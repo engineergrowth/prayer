@@ -296,7 +296,7 @@ const PrayerReports = () => {
       <div>
         <h1 className="text-3xl font-bold">Prayer Reports</h1>
         <p className="text-muted-foreground mt-1">
-          Review reported prayer requests
+          Review reported prayer requests. Resolved reports are hidden by default.
         </p>
       </div>
 
