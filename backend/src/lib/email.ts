@@ -59,6 +59,7 @@ export async function sendWelcomeEmail(email: string, firstName: string): Promis
     templateId: WELCOME_TEMPLATE_ID,
     dynamicTemplateData: {
       subject: 'Welcome to Christ Growth!',
+      title: `We are excited you joined us!`,
       main_text: `<p style='margin: 0; word-break: break-word;'><span style='word-break: break-word;'>We are thrilled to welcome you to the Christ Growth community. We are brand new and we have some exciting features planned for the near future. If you ever need anything at all, please reach out to us at ${FROM_EMAIL}.</span></p>`,
     },
   });
