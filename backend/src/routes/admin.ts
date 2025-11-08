@@ -5,6 +5,7 @@ import { requireAdmin } from '../middleware/admin';
 import { ValidationError, NotFoundError } from '../middleware/errorHandler';
 import { getPrismaClient } from '../lib/database';
 import { getRedisClient } from '../lib/redis';
+import { sendPrayerBanEmail, sendPrayerUnbanEmail, sendReporterWarningEmail } from '../lib/email';
 
 const router = Router();
 
@@ -120,7 +121,7 @@ router.post('/users/:id/ban', authenticateToken, requireAdmin, async (req, res, 
 
     const prisma = getPrismaClient();
 
-    const user = await prisma.user.update({
+  const user = await prisma.user.update({
       where: { id },
       data: {
         isBanned: true,
@@ -135,6 +136,16 @@ router.post('/users/:id/ban', authenticateToken, requireAdmin, async (req, res, 
         bannedAt: true,
         bannedReason: true,
       },
+  });
+
+    // Fire-and-forget ban email
+    sendPrayerBanEmail(user.email, user.displayName, { reason }).catch((e) => {
+      console.error('Failed to send ban email:', e);
+  });
+
+    // Fire-and-forget ban email
+    sendPrayerBanEmail(user.email, user.displayName, { reason }).catch((e) => {
+      console.error('Failed to send ban email:', e);
     });
 
     res.json({
@@ -178,6 +189,11 @@ router.post('/users/:id/warn', authenticateToken, requireAdmin, async (req, res,
         displayName: true,
         moderationWarningCount: true,
       },
+  });
+
+    // Fire-and-forget warning email
+    sendReporterWarningEmail(user.email, user.displayName).catch((e) => {
+      console.error('Failed to send warning email:', e);
     });
 
     res.json({
@@ -220,6 +236,11 @@ router.post('/users/:id/unban', authenticateToken, requireAdmin, async (req, res
         displayName: true,
         isBanned: true,
       },
+  });
+
+    // Fire-and-forget unban email
+    sendPrayerUnbanEmail(user.email, user.displayName).catch((e) => {
+      console.error('Failed to send unban email:', e);
     });
 
     res.json({
@@ -785,6 +806,10 @@ router.post('/moderation-logs/:logId/review', authenticateToken, requireAdmin, a
             bannedReason: log.user.bannedReason || `Admin confirmed: ${log.aiReasoning}`,
           },
         });
+        // Send ban email (fire-and-forget)
+        sendPrayerBanEmail(log.user.email, log.user.displayName, { reason: log.user.bannedReason || 'Moderation decision' }).catch((e) => {
+          console.error('Failed to send ban email:', e);
+        });
         break;
       case 'unban':
         // Remove the ban
@@ -795,6 +820,10 @@ router.post('/moderation-logs/:logId/review', authenticateToken, requireAdmin, a
             bannedAt: null,
             bannedReason: null,
           },
+        });
+        // Send unban email (fire-and-forget)
+        sendPrayerUnbanEmail(log.user.email, log.user.displayName).catch((e) => {
+          console.error('Failed to send unban email:', e);
         });
         break;
       case 'warn':
@@ -807,6 +836,10 @@ router.post('/moderation-logs/:logId/review', authenticateToken, requireAdmin, a
             bannedReason: null,
             // Warning count already incremented when Tier 2 was logged
           },
+        });
+        // Send warning email (fire-and-forget)
+        sendReporterWarningEmail(log.user.email, log.user.displayName).catch((e) => {
+          console.error('Failed to send warning email:', e);
         });
         break;
       default:
