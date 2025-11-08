@@ -4,6 +4,7 @@ import { getPrismaClient } from '../lib/database';
 import { getFirebaseAuth } from '../lib/firebase';
 import { ConflictError, ValidationError } from '../middleware/errorHandler';
 import { authenticateToken } from '../middleware/auth';
+import { sendWelcomeEmail } from '../lib/email';
 
 const router = Router();
 
@@ -141,6 +142,13 @@ router.post('/sync', async (req, res, next) => {
       data: {
         userId: user.id,
       },
+    });
+
+    // Send welcome email (fire-and-forget, don't block response)
+    const firstName = displayName.split(' ')[0] || 'Friend';
+    sendWelcomeEmail(email, firstName).catch((error) => {
+      console.error('Failed to send welcome email:', error);
+      // Don't fail the request if email fails
     });
 
     res.status(201).json({

@@ -24,6 +24,7 @@
     "@google-cloud/vertexai": "^1.10.0",
     "@google/generative-ai": "^0.2.1",
     "@prisma/client": "^5.22.0",
+    "@sendgrid/mail": "^8.1.6",
     "axios": "^1.12.2",
     "bullmq": "^4.15.4",
     "cors": "^2.8.5",
