@@ -776,10 +776,6 @@ router.get('/limits', authenticateToken, async (req, res, next) => {
     });
     
     // Compute daily report limit with cooldown support (1/day in cooldown, else 3/day)
-    const today = new Date();
-    today.setUTCHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
 
     const todayReportCount = await prisma.prayerReport.count({
       where: {
