@@ -415,6 +415,11 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
           _requestsLimit = data['requestsLimit'] as int? ?? 3;
           _skipsRemaining = data['skipsRemaining'] as int;
           _skipsLimit = data['skipsLimit'] as int? ?? 5;
+          // Proactively hide actions when banned
+          final banned = data['isBanned'] as bool?;
+          if (banned != null) {
+            _isUserBanned = banned;
+          }
         });
       }
     } catch (e) {

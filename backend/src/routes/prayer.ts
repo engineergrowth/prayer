@@ -774,6 +774,12 @@ router.get('/limits', authenticateToken, async (req, res, next) => {
       },
     });
     
+    // Also return ban status so clients can hide prayer UI proactively
+    const user = await prisma.user.findUnique({
+      where: { id: req.user!.id },
+      select: { isBanned: true, bannedReason: true },
+    });
+
     res.json({
       prayersRemaining: Math.max(0, RATE_LIMITS.PRAYERS - todayPrayerCount),
       prayersLimit: RATE_LIMITS.PRAYERS,
@@ -781,6 +787,8 @@ router.get('/limits', authenticateToken, async (req, res, next) => {
       requestsLimit: RATE_LIMITS.REQUESTS,
       skipsRemaining: Math.max(0, RATE_LIMITS.SKIPS - todaySkipCount),
       skipsLimit: RATE_LIMITS.SKIPS,
+      isBanned: user?.isBanned ?? false,
+      bannedReason: user?.bannedReason ?? null,
     });
     return;
   } catch (error) {
