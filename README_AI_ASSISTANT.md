@@ -14,14 +14,15 @@ This document provides comprehensive information about the Christ Growth applica
 6. [Frontend Structure (Flutter)](#frontend-structure-flutter)
 7. [Backend Structure (Node.js/Express)](#backend-structure-nodejsexpress)
 8. [Authentication (Firebase)](#authentication-firebase)
-9. [Admin CMS](#admin-cms)
-10. [Features & Functionality](#features--functionality)
-11. [Styling & Theming](#styling--theming)
-12. [Caching Strategies](#caching-strategies)
-13. [Rate Limiting](#rate-limiting)
-14. [API Endpoints](#api-endpoints)
-15. [Error Handling & Retry Logic](#error-handling--retry-logic)
-16. [Development Workflow](#development-workflow)
+9. [Email Integration (SendGrid)](#email-integration-sendgrid)
+10. [Admin CMS](#admin-cms)
+11. [Features & Functionality](#features--functionality)
+12. [Styling & Theming](#styling--theming)
+13. [Caching Strategies](#caching-strategies)
+14. [Rate Limiting](#rate-limiting)
+15. [API Endpoints](#api-endpoints)
+16. [Error Handling & Retry Logic](#error-handling--retry-logic)
+17. [Development Workflow](#development-workflow)
 
 ---
 
@@ -491,6 +492,170 @@ backend/src/
 4. If profile incomplete, redirects to `/profile/edit?onboarding=true`
 5. User fills required fields: firstName, lastName, city, state (if USA), country
 6. On save, navigates to `/main` and user can access app
+
+---
+
+## Email Integration (SendGrid)
+
+### Overview
+Christ Growth uses **SendGrid** for transactional email communication with users. All emails use SendGrid's Dynamic Templates feature for consistent branding and easy content updates.
+
+### Configuration
+
+**Environment Variables (Backend):**
+- `SENDGRID_API_KEY` - SendGrid API key for authentication
+- `SENDGRID_FROM_EMAIL` - Sender email address (default: `team@christgrowth.com`)
+- `SENDGRID_FROM_NAME` - Sender display name (default: `Christ Growth`)
+- `SENDGRID_WELCOME_TEMPLATE_ID` - Template ID for welcome emails
+
+**Current Template:**
+- **Welcome Email Template ID**: `d-41edd67d17484622b30ef340d63b4bc1`
+
+### Implementation
+
+**Email Service** (`backend/src/lib/email.ts`):
+- `sendTemplatedEmail(params)` - Core function for sending templated emails
+- `sendWelcomeEmail(email, firstName)` - Sends welcome email to new users
+
+**Email Structure:**
+All SendGrid emails use dynamic template data with the following fields:
+- `to`: Recipient object with `{ email, name }`
+- `from`: `{ email: 'team@christgrowth.com', name: 'Christ Growth' }`
+- `replyTo`: Same as `from` (ensures replies go to team email)
+- `templateId`: SendGrid template ID
+- `dynamicTemplateData`: Template variables (see below)
+
+### Dynamic Template Data
+
+**Welcome Email Variables:**
+```typescript
+{
+  subject: 'Welcome to Christ Growth!',
+  title: 'We are excited you joined us!',
+  main_text: '<p>HTML content with welcome message...</p>'
+}
+```
+
+**Template Variable Format:**
+- `{{subject}}` - Email subject line
+- `{{title}}` - Main heading in email body
+- `{{main_text}}` - HTML content for email body (supports inline styles)
+
+### Email Triggers
+
+**Welcome Email:**
+- **Trigger**: New user signs up with Google OAuth
+- **Location**: `backend/src/routes/auth.ts` (line 148-152)
+- **Timing**: Sent immediately after user creation in database
+- **Execution**: Fire-and-forget (does not block API response)
+- **Recipient Data**:
+  - Email: From Google OAuth (`decodedToken.email`)
+  - Name: First name extracted from Google display name (`displayName.split(' ')[0]`)
+- **Fallback**: If `WELCOME_TEMPLATE_ID` not configured, email is skipped with warning (app continues normally)
+
+**Error Handling:**
+- Email failures are logged but do not fail the user signup request
+- Users can still access the app even if welcome email fails to send
+- Errors caught and logged to console for debugging
+
+### SendGrid Setup Requirements
+
+**Admin Tasks:**
+1. **Verify Sender Email**:
+   - Must verify `team@christgrowth.com` in SendGrid console
+   - Required before emails can be sent from this address
+
+2. **Create Dynamic Templates**:
+   - Templates use Handlebars syntax: `{{variable_name}}`
+   - Template must include placeholders for: `{{subject}}`, `{{title}}`, `{{main_text}}`
+
+3. **Environment Variables**:
+   - Add SendGrid configuration to Railway deployment
+   - Keep template IDs in sync between environments
+
+### Adding New Email Types
+
+When adding a new email type (e.g., password reset, prayer answered notification):
+
+1. **Create Template in SendGrid**:
+   - Design email with dynamic placeholders
+   - Note the template ID
+
+2. **Add Environment Variable**:
+   - Add `SENDGRID_{TYPE}_TEMPLATE_ID` to `.env`
+   - Update Railway environment variables
+
+3. **Create Email Function**:
+   ```typescript
+   export async function sendCustomEmail(email: string, data: any): Promise<void> {
+     await sendTemplatedEmail({
+       to: { email, name: data.name },
+       templateId: process.env.SENDGRID_CUSTOM_TEMPLATE_ID || '',
+       dynamicTemplateData: {
+         subject: 'Your Subject',
+         title: 'Your Title',
+         main_text: '<p>Your HTML content</p>',
+         // Add custom variables here
+       },
+     });
+   }
+   ```
+
+4. **Call from Route**:
+   - Import email function
+   - Call as fire-and-forget: `sendCustomEmail(...).catch(err => console.error(err))`
+
+### Best Practices
+
+1. **Fire-and-Forget Pattern**: Email sending should not block API responses
+   ```typescript
+   sendWelcomeEmail(email, firstName).catch((error) => {
+     console.error('Failed to send email:', error);
+   });
+   ```
+
+2. **Template Validation**: Check if template ID exists before attempting to send
+   ```typescript
+   if (!TEMPLATE_ID) {
+     console.warn('Template not configured, skipping email');
+     return;
+   }
+   ```
+
+3. **HTML Content**: Use inline styles for email content (email clients don't support external CSS)
+   ```html
+   <p style='margin: 0; word-break: break-word;'>
+     <span style='word-break: break-word;'>Content here</span>
+   </p>
+   ```
+
+4. **Error Logging**: Always log email errors for debugging without failing the request
+   ```typescript
+   try {
+     await sgMail.send(...);
+     console.log(`Email sent successfully to ${email}`);
+   } catch (error) {
+     console.error('SendGrid error:', error);
+     throw new Error(`Failed to send email: ${error.message}`);
+   }
+   ```
+
+5. **Personalization**: Use user data from database/OAuth for personalized content
+   - Extract first name: `displayName.split(' ')[0]`
+   - Use actual email from user account
+   - Include relevant context in dynamic data
+
+### Testing
+
+**Local Development:**
+- SendGrid works in development with real API key
+- Test emails will be sent to real addresses
+- Use test email addresses or temporary email services for testing
+
+**Production:**
+- Verify sender email domain before going live
+- Monitor SendGrid dashboard for delivery rates and bounces
+- Check spam reports and maintain good sender reputation
 
 ---
 
