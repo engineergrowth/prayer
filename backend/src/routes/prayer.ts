@@ -1430,6 +1430,7 @@ router.post('/report', authenticateToken, async (req, res, next) => {
     const { requestId, reason, description } = reportPrayerRequestSchema.parse(req.body);
     
     const prisma = getPrismaClient();
+    const redis = getRedisClient();
     
     // Verify the prayer request exists
     const prayerRequest = await prisma.prayerRequest.findUnique({
@@ -1440,7 +1441,7 @@ router.post('/report', authenticateToken, async (req, res, next) => {
       throw new NotFoundError('Prayer request not found');
     }
 
-    // Check daily report limit: 3 reports per day per user (prevent abuse)
+    // Check daily report limit with cooldown support
     const today = new Date();
     today.setUTCHours(0, 0, 0, 0);
     const tomorrow = new Date(today);
@@ -1456,8 +1457,15 @@ router.post('/report', authenticateToken, async (req, res, next) => {
       },
     });
 
-    if (todayReportCount >= 3) {
-      throw new ConflictError('Daily report limit exceeded. You can only report 3 prayer requests per day.');
+    // If reporter is in cooldown, limit to 1/day; otherwise 3/day
+    const cooldownKey = `cooldown:reports:${req.user!.id}`;
+    const inCooldown = await redis.get(cooldownKey);
+    const dailyLimit = inCooldown ? 1 : 3;
+
+    if (todayReportCount >= dailyLimit) {
+      throw new ConflictError(
+        `Daily report limit exceeded. You can only report ${dailyLimit} prayer request${dailyLimit === 1 ? '' : 's'} per day.`
+      );
     }
 
     // Check if user has already reported this request

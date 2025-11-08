@@ -4,6 +4,7 @@ import { authenticateToken } from '../middleware/auth';
 import { requireAdmin } from '../middleware/admin';
 import { ValidationError, NotFoundError } from '../middleware/errorHandler';
 import { getPrismaClient } from '../lib/database';
+import { getRedisClient } from '../lib/redis';
 
 const router = Router();
 
@@ -494,6 +495,7 @@ router.post('/prayer-requests/:id/reactivate', authenticateToken, requireAdmin, 
   try {
     const { id } = req.params;
     const prisma = getPrismaClient();
+    const redis = getRedisClient();
 
     // Verify the prayer request exists and is CLOSED
     const prayerRequest = await prisma.prayerRequest.findUnique({
@@ -508,8 +510,17 @@ router.post('/prayer-requests/:id/reactivate', authenticateToken, requireAdmin, 
       throw new ValidationError('Only CLOSED prayer requests can be reactivated');
     }
 
+    // Gather reporter IDs for non-dismissed reports on this request
+    const reportersToCooldown = await prisma.prayerReport.findMany({
+      where: {
+        requestId: id,
+        NOT: { status: 'DISMISSED' },
+      },
+      select: { reporterId: true },
+    });
+
     // Reactivate the prayer request and mark related reports as DISMISSED (false reports)
-    const [updated, _reportsDismissed] = await prisma.$transaction([
+    const [updated] = await prisma.$transaction([
       prisma.prayerRequest.update({
         where: { id },
         data: { status: 'ACTIVE' },
@@ -527,6 +538,14 @@ router.post('/prayer-requests/:id/reactivate', authenticateToken, requireAdmin, 
         },
       }),
     ]);
+
+    // Apply a 7-day cooldown to each reporter (strict report limit)
+    const cooldownSeconds = 7 * 24 * 60 * 60;
+    await Promise.all(
+      reportersToCooldown.map(({ reporterId }) =>
+        redis.set(`cooldown:reports:${reporterId}`, '1', 'EX', cooldownSeconds)
+      )
+    );
 
     res.json({
       message: 'Prayer request reactivated successfully',

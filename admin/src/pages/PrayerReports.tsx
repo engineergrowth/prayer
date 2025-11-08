@@ -96,6 +96,7 @@ const PrayerReports = () => {
   const [banReporterReason, setBanReporterReason] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
   const [reporterFalseReportCount, setReporterFalseReportCount] = useState<number | null>(null);
+  const [reporterWarningCount, setReporterWarningCount] = useState<number | null>(null);
   const { toast } = useToast();
 
   // Fetch reports
@@ -150,8 +151,10 @@ const PrayerReports = () => {
           headers: { Authorization: `Bearer ${token}` },
         });
         setReporterFalseReportCount(res.data.falseReportCount ?? 0);
+        setReporterWarningCount(res.data.user?.moderationWarningCount ?? null);
       } catch (e) {
         setReporterFalseReportCount(null);
+        setReporterWarningCount(null);
       }
     })();
   };
@@ -505,6 +508,9 @@ const PrayerReports = () => {
                 <div className="mt-2">
                   <Badge variant="outline">
                     False reports dismissed: {reporterFalseReportCount ?? '—'}
+                  </Badge>
+                  <Badge variant="outline" className="ml-2">
+                    Warnings: {reporterWarningCount ?? '—'}
                   </Badge>
                 </div>
               </div>
