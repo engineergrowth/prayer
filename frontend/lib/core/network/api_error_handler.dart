@@ -79,35 +79,35 @@ class ApiErrorHandler {
   static String? _mapReasonCodeToUserMessage(String? reasonCode) {
     switch (reasonCode) {
       case 'GIBBERISH':
-        return "Please rephrase so it's readable (no gibberish).";
+        return "We couldn’t quite understand this. Would you try rephrasing a bit so it’s clearer?";
       case 'POLITICAL_CONTENT':
-        return 'Please avoid naming political figures or partisan content.';
+        return 'Let’s keep prayer apolitical; please remove names of public figures or partisan content.';
       case 'FINANCIAL_SOLICITATION':
-        return "Requests for money or solicitation aren't allowed.";
+        return 'For everyone’s comfort, we don’t include requests for money here.';
       case 'PERSONAL_INFO':
-        return 'For your safety, please remove personal contact information.';
+        return 'To protect your privacy, please remove personal contact details (email, phone, address).';
       case 'SPAM_ADVERTISING':
-        return "Advertising and links aren't permitted.";
+        return 'Let’s keep this space free of links or promotions.';
       case 'HATE_SPEECH':
-        return "Hate speech or threats aren't allowed.";
+        return 'Please keep language gracious and caring—no insults or threats.';
       case 'EXPLICIT_CONTENT':
-        return "Explicit content isn't permitted.";
+        return 'Please keep messages appropriate for all ages.';
       case 'SCAM_FRAUD':
-        return 'Suspected scam or fraud content is not allowed.';
+        return 'This looks unsafe to share here. Would you rephrase without external asks or risky content?';
       case 'OFFENSIVE_LANGUAGE':
-        return 'Please use kind, respectful language.';
+        return 'Could you rephrase in a kinder, more supportive way?';
       case 'INAPPROPRIATE_ADVICE':
-        return 'Please avoid medical, legal, or financial advice.';
+        return 'We avoid medical, legal, or financial advice. A brief encouragement works great.';
       default:
         return null;
     }
   }
 
   static String _getModerationTier2Message(String? serverMessage) {
-    // Use server message if available, otherwise use warm default
+    // Use server message if available, otherwise use warm, pastoral default
     return serverMessage ??
-        'Thanks for sharing. Let\'s try that again with kind, supportive language. '
-        'Please revise and avoid personal info, spam, or unkind words.';
+        'Thanks for sharing your heart. Would you adjust this slightly so it\'s clear, kind, and safe for everyone? '
+        'Please avoid personal contact info, links, or language that could feel unkind.';
   }
 
   static String _getModerationTier3Message() {

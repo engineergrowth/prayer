@@ -173,6 +173,21 @@ class ApiClient {
   Future<Response> deletePrayerRequest(String id) async {
     return _dio.delete('/prayer/requests/$id');
   }
+
+  // Support tickets
+  Future<Response> createSupportTicket({
+    required String category,
+    required String subject,
+    required String description,
+    String? email,
+  }) async {
+    return _dio.post('/support/tickets', data: {
+      'category': category,
+      'subject': subject,
+      'description': description,
+      if (email != null && email.isNotEmpty) 'email': email,
+    });
+  }
   
   // Books endpoints
   Future<Response> getBooks() async {

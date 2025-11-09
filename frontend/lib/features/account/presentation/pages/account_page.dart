@@ -74,7 +74,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
         icon: Icons.help_outline,
         title: 'Support & Feedback',
         description: 'Contact the team or share ideas to help others grow',
-        onTap: () => _showComingSoon('Support & Feedback'),
+        onTap: () => context.push('/main/account/support'),
       ),
     ];
 

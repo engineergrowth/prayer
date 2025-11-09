@@ -15,25 +15,7 @@ class ExplorePage extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 20),
-                Text(
-                  'More',
-                  style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).colorScheme.primary,
-                    letterSpacing: -0.5,
-                    fontSize: 32,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'More features for your faith',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: const Color(0xFF9CA3AF),
-                    fontSize: 15,
-                  ),
-                ),
-                const SizedBox(height: 32),
+                const SizedBox(height: 12),
 
               // Explore options as cards
               _buildExploreCard(

@@ -153,6 +153,7 @@ class _PrayerEncouragementSheetState extends ConsumerState<PrayerEncouragementSh
                         maxLines: 6,
                         maxLength: 500,
                         enabled: !_isSubmitting,
+                        onChanged: (_) => setState(() {}),
                         decoration: InputDecoration(
                           hintText: 'Share a brief word of encouragement...',
                           hintStyle: const TextStyle(
@@ -164,21 +165,19 @@ class _PrayerEncouragementSheetState extends ConsumerState<PrayerEncouragementSh
                           fillColor: const Color(0xFFF8FAF9),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                            borderSide: BorderSide(color: _inlineError != null ? const Color(0xFFDC2626) : const Color(0xFFE5E7EB)),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                            borderSide: BorderSide(color: _inlineError != null ? const Color(0xFFDC2626) : const Color(0xFFE5E7EB)),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(
-                              color: theme.colorScheme.primary,
-                              width: 2,
-                            ),
+                            borderSide: BorderSide(color: _inlineError != null ? const Color(0xFFDC2626) : theme.colorScheme.primary, width: 2),
                           ),
                           contentPadding: const EdgeInsets.all(16),
-                          errorText: _inlineError,
+                          // Hide default counter and render our own below
+                          counterText: '',
                         ),
                         style: const TextStyle(fontSize: 15, height: 1.5),
                         validator: (value) {
@@ -189,6 +188,28 @@ class _PrayerEncouragementSheetState extends ConsumerState<PrayerEncouragementSh
                           }
                           return null;
                         },
+                      ),
+                      // Custom error + counter below field to avoid truncation/overlap
+                      if (_inlineError != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          _inlineError!,
+                          style: const TextStyle(color: Color(0xFFDC2626), fontSize: 13, height: 1.3),
+                          softWrap: true,
+                        ),
+                      ],
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            '${_messageController.text.length}/500',
+                            style: TextStyle(
+                              color: theme.colorScheme.onSurface.withOpacity(0.45),
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
                       ),
                       const SizedBox(height: 16),
                       ConstrainedBox(

@@ -602,7 +602,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
           return true;
         },
         child: FractionallySizedBox(
-          heightFactor: 0.9,
+          heightFactor: 1.0,
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: Theme.of(context).scaffoldBackgroundColor,
@@ -881,6 +881,8 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
     final scaffoldMessenger = ScaffoldMessenger.of(parentContext);
     final theme = Theme.of(parentContext);
 
+    final inlineError = ValueNotifier<String?>(null);
+
     showModalBottomSheet<bool>(
       context: parentContext,
       isScrollControlled: true,
@@ -894,9 +896,10 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
           return false;
         },
         child: FractionallySizedBox(
-          heightFactor: 0.9,
+          heightFactor: 1.0,
           child: PrayerRequestSheet(
             requestsRemaining: _requestsRemaining,
+            errorNotifier: inlineError,
             onSubmit: (details) async {
               try {
                 final apiClient = ref.read(apiClientProvider);
@@ -948,16 +951,8 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                 }
 
                 if (mounted) {
-                  scaffoldMessenger.showSnackBar(
-                    SnackBar(
-                      content: Text(errorInfo.message),
-                      backgroundColor: theme.colorScheme.error,
-                      duration: errorInfo.isModerationError ? const Duration(seconds: 6) : const Duration(seconds: 4),
-                    ),
-                  );
-                  setState(() {
-                    _isInDialogFlow = false;
-                  });
+                  // Show inline error instead of snackbar for Tier 2 and keep the sheet open
+                  inlineError.value = errorInfo.message;
                 }
                 return false;
               }

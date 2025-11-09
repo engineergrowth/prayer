@@ -45,8 +45,10 @@ dio.options.baseUrl = ApiConfig.getApiUrl();
 dio.options.connectTimeout = const Duration(seconds: 30);
 dio.options.receiveTimeout = const Duration(seconds: 30);
 dio.options.validateStatus = (status) {
-  // Don't throw on 429 (rate limit) - we want to handle them
-  return status != null && status < 500;
+  // Treat 4xx as errors so moderation 400s throw; keep 429 as handled
+  if (status == null) return false;
+  if (status == 429) return true; // allow caller to read structured payload
+  return status < 400; // throw on 400–499 to trigger catch paths
 };
   
   // Add auth interceptor

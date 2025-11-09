@@ -4,12 +4,14 @@ class PrayerRequestSheet extends StatefulWidget {
   final Future<bool> Function(String details) onSubmit;
   final VoidCallback onCancel;
   final int requestsRemaining;
+  final ValueNotifier<String?>? errorNotifier;
 
   const PrayerRequestSheet({
     super.key,
     required this.onSubmit,
     required this.onCancel,
     this.requestsRemaining = 0,
+    this.errorNotifier,
   });
 
   @override
@@ -20,11 +22,26 @@ class _PrayerRequestSheetState extends State<PrayerRequestSheet> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _detailsController = TextEditingController();
   bool _isSubmitting = false;
+  String? _inlineError;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.errorNotifier?.addListener(_handleExternalError);
+  }
 
   @override
   void dispose() {
+    widget.errorNotifier?.removeListener(_handleExternalError);
     _detailsController.dispose();
     super.dispose();
+  }
+
+  void _handleExternalError() {
+    if (!mounted) return;
+    setState(() {
+      _inlineError = widget.errorNotifier?.value;
+    });
   }
 
   Future<void> _handleSubmit() async {
@@ -109,9 +126,11 @@ class _PrayerRequestSheetState extends State<PrayerRequestSheet> {
                         const SizedBox(height: 8),
                         TextFormField(
                           controller: _detailsController,
-                          maxLines: 6,
+                          minLines: 8,
+                          maxLines: 12,
                           maxLength: 1000,
                           enabled: !_isSubmitting,
+                          onChanged: (_) => setState(() => _inlineError = null),
                           decoration: InputDecoration(
                             hintText: 'Share what you need prayer for...',
                             hintStyle: const TextStyle(
@@ -122,20 +141,18 @@ class _PrayerRequestSheetState extends State<PrayerRequestSheet> {
                             fillColor: const Color(0xFFF8FAF9),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                              borderSide: BorderSide(color: _inlineError != null ? const Color(0xFFDC2626) : const Color(0xFFE5E7EB)),
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                              borderSide: BorderSide(color: _inlineError != null ? const Color(0xFFDC2626) : const Color(0xFFE5E7EB)),
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide(
-                                color: theme.colorScheme.primary,
-                                width: 2,
-                              ),
+                              borderSide: BorderSide(color: _inlineError != null ? const Color(0xFFDC2626) : theme.colorScheme.primary, width: 2),
                             ),
                             contentPadding: const EdgeInsets.all(16),
+                            counterText: '',
                           ),
                           style: const TextStyle(fontSize: 15, height: 1.5),
                           validator: (value) {
@@ -147,18 +164,27 @@ class _PrayerRequestSheetState extends State<PrayerRequestSheet> {
                             }
                             return null;
                           },
-                          buildCounter: (context, {required currentLength, required isFocused, maxLength}) {
-                            return Align(
-                              alignment: Alignment.centerRight,
-                              child: Text(
-                                '$currentLength/${maxLength ?? 1000}',
-                                style: const TextStyle(
-                                  color: Color(0xFF9CA3AF),
-                                  fontSize: 12,
-                                ),
+                        ),
+                        if (_inlineError != null) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            _inlineError!,
+                            style: const TextStyle(color: Color(0xFFDC2626), fontSize: 13, height: 1.3),
+                            softWrap: true,
+                          ),
+                        ],
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              '${_detailsController.text.length}/1000',
+                              style: const TextStyle(
+                                color: Color(0xFF9CA3AF),
+                                fontSize: 12,
                               ),
-                            );
-                          },
+                            ),
+                          ),
                         ),
                         const SizedBox(height: 28),
                         Container(
@@ -243,33 +269,30 @@ class _PrayerRequestSheetState extends State<PrayerRequestSheet> {
                   ),
                 ),
               ),
-            // Sticky bottom action bar
+            // Persistent bottom action bar with Cancel and Send
             Container(
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: const Color(0xFFF8FAF9),
                 border: Border(top: BorderSide(color: theme.dividerColor.withOpacity(0.5))),
               ),
               child: SafeArea(
                 top: false,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                  padding: EdgeInsets.fromLTRB(12, 8, 12, 12 + MediaQuery.of(context).viewInsets.bottom),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Center(
                         child: TextButton(
                           onPressed: _isSubmitting ? null : widget.onCancel,
                           style: TextButton.styleFrom(
-                            foregroundColor: theme.colorScheme.onSurface.withOpacity(0.6),
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            foregroundColor: theme.colorScheme.onSurface.withOpacity(0.7),
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                           ),
-                          child: const Text(
-                            'Cancel',
-                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-                          ),
+                          child: const Text('Cancel', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                         ),
                       ),
-                      // Request count at the bottom
                       if (widget.requestsRemaining > 0) ...[
                         const SizedBox(height: 8),
                         Text(
@@ -277,7 +300,7 @@ class _PrayerRequestSheetState extends State<PrayerRequestSheet> {
                               ? 'You can request prayer 1 more time today.'
                               : 'You can request prayer ${widget.requestsRemaining} more times today.',
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurface.withOpacity(0.5),
+                            color: theme.colorScheme.onSurface.withOpacity(0.55),
                             fontSize: 12,
                           ),
                           textAlign: TextAlign.center,
