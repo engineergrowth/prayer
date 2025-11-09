@@ -22,8 +22,12 @@ class PrayerRequest with _$PrayerRequest {
 class PrayerUser with _$PrayerUser {
   const factory PrayerUser({
     required String displayName,
+    String? firstName,
+    String? city,
+    String? state,
+    String? country,
   }) = _PrayerUser;
-  
+
   factory PrayerUser.fromJson(Map<String, dynamic> json) => _$PrayerUserFromJson(json);
 }
 

@@ -191,6 +191,14 @@ router.get('/tasks/next', authenticateToken, async (req, res, next) => {
           user: {
             select: {
               displayName: true,
+              profile: {
+                select: {
+                  firstName: true,
+                  city: true,
+                  state: true,
+                  country: true,
+                },
+              },
             },
           },
         },
@@ -234,6 +242,14 @@ router.get('/tasks/next', authenticateToken, async (req, res, next) => {
               user: {
                 select: {
                   displayName: true,
+                  profile: {
+                    select: {
+                      firstName: true,
+                      city: true,
+                      state: true,
+                      country: true,
+                    },
+                  },
                 },
               },
             },
@@ -264,6 +280,10 @@ router.get('/tasks/next', authenticateToken, async (req, res, next) => {
           createdAt: match.request.createdAt,
           user: {
             displayName: formatDisplayName(match.request.user.displayName),
+            firstName: (match.request.user as any).profile?.firstName || null,
+            city: (match.request.user as any).profile?.city || null,
+            state: (match.request.user as any).profile?.state || null,
+            country: (match.request.user as any).profile?.country || null,
           },
         },
       },

@@ -60,6 +60,59 @@ class _PrayerTaskCardState extends State<PrayerTaskCard> {
     }
   }
 
+  String _buildPrayerHeader(PrayerUser user) {
+    // Format: "Please pray for [FirstName] from [City], [StateAbbr if USA], [Country]"
+    String header = 'Please pray for ';
+
+    // Add first name (capitalize first letter)
+    final firstName = user.firstName?.trim() ?? user.displayName.split(' ')[0];
+    if (firstName.isNotEmpty) {
+      header += firstName[0].toUpperCase() + firstName.substring(1).toLowerCase();
+    } else {
+      header += 'someone';
+    }
+
+    // Add location if available
+    final city = user.city?.trim();
+    final state = user.state?.trim();
+    final country = user.country?.trim();
+
+    if (city != null && city.isNotEmpty) {
+      header += ' from $city';
+
+      // Add state abbreviation if USA
+      if (country == 'United States' && state != null && state.isNotEmpty) {
+        header += ', ${_getStateAbbreviation(state)}';
+      }
+
+      // Add country
+      if (country != null && country.isNotEmpty) {
+        header += ', $country';
+      }
+    }
+
+    return header;
+  }
+
+  String _getStateAbbreviation(String state) {
+    final stateAbbreviations = {
+      'Alabama': 'AL', 'Alaska': 'AK', 'Arizona': 'AZ', 'Arkansas': 'AR',
+      'California': 'CA', 'Colorado': 'CO', 'Connecticut': 'CT', 'Delaware': 'DE',
+      'Florida': 'FL', 'Georgia': 'GA', 'Hawaii': 'HI', 'Idaho': 'ID',
+      'Illinois': 'IL', 'Indiana': 'IN', 'Iowa': 'IA', 'Kansas': 'KS',
+      'Kentucky': 'KY', 'Louisiana': 'LA', 'Maine': 'ME', 'Maryland': 'MD',
+      'Massachusetts': 'MA', 'Michigan': 'MI', 'Minnesota': 'MN', 'Mississippi': 'MS',
+      'Missouri': 'MO', 'Montana': 'MT', 'Nebraska': 'NE', 'Nevada': 'NV',
+      'New Hampshire': 'NH', 'New Jersey': 'NJ', 'New Mexico': 'NM', 'New York': 'NY',
+      'North Carolina': 'NC', 'North Dakota': 'ND', 'Ohio': 'OH', 'Oklahoma': 'OK',
+      'Oregon': 'OR', 'Pennsylvania': 'PA', 'Rhode Island': 'RI', 'South Carolina': 'SC',
+      'South Dakota': 'SD', 'Tennessee': 'TN', 'Texas': 'TX', 'Utah': 'UT',
+      'Vermont': 'VT', 'Virginia': 'VA', 'Washington': 'WA', 'West Virginia': 'WV',
+      'Wisconsin': 'WI', 'Wyoming': 'WY',
+    };
+    return stateAbbreviations[state] ?? state;
+  }
+
   @override
   Widget build(BuildContext context) {
     final request = widget.task.request;
@@ -90,7 +143,7 @@ class _PrayerTaskCardState extends State<PrayerTaskCard> {
                   children: [
                     // Personal header - all same style
                     Text(
-                      '${request.user.displayName} Needs Prayer',
+                      _buildPrayerHeader(request.user),
                       style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: Theme.of(context).colorScheme.primary,

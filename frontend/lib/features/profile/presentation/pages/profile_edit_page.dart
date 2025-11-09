@@ -54,6 +54,12 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
     _loadProfile();
   }
 
+  String _capitalizeFirstLetter(String text) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return trimmed;
+    return trimmed[0].toUpperCase() + trimmed.substring(1).toLowerCase();
+  }
+
   Future<void> _loadProfile() async {
     try {
       final apiClient = ref.read(apiClientProvider);
@@ -63,9 +69,9 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
       final profile = me['profile'] as Map<String, dynamic>?;
       if (profile != null) {
         setState(() {
-          _firstNameController.text = (profile['firstName'] ?? '').toString();
-          _lastNameController.text = (profile['lastName'] ?? '').toString();
-          _cityController.text = (profile['city'] ?? '').toString();
+          _firstNameController.text = _capitalizeFirstLetter((profile['firstName'] ?? '').toString());
+          _lastNameController.text = _capitalizeFirstLetter((profile['lastName'] ?? '').toString());
+          _cityController.text = _capitalizeFirstLetter((profile['city'] ?? '').toString());
           _selectedCountry = (profile['country'] ?? '').toString().isNotEmpty ? profile['country'] as String : null;
           _selectedState = (profile['state'] ?? '').toString().isNotEmpty ? profile['state'] as String : null;
         });
@@ -74,12 +80,6 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
       // Non-blocking; user can still enter info
       print('Error loading profile: $e');
     }
-  }
-
-  String _capitalizeFirstLetter(String text) {
-    final trimmed = text.trim();
-    if (trimmed.isEmpty) return trimmed;
-    return trimmed[0].toUpperCase() + trimmed.substring(1).toLowerCase();
   }
 
   Future<void> _saveProfile() async {
@@ -106,7 +106,7 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
       await apiClient.updateProfile(
         firstName: _capitalizeFirstLetter(_firstNameController.text),
         lastName: _capitalizeFirstLetter(_lastNameController.text),
-        city: _cityController.text.trim(),
+        city: _capitalizeFirstLetter(_cityController.text),
         state: _selectedCountry == 'United States' ? _selectedState : null,
         country: _selectedCountry,
       );
