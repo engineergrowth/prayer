@@ -105,7 +105,7 @@ model UserProfile {
 
   // Preferences
   denominations      String[] @default([])
-  bibleTranslation   String   @default("BSB")
+  bibleTranslation   String   @default("NLT")
   bibleFontSize      Float    @default(18.0)
   includeApocrypha   Boolean  @default(false)
 

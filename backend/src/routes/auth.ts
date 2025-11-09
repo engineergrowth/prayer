@@ -141,6 +141,7 @@ router.post('/sync', async (req, res, next) => {
     await prisma.userProfile.create({
       data: {
         userId: user.id,
+        bibleTranslation: 'NLT',
       },
     });
 

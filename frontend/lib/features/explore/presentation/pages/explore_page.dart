@@ -30,7 +30,7 @@ class ExplorePage extends StatelessWidget {
                 context,
                 icon: Icons.calendar_today_outlined,
                 title: 'Concerts',
-                subtitle: 'Find Christian concerts near you',
+                subtitle: 'Live concert information',
                 onTap: () => context.go('/main/concerts'),
               ),
               const SizedBox(height: 16),

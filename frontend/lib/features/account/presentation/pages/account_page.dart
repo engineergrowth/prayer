@@ -48,128 +48,175 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     }
   }
 
-  void _showComingSoon(String title) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$title is coming soon'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authStateProvider);
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
-
-    final sectionCards = [
-      _AccountSection(
-        icon: Icons.person_outline,
-        title: 'Profile',
-        description: 'Update your personal information',
-        onTap: () => context.push('/profile/edit'),
-      ),
-      _AccountSection(
-        icon: Icons.help_outline,
-        title: 'Support & Feedback',
-        description: 'Contact the team or share ideas to help others grow',
-        onTap: () => context.push('/main/account/support'),
-      ),
-    ];
+    
 
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 120),
+          padding: const EdgeInsets.fromLTRB(24, 56, 24, 160),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
+              // Hero avatar
+              Container(
+                width: 96,
+                height: 96,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    colors: [
+                      theme.colorScheme.primary,
+                      theme.colorScheme.primary.withOpacity(0.85),
+                    ],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: theme.colorScheme.primary.withOpacity(0.22),
+                      blurRadius: 18,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: const Center(
+                  child: Icon(Icons.person, color: Colors.white, size: 44),
+                ),
+              ),
+              const SizedBox(height: 22),
               Text(
                 'Account',
-                style: textTheme.headlineMedium?.copyWith(
+                style: textTheme.displaySmall?.copyWith(
+                  color: theme.colorScheme.primary,
                   fontWeight: FontWeight.w700,
+                  letterSpacing: -0.5,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: Text(
+                  'Manage your information or reach out to support.',
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurface.withOpacity(0.72),
+                    height: 1.6,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(
-                'Manage your presence and preferences across Christ Growth.',
-                style: textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurface.withOpacity(0.6),
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 32),
 
-              // Profile summary card
-              FutureBuilder(
-                future: ref.read(apiClientProvider).getMe(),
-                builder: (context, snapshot) {
-                  String firstName = 'Friend';
-                  String email = authState.value?.email ?? '';
-
-                  if (snapshot.hasData) {
-                    final data = snapshot.data?.data as Map<String, dynamic>?;
-                    final profile = data?['profile'] as Map<String, dynamic>?;
-                    firstName = profile?['firstName']?.toString() ?? 'Friend';
-                  }
-
-                  return Card(
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    elevation: 0,
-                    color: theme.colorScheme.primaryContainer.withOpacity(0.3),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        children: [
-                          CircleAvatar(
-                            backgroundColor: theme.colorScheme.primary.withOpacity(0.15),
-                            radius: 20,
-                            child: Icon(
-                              Icons.person,
-                              color: theme.colorScheme.primary,
-                              size: 22,
-                            ),
+              // Primary actions as large cards
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: Column(
+                  children: [
+                    // Edit Profile card
+                    InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () => context.push('/profile/edit'),
+                      child: Ink(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              theme.colorScheme.primary,
+                              theme.colorScheme.primary.withOpacity(0.88),
+                            ],
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  firstName,
-                                  style: textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  email,
-                                  style: textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurface.withOpacity(0.6),
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
+                          borderRadius: BorderRadius.circular(18),
+                          boxShadow: [
+                            BoxShadow(
+                              color: theme.colorScheme.primary.withOpacity(0.28),
+                              blurRadius: 16,
+                              offset: const Offset(0, 6),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.person_outline, color: Colors.white),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: const [
+                                  Text('Edit Profile', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+                                  SizedBox(height: 4),
+                                  Text('Update your personal details', style: TextStyle(color: Colors.white70, fontSize: 13)),
+                                ],
+                              ),
+                            ),
+                            const Icon(Icons.chevron_right, color: Colors.white70),
+                          ],
+                        ),
                       ),
                     ),
-                  );
-                },
-              ),
+                    const SizedBox(height: 16),
 
-              const SizedBox(height: 24),
-
-              ...sectionCards.map(
-                (section) => Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: _AccountSectionCard(section: section),
+                    // Support card
+                    InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () => context.push('/main/account/support'),
+                      child: Ink(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: const Color(0xFFE5E7EB)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.03),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.help_outline, color: theme.colorScheme.primary, size: 24),
+                            const SizedBox(width: 14),
+                            const Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('Support & Feedback', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                                  SizedBox(height: 4),
+                                  Text('Contact our team or share ideas', style: TextStyle(color: Color(0xFF6B7280), fontSize: 13)),
+                                ],
+                              ),
+                            ),
+                            Icon(Icons.chevron_right, color: theme.colorScheme.onSurface.withOpacity(0.4)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
 
-              const SizedBox(height: 24),
+              const SizedBox(height: 40),
+              // Signed-in info (subtle)
+              if (authState.value?.email != null) ...[
+                Text(
+                  'Signed in as',
+                  style: textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  authState.value!.email,
+                  style: textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurface.withOpacity(0.8)),
+                ),
+                const SizedBox(height: 26),
+              ],
 
               // Elegant sign out button
               Center(
@@ -212,90 +259,6 @@ class _AccountPageState extends ConsumerState<AccountPage> {
           // Navigate to main page with the selected tab
           context.go('/main?tab=$index');
         },
-      ),
-    );
-  }
-}
-
-class _AccountSection {
-  final IconData icon;
-  final String title;
-  final String description;
-  final VoidCallback onTap;
-
-  _AccountSection({
-    required this.icon,
-    required this.title,
-    required this.description,
-    required this.onTap,
-  });
-}
-
-class _AccountSectionCard extends StatelessWidget {
-  final _AccountSection section;
-
-  const _AccountSectionCard({required this.section});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final textTheme = theme.textTheme;
-
-    return InkWell(
-      onTap: section.onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Ink(
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceVariant.withOpacity(0.35),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primary.withOpacity(0.12),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  section.icon,
-                  size: 24,
-                  color: theme.colorScheme.primary,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      section.title,
-                      style: textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      section.description,
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurface.withOpacity(0.65),
-                        height: 1.45,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Icon(
-                Icons.chevron_right,
-                color: theme.colorScheme.onSurface.withOpacity(0.4),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

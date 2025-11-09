@@ -63,7 +63,7 @@ async function fetchScriptureAPI(endpoint: string) {
 
 async function resolveBibleId(version: string): Promise<string> {
   const redis = getRedisClient();
-  const code = (version || 'BSB').toUpperCase();
+  const code = (version || 'NLT').toUpperCase();
   const cacheKey = `bible:versionId:${code}`;
   try {
     const cached = await redis.get(cacheKey);
@@ -197,16 +197,16 @@ export async function getAvailableVersions(): Promise<{ id?: string; abbreviatio
 
     const uniqueItems = Array.from(deduped.values());
 
-    // Mark BSB as default if present, otherwise NLT, otherwise first item
-    const hasBSB = uniqueItems.find(v => v.abbreviation === 'BSB');
+    // Mark NLT as default if present, otherwise BSB, otherwise first item
     const hasNLT = uniqueItems.find(v =>
       v.abbreviation === 'NLT' ||
       (v as any)._abbreviationLocal === 'NLT' ||
       (v as any)._abbreviation === 'NLT' ||
       (v as any)._abbreviation?.includes('NLT')
     );
-    if (hasBSB) hasBSB.isDefault = true;
-    else if (hasNLT) hasNLT.isDefault = true;
+    const hasBSB = uniqueItems.find(v => v.abbreviation === 'BSB');
+    if (hasNLT) hasNLT.isDefault = true;
+    else if (hasBSB) hasBSB.isDefault = true;
     else if (uniqueItems.length > 0) uniqueItems[0].isDefault = true;
 
     try { await redis.setex(cacheKey, 60 * 60 * 24, JSON.stringify(uniqueItems)); } catch {}
