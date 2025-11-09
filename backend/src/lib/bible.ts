@@ -130,7 +130,7 @@ function transformScriptureAPIContent(htmlContent: string): string {
 
 export async function getAvailableVersions(): Promise<{ id?: string; abbreviation: string; name: string; isDefault?: boolean }[]> {
   const redis = getRedisClient();
-  const cacheKey = 'bible:versions:list:v2'; // v2 to bust old cache
+  const cacheKey = 'bible:versions:list:v3'; // v3 - NLT is now default instead of BSB
   try {
     const cached = await redis.get(cacheKey);
     if (cached) return JSON.parse(cached);
@@ -224,11 +224,11 @@ export async function getAvailableVersions(): Promise<{ id?: string; abbreviatio
     // Fallback to the static list if API call fails
     // Only evangelical/Protestant versions appropriate for non-denom Christians
     return [
-      { abbreviation: 'BSB', name: 'Berean Standard Bible', isDefault: true },
+      { abbreviation: 'NLT', name: 'New Living Translation', isDefault: true },
+      { abbreviation: 'BSB', name: 'Berean Standard Bible' },
       { abbreviation: 'KJV', name: 'King James Version' },
       { abbreviation: 'WEB', name: 'World English Bible' },
       { abbreviation: 'ASV', name: 'American Standard Version' },
-      { abbreviation: 'NLT', name: 'New Living Translation' },
     ];
   }
 }
