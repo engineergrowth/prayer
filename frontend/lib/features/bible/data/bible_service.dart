@@ -44,6 +44,6 @@ class BibleService {
   Future<String> getCurrentVersion() async {
     final response = await _apiClient.getMe();
     final profile = response.data['profile'];
-    return profile['bibleTranslation'] ?? 'BSB';
+    return profile['bibleTranslation'] ?? 'NLT';
   }
 }

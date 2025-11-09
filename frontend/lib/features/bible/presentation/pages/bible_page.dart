@@ -22,11 +22,11 @@ class _BiblePageState extends ConsumerState<BiblePage> {
     return SafeArea(
       child: booksAsync.when(
         data: (books) {
-            final currentVersion = currentVersionAsync.value ?? 'BSB';
+            final currentVersion = currentVersionAsync.value ?? 'NLT';
             final versionName = versionsAsync.value?.firstWhere(
               (v) => v['abbreviation'] == currentVersion,
-              orElse: () => {'name': 'Berean Standard Bible'},
-            )['name'] ?? 'Berean Standard Bible';
+              orElse: () => {'name': 'New Living Translation'},
+            )['name'] ?? 'New Living Translation';
 
             return ListView.builder(
               itemCount: books.length + 1, // +1 for header

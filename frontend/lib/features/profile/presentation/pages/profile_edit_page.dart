@@ -76,6 +76,12 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
     }
   }
 
+  String _capitalizeFirstLetter(String text) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return trimmed;
+    return trimmed[0].toUpperCase() + trimmed.substring(1).toLowerCase();
+  }
+
   Future<void> _saveProfile() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -98,8 +104,8 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
       final apiClient = ref.read(apiClientProvider);
 
       await apiClient.updateProfile(
-        firstName: _firstNameController.text.trim(),
-        lastName: _lastNameController.text.trim(),
+        firstName: _capitalizeFirstLetter(_firstNameController.text),
+        lastName: _capitalizeFirstLetter(_lastNameController.text),
         city: _cityController.text.trim(),
         state: _selectedCountry == 'United States' ? _selectedState : null,
         country: _selectedCountry,
