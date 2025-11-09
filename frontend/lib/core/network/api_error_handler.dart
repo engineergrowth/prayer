@@ -21,17 +21,18 @@ class ApiErrorHandler {
         final data = error.response!.data as Map<String, dynamic>;
         final code = data['code'] as String?;
         final errorMessage = data['error'] as String?;
+        final reasonCode = data['reasonCode'] as String?;
 
         // Handle moderation errors with predefined messages
         if (code == 'MODERATION_TIER_2_FLAGGED') {
           return ApiErrorInfo(
-            message: _getModerationTier2Message(errorMessage),
+            message: _mapReasonCodeToUserMessage(reasonCode) ?? _getModerationTier2Message(errorMessage),
             code: code!,
             isModerationError: true,
           );
         } else if (code == 'MODERATION_TIER_3_BANNED') {
           return ApiErrorInfo(
-            message: _getModerationTier3Message(),
+            message: _mapReasonCodeToUserMessage(reasonCode) ?? _getModerationTier3Message(),
             code: code!,
             isModerationError: true,
           );
@@ -73,6 +74,33 @@ class ApiErrorHandler {
       message: 'An unexpected error occurred. Please try again.',
       code: 'UNKNOWN',
     );
+  }
+
+  static String? _mapReasonCodeToUserMessage(String? reasonCode) {
+    switch (reasonCode) {
+      case 'GIBBERISH':
+        return "Please rephrase so it's readable (no gibberish).";
+      case 'POLITICAL_CONTENT':
+        return 'Please avoid naming political figures or partisan content.';
+      case 'FINANCIAL_SOLICITATION':
+        return "Requests for money or solicitation aren't allowed.";
+      case 'PERSONAL_INFO':
+        return 'For your safety, please remove personal contact information.';
+      case 'SPAM_ADVERTISING':
+        return "Advertising and links aren't permitted.";
+      case 'HATE_SPEECH':
+        return "Hate speech or threats aren't allowed.";
+      case 'EXPLICIT_CONTENT':
+        return "Explicit content isn't permitted.";
+      case 'SCAM_FRAUD':
+        return 'Suspected scam or fraud content is not allowed.';
+      case 'OFFENSIVE_LANGUAGE':
+        return 'Please use kind, respectful language.';
+      case 'INAPPROPRIATE_ADVICE':
+        return 'Please avoid medical, legal, or financial advice.';
+      default:
+        return null;
+    }
   }
 
   static String _getModerationTier2Message(String? serverMessage) {

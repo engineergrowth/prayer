@@ -134,6 +134,12 @@ export function errorHandler(
     response.code = code;
   }
 
+  // Pass through moderation reasonCode if present on error instance
+  const anyErr = error as any;
+  if (anyErr && typeof anyErr.reasonCode === 'string') {
+    response.reasonCode = anyErr.reasonCode;
+  }
+
   if (field) {
     response.field = field;
   }

@@ -6,6 +6,22 @@ import { ValidationError, NotFoundError, ConflictError } from '../middleware/err
 import { checkRateLimit, incrementRateLimit, getRedisClient, RATE_LIMITS } from '../lib/redis';
 import { moderatePrayerRequest, moderatePrayerMessage } from '../lib/ai';
 
+// Map AI reasoning text to consistent reason codes for user messaging
+function mapModerationReason(reasoning: string): string {
+  const r = reasoning.toLowerCase();
+  if (r.includes('gibberish') || r.includes('illegible') || r.includes('unreadable')) return 'GIBBERISH';
+  if (r.includes('politic') || r.includes('trump') || r.includes('biden') || r.includes('president')) return 'POLITICAL_CONTENT';
+  if (r.includes('money') || r.includes('cash') || r.includes('venmo') || r.includes('donation') || r.includes('solicit')) return 'FINANCIAL_SOLICITATION';
+  if (r.includes('phone') || r.includes('email') || r.includes('address') || r.includes('contact') || r.includes('@')) return 'PERSONAL_INFO';
+  if (r.includes('spam') || r.includes('advertis') || r.includes('link')) return 'SPAM_ADVERTISING';
+  if (r.includes('hate') || r.includes('violence') || r.includes('threat')) return 'HATE_SPEECH';
+  if (r.includes('explicit') || r.includes('sexual')) return 'EXPLICIT_CONTENT';
+  if (r.includes('scam') || r.includes('fraud')) return 'SCAM_FRAUD';
+  if (r.includes('unkind') || r.includes('mean') || r.includes('rude') || r.includes('judgmental') || r.includes('condescend')) return 'OFFENSIVE_LANGUAGE';
+  if (r.includes('advice') || r.includes('medical') || r.includes('legal') || r.includes('financial advice')) return 'INAPPROPRIATE_ADVICE';
+  return 'OTHER';
+}
+
 // Utility function to format display names consistently
 function formatDisplayName(displayName: string | undefined): string {
   if (!displayName) {
@@ -378,10 +394,12 @@ router.post('/matches/:matchId/complete', authenticateToken, async (req, res, ne
           },
         });
 
-        throw new ConflictError(
+        const err: any = new ConflictError(
           'Your account has been suspended due to a severe violation of our Terms of Service. If you believe this is an error, please contact support@christgrowth.com',
           'MODERATION_TIER_3_BANNED'
         );
+        err.reasonCode = mapModerationReason(moderation.reasoning);
+        throw err;
       }
 
       // TIER 2: Flagged - reject message, ask user to revise
@@ -396,11 +414,13 @@ router.post('/matches/:matchId/complete', authenticateToken, async (req, res, ne
           },
         });
 
-        throw new ValidationError(
-          'Sorry, your encouragement message has been flagged by our moderation system. Please revise your message to be kind, supportive, and appropriate. Avoid personal information, spam, or mean language.',
+        const err: any = new ValidationError(
+          'Please revise your encouragement to be kind and appropriate. Avoid personal info, political content, spam, or unkind language.',
           undefined,
           'MODERATION_TIER_2_FLAGGED'
         );
+        err.reasonCode = mapModerationReason(moderation.reasoning);
+        throw err;
       }
 
       // TIER 1: Approved - continue with normal flow
@@ -876,10 +896,12 @@ router.post('/requests', authenticateToken, async (req, res, next) => {
         console.error('Failed to create moderation report for Tier 3 violation');
       });
 
-      throw new ConflictError(
+      const err: any = new ConflictError(
         'Your account has been suspended due to a severe violation of our Terms of Service. If you believe this is an error, please contact support@christgrowth.com',
         'MODERATION_TIER_3_BANNED'
       );
+      err.reasonCode = mapModerationReason(moderation.reasoning);
+      throw err;
     }
 
     // TIER 2: Flagged - ask user to revise
@@ -894,11 +916,13 @@ router.post('/requests', authenticateToken, async (req, res, next) => {
         },
       });
 
-      throw new ValidationError(
-        'Sorry, our moderation system has flagged this request. Please rephrase your prayer request and make sure it meets our Terms of Service. Focus on personal prayer needs and avoid political figures, mean language, or spam.',
+      const err: any = new ValidationError(
+        'Please revise your prayer. Avoid personal info, political names, spam, or unkind language.',
         undefined,
         'MODERATION_TIER_2_FLAGGED'
       );
+      err.reasonCode = mapModerationReason(moderation.reasoning);
+      throw err;
     }
 
     // TIER 1: Approved - continue with normal flow
