@@ -9,6 +9,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/storage/preferences_service.dart';
 import '../../../main/presentation/widgets/bottom_navigation.dart';
+import '../widgets/verse_sharing_sheet.dart';
 
 class ChapterContentPage extends ConsumerStatefulWidget {
   final String chapterId;
@@ -28,6 +29,7 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
   double _fontSize = 18.0;
   final Map<String, String> _verseTextsBySid = {}; // Stores verse SID -> text
   Set<String> _versesWithNotes = {}; // Track which verses have notes
+  String _currentVersion = '';
 
   String get bookId => widget.chapterId.split('.')[0];
 
@@ -36,6 +38,20 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
     super.initState();
     _loadFontPreference();
     _loadNotes();
+    _loadCurrentVersion();
+  }
+
+  Future<void> _loadCurrentVersion() async {
+    try {
+      final version = await ref.read(bibleServiceProvider).getCurrentVersion();
+      if (mounted) {
+        setState(() {
+          _currentVersion = version;
+        });
+      }
+    } catch (e) {
+      print('Error loading Bible version: $e');
+    }
   }
 
   Future<void> _loadFontPreference() async {
@@ -382,6 +398,17 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
               onTap: () {
                 Navigator.pop(context);
                 _showExploreDialog(verseNumber, verseText);
+              },
+            ),
+            const SizedBox(height: 12),
+            _buildActionButton(
+              context: context,
+              icon: Icons.share,
+              title: 'Share Verse',
+              subtitle: 'Create a beautiful image to share',
+              onTap: () {
+                Navigator.pop(context);
+                _showVerseSharingSheet(verseNumber, verseText);
               },
             ),
             const SizedBox(height: 24),
@@ -1320,6 +1347,26 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  void _showVerseSharingSheet(String verseNumber, String verseText) {
+    // Remove verse number from the beginning of the text (e.g., "5 For God so loved..." -> "For God so loved...")
+    String cleanedText = verseText.trim().replaceAll('\n', ' ');
+    cleanedText = cleanedText.replaceFirst(RegExp(r'^\d+\s*'), '');
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => SizedBox(
+        height: MediaQuery.of(context).size.height,
+        child: VerseSharingSheet(
+          verseReference: '${widget.reference}:$verseNumber',
+          verseText: cleanedText,
+          bibleVersion: _currentVersion.isNotEmpty ? _currentVersion : null,
         ),
       ),
     );
