@@ -76,7 +76,7 @@ class _BiblePageState extends ConsumerState<BiblePage> {
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
                                             Text(
-                                              currentVersion,
+                                              _formatAbbreviation(currentVersion),
                                               style: TextStyle(
                                                 fontSize: 14,
                                                 fontWeight: FontWeight.w600,
@@ -239,6 +239,11 @@ class _BiblePageState extends ConsumerState<BiblePage> {
     );
   }
 
+  String _formatAbbreviation(String abbreviation) {
+    // Add space before year in NASB1995 for better readability
+    return abbreviation.replaceAll('NASB1995', 'NASB 1995');
+  }
+
   void _showTranslationPicker(
     BuildContext context,
     List<Map<String, String>> versions,
@@ -371,7 +376,7 @@ class _BiblePageState extends ConsumerState<BiblePage> {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        version['abbreviation']!,
+                                        _formatAbbreviation(version['abbreviation']!),
                                         style: Theme.of(context).textTheme.titleMedium?.copyWith(
                                           fontWeight: FontWeight.w700,
                                           color: isSelected
