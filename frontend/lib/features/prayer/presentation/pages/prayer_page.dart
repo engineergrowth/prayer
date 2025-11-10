@@ -469,11 +469,20 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
         if (data.containsKey('match')) {
           final matchData = data['match'] as Map<String, dynamic>;
           print('Got prayer task: ${matchData['id']}');
-          
+
+          // Extract prayer limit data to keep counter in sync
+          final prayerLimitData = data['prayerLimit'] as Map<String, dynamic>?;
+          if (prayerLimitData != null) {
+            final remaining = prayerLimitData['remaining'] as int?;
+            if (remaining != null) {
+              print('Current prayers remaining: $remaining');
+            }
+          }
+
           if (!mounted) {
             return;
           }
-          
+
           setState(() {
             _currentTask = PrayerTask(
               id: matchData['id'] as String,
@@ -481,28 +490,48 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
             );
             _isInDialogFlow = false;
             _hasAvailableRequests = true;
+
+            // Update remaining count if available
+            if (prayerLimitData != null) {
+              final remaining = prayerLimitData['remaining'] as int?;
+              if (remaining != null) {
+                _prayersRemaining = remaining;
+              }
+            }
           });
-          
+
           _startPrayerTimeout();
-          
+
           if (mounted) {
             _showPrayerTaskModal();
           }
         } else {
           print('No prayer tasks available');
+
+          // Extract prayer limit data if present (e.g., when user hits rate limit)
+          final prayerLimitData = data['prayerLimit'] as Map<String, dynamic>?;
+          if (prayerLimitData != null) {
+            final remaining = prayerLimitData['remaining'] as int?;
+            if (remaining != null) {
+              print('Updating prayers remaining from API response: $remaining');
+              if (mounted) {
+                setState(() {
+                  _prayersRemaining = remaining;
+                  _currentTask = null;
+                  _isInDialogFlow = false;
+                  _hasAvailableRequests = remaining > 0;
+                });
+              }
+              return;
+            }
+          }
+
           if (mounted) {
             setState(() {
               _currentTask = null;
               _isInDialogFlow = false;
               _hasAvailableRequests = false;
             });
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('No more prayer requests available. All requests have been prayed for or skipped.'),
-                backgroundColor: Colors.blue,
-                duration: Duration(seconds: 3),
-              ),
-            );
           }
         }
       } else {
@@ -1540,8 +1569,95 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                   ]
                   // Show buttons only if user is NOT banned
                   else ...[
+                    // Show thank you message when prayer limit reached
+                    if (_prayersRemaining <= 0) ...[
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Container(
+                          padding: const EdgeInsets.all(28),
+                          decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Theme.of(context).colorScheme.primary.withOpacity(0.08),
+                              Theme.of(context).colorScheme.primary.withOpacity(0.04),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Column(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.favorite,
+                                color: Theme.of(context).colorScheme.primary,
+                                size: 48,
+                              ),
+                            ),
+                            const SizedBox(height: 24),
+                            Text(
+                              'Thank You for Your Faithful Prayers!',
+                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                color: Theme.of(context).colorScheme.primary,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 22,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              'You\'ve completed your daily limit of $_prayersLimit prayers for others. What a blessing you\'ve been to our community today!',
+                              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                height: 1.6,
+                                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.85),
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 20),
+                            Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: Theme.of(context).colorScheme.primary.withOpacity(0.05),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.schedule,
+                                    color: Theme.of(context).colorScheme.primary,
+                                    size: 18,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'Come back tomorrow to continue',
+                                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                      color: Theme.of(context).colorScheme.primary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      ),
+                    ),
+                      const SizedBox(height: 16),
+                    ]
                     // Pray for Others button - only show if prayers remaining AND there are available requests
-                    if (_prayersRemaining > 0 && _hasAvailableRequests) ...[
+                    else if (_hasAvailableRequests) ...[
                     Container(
                       width: double.infinity,
                       decoration: BoxDecoration(
