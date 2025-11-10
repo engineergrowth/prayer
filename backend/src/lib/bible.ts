@@ -130,7 +130,7 @@ function transformScriptureAPIContent(htmlContent: string): string {
 
 export async function getAvailableVersions(): Promise<{ id?: string; abbreviation: string; name: string; isDefault?: boolean }[]> {
   const redis = getRedisClient();
-  const cacheKey = 'bible:versions:list:v3'; // v3 - NLT is now default instead of BSB
+  const cacheKey = 'bible:versions:list:v4'; // v4 - force refresh; include NASB1995 and ensure BSB visible
   try {
     const cached = await redis.get(cacheKey);
     if (cached) return JSON.parse(cached);
@@ -175,9 +175,10 @@ export async function getAvailableVersions(): Promise<{ id?: string; abbreviatio
         const id = String(b.id || '');
         const abbr = String(b.abbreviationLocal || b.abbreviation || '').toUpperCase();
         const nameStr = String(b.name || b.description || '').toUpperCase();
-        // Only include NASB if it is the 1995 edition
+        // Only include NASB if it is specifically the 1995 edition
         if (abbr.startsWith('NASB')) {
-          return nameStr.includes('1995') || approvedAbbreviations.has('NASB1995') || approvedAbbreviations.has('NASB95');
+          const is95 = abbr === 'NASB1995' || abbr === 'NASB95' || nameStr.includes('1995');
+          if (!is95) return false;
         }
         return approvedVersionIds.has(id) || approvedAbbreviations.has(abbr);
       })
