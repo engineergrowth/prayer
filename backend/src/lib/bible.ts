@@ -16,11 +16,12 @@ const BIBLE_CACHE_TTL = 60 * 60 * 24 * 90;
 // Run: node scripts/fetch-bible-version-ids.js to get current IDs from your API
 const BIBLE_ID_MAP: Record<string, string> = {
   // Available versions (confirmed in API):
-  'BSB': 'bba9f40183526463-01', // Berean Standard Bible
+  'BSB': 'bba9f40183526463-01', // Berean Standard Bible - requires premium API plan (currently unavailable)
   'KJV': 'de4e12af7f28f599-02', // King James Version (using latest -02)
   'WEB': '9879dbb7cfe39e4d-04', // World English Bible (using latest version -04)
   'ASV': '06125adad2d5898a-01', // American Standard Version
-  'NLT': 'd6e14a625393b4da-01', // New Living Translation - Pro Plan ($25) - Found! ID updated
+  'NLT': 'd6e14a625393b4da-01', // New Living Translation
+  'NASB1995': 'b8ee27bcd1cae43a-01', // New American Standard Bible 1995
 };
 
 export interface BibleBook {
@@ -130,7 +131,7 @@ function transformScriptureAPIContent(htmlContent: string): string {
 
 export async function getAvailableVersions(): Promise<{ id?: string; abbreviation: string; name: string; isDefault?: boolean }[]> {
   const redis = getRedisClient();
-  const cacheKey = 'bible:versions:list:v4'; // v4 - force refresh; include NASB1995 and ensure BSB visible
+  const cacheKey = 'bible:versions:list:v5'; // v5 - force refresh after BSB/NASB1995 whitelist update
   try {
     const cached = await redis.get(cacheKey);
     if (cached) return JSON.parse(cached);
@@ -139,9 +140,12 @@ export async function getAvailableVersions(): Promise<{ id?: string; abbreviatio
   try {
     const data = await fetchScriptureAPI('/bibles');
 
+    // Log what we got from the API for debugging
+    console.log(`[Bible Versions] API returned ${data?.data?.length || 0} total versions`);
+
     // WHITELIST: Only these exact version IDs are approved for evangelical/non-denom Christians
     const approvedVersionIds = new Set([
-      'bba9f40183526463-01', // Berean Standard Bible (BSB)
+      'bba9f40183526463-01', // Berean Standard Bible (BSB) - requires premium API plan
       'de4e12af7f28f599-02', // King James Version (KJV) - latest
       'de4e12af7f28f599-01', // King James Version (KJV) - backup
       '9879dbb7cfe39e4d-04', // World English Bible (WEB) - latest
@@ -149,7 +153,8 @@ export async function getAvailableVersions(): Promise<{ id?: string; abbreviatio
       '9879dbb7cfe39e4d-02', // World English Bible (WEB) - backup
       '9879dbb7cfe39e4d-01', // World English Bible (WEB) - backup
       '06125adad2d5898a-01', // American Standard Version (ASV)
-      'd6e14a625393b4da-01', // New Living Translation (NLT) - if available
+      'd6e14a625393b4da-01', // New Living Translation (NLT)
+      'b8ee27bcd1cae43a-01', // New American Standard Bible 1995 (NASB1995)
     ]);
     // Also allow by abbreviation for versions with rotating IDs (e.g., NASB1995/NASB2020)
     const approvedAbbreviations = new Set<string>([
@@ -167,6 +172,7 @@ export async function getAvailableVersions(): Promise<{ id?: string; abbreviatio
       '9879dbb7cfe39e4d-01': 'WEB',
       '06125adad2d5898a-01': 'ASV',
       'd6e14a625393b4da-01': 'NLT',
+      'b8ee27bcd1cae43a-01': 'NASB1995',
     };
 
     const items: { id?: string; abbreviation: string; name: string; isDefault?: boolean }[] = (data?.data || [])
@@ -215,6 +221,10 @@ export async function getAvailableVersions(): Promise<{ id?: string; abbreviatio
 
     const uniqueItems = Array.from(deduped.values());
 
+    // Log what versions we found after filtering
+    console.log(`[Bible Versions] After filtering: found ${uniqueItems.length} approved versions:`,
+      uniqueItems.map(v => v.abbreviation).join(', '));
+
     // Mark NLT as default if present, otherwise BSB, otherwise first item
     const hasNLT = uniqueItems.find(v =>
       v.abbreviation === 'NLT' ||
@@ -241,9 +251,9 @@ export async function getAvailableVersions(): Promise<{ id?: string; abbreviatio
   } catch (e) {
     // Fallback to the static list if API call fails
     // Only evangelical/Protestant versions appropriate for non-denom Christians
+    console.error('[Bible Versions] API call failed, using fallback list:', e);
     return [
       { abbreviation: 'NLT', name: 'New Living Translation', isDefault: true },
-      { abbreviation: 'BSB', name: 'Berean Standard Bible' },
       { abbreviation: 'NASB1995', name: 'New American Standard Bible (1995)' },
       { abbreviation: 'KJV', name: 'King James Version' },
       { abbreviation: 'WEB', name: 'World English Bible' },
