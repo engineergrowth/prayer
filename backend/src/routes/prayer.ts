@@ -873,21 +873,31 @@ router.get('/queue/available', authenticateToken, async (req, res, next) => {
       return res.json({ available: false });
     }
 
-    // Fetch up to a small limit to avoid heavy counts; derive availability and an approximate count
+    // Fetch up to a small limit to avoid heavy counts; derive an approximate eligible count (for this user)
     const LIMIT = 25;
-    const matches = await prisma.prayerRequest.findMany({
+    const eligible = await prisma.prayerRequest.findMany({
       where: {
         status: 'ACTIVE',
         userId: { not: req.user!.id },
+        matches: {
+          none: {
+            intercessorUserId: req.user!.id,
+          },
+        },
+        skips: {
+          none: {
+            intercessorUserId: req.user!.id,
+          },
+        },
       },
       select: { id: true },
       take: LIMIT,
     });
 
     return res.json({
-      available: matches.length > 0,
-      approxCount: matches.length,
-      more: matches.length === LIMIT,
+      available: eligible.length > 0,
+      approxCount: eligible.length,
+      more: eligible.length === LIMIT,
     });
   } catch (error) {
     return next(error);
