@@ -32,52 +32,58 @@ export const adminLoginLimiter = async (req: Request, res: Response, next: NextF
       return;
     }
 
-    // Track current attempts
-    const attempts = await redis.incr(attemptKey);
+    // Hook into response to count only failed attempts
+    const originalJson = res.json.bind(res);
+    res.json = function (body: any) {
+      // Only count failed login attempts (4xx, 5xx status codes)
+      if (res.statusCode >= 400) {
+        redis.incr(attemptKey).then(async (attempts) => {
+          // Set expiry on first attempt (15 minute window)
+          if (attempts === 1) {
+            await redis.expire(attemptKey, 15 * 60); // 15 minutes
+          }
 
-    // Set expiry on first attempt (15 minute window)
-    if (attempts === 1) {
-      await redis.expire(attemptKey, 15 * 60); // 15 minutes
-    }
+          // If exceeded limit (10 attempts)
+          if (attempts > 10) {
+            // Increment violation counter
+            const violations = await redis.incr(violationKey);
 
-    // If exceeded limit (10 attempts)
-    if (attempts > 10) {
-      // Increment violation counter
-      const violations = await redis.incr(violationKey);
+            // Set violation counter to expire in 30 days (resets if they behave)
+            await redis.expire(violationKey, 30 * 24 * 60 * 60);
 
-      // Set violation counter to expire in 30 days (resets if they behave)
-      await redis.expire(violationKey, 30 * 24 * 60 * 60);
+            // Progressive bans
+            let banDuration: number;
+            let banMessage: string;
 
-      // Progressive bans
-      let banDuration: number;
-      let banMessage: string;
+            if (violations === 1) {
+              // First violation: 24 hour ban
+              banDuration = 24 * 60 * 60;
+              banMessage = '24 hours';
+            } else if (violations === 2) {
+              // Second violation: 7 day ban
+              banDuration = 7 * 24 * 60 * 60;
+              banMessage = '7 days';
+            } else {
+              // Third+ violation: 30 day ban
+              banDuration = 30 * 24 * 60 * 60;
+              banMessage = '30 days';
+            }
 
-      if (violations === 1) {
-        // First violation: 24 hour ban
-        banDuration = 24 * 60 * 60; // 24 hours in seconds
-        banMessage = '24 hours';
-      } else if (violations === 2) {
-        // Second violation: 7 day ban
-        banDuration = 7 * 24 * 60 * 60; // 7 days in seconds
-        banMessage = '7 days';
-      } else {
-        // Third+ violation: 30 day ban
-        banDuration = 30 * 24 * 60 * 60; // 30 days in seconds
-        banMessage = '30 days';
+            const banUntil = Date.now() + (banDuration * 1000);
+            await redis.set(banKey, banUntil.toString(), 'EX', banDuration);
+
+            // Reset attempt counter
+            await redis.del(attemptKey);
+
+            console.log(`IP ${ip} banned for ${banMessage} after ${attempts} failed admin login attempts`);
+          }
+        }).catch(err => {
+          console.error('Rate limit tracking error:', err);
+        });
       }
 
-      const banUntil = Date.now() + (banDuration * 1000);
-      await redis.set(banKey, banUntil.toString(), 'EX', banDuration);
-
-      // Reset attempt counter
-      await redis.del(attemptKey);
-
-      res.status(429).json({
-        error: `Too many failed login attempts. Your IP has been banned for ${banMessage}.`,
-        bannedUntil: new Date(banUntil),
-      });
-      return;
-    }
+      return originalJson(body);
+    };
 
     // Allow request to proceed
     next();
