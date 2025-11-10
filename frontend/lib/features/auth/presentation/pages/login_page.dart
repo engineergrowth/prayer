@@ -176,7 +176,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                             height: isTablet ? 56 : 48,
                                             alignment: Alignment.center,
                                             child: SvgPicture.asset(
-                                              'icons/google.svg',
+                                              'assets/icons/google.svg',
                                               width: isTablet ? 56 : 48,
                                               height: isTablet ? 56 : 48,
                                               package: null,
@@ -242,7 +242,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                         child: Transform.scale(
                                           scale: 1.3,
                                           child: SvgPicture.asset(
-                                            'icons/apple.svg',
+                                            'assets/icons/apple.svg',
                                             width: isTablet ? 56 : 48,
                                             height: isTablet ? 56 : 48,
                                             package: null,

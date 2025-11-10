@@ -78,14 +78,12 @@ class AuthNotifier extends StateNotifier<AsyncValue<User?>> {
 
       if (profile == null) return true;
 
-      // Check if required fields are filled
+      // Check if required fields are filled (only firstName, country, and city required)
       final firstName = profile['firstName'];
-      final lastName = profile['lastName'];
       final country = profile['country'];
       final city = profile['city'];
 
       return firstName == null || firstName.toString().isEmpty ||
-             lastName == null || lastName.toString().isEmpty ||
              country == null || country.toString().isEmpty ||
              city == null || city.toString().isEmpty;
     } catch (e) {

@@ -48,6 +48,8 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
     'Literata', // Already used in app
     'Cormorant Garamond', // Elegant serif
     'Crimson Text', // Classic readable
+    'Playfair Display', // High-contrast elegant
+    'Montserrat', // Modern sans-serif
   ];
 
   int _selectedBackgroundIndex = 0;
@@ -55,6 +57,14 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
   bool _isSharing = false;
 
   TextStyle _getSelectedFont(double fontSize, {FontWeight? fontWeight, Color? color}) {
+    final textShadows = [
+      Shadow(
+        color: Colors.black.withOpacity(0.3),
+        blurRadius: 6,
+        offset: Offset.zero,
+      ),
+    ];
+
     switch (_selectedFontIndex) {
       case 0:
         return GoogleFonts.literata(
@@ -62,6 +72,7 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
           fontWeight: fontWeight ?? FontWeight.w600,
           color: color ?? Colors.white,
           height: 1.5,
+          shadows: textShadows,
         );
       case 1:
         return GoogleFonts.cormorantGaramond(
@@ -69,6 +80,7 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
           fontWeight: fontWeight ?? FontWeight.w600,
           color: color ?? Colors.white,
           height: 1.5,
+          shadows: textShadows,
         );
       case 2:
         return GoogleFonts.crimsonText(
@@ -76,6 +88,23 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
           fontWeight: fontWeight ?? FontWeight.w600,
           color: color ?? Colors.white,
           height: 1.5,
+          shadows: textShadows,
+        );
+      case 3:
+        return GoogleFonts.playfairDisplay(
+          fontSize: fontSize,
+          fontWeight: fontWeight ?? FontWeight.w600,
+          color: color ?? Colors.white,
+          height: 1.5,
+          shadows: textShadows,
+        );
+      case 4:
+        return GoogleFonts.montserrat(
+          fontSize: fontSize,
+          fontWeight: fontWeight ?? FontWeight.w600,
+          color: color ?? Colors.white,
+          height: 1.5,
+          shadows: textShadows,
         );
       default:
         return GoogleFonts.literata(
@@ -83,6 +112,7 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
           fontWeight: fontWeight ?? FontWeight.w600,
           color: color ?? Colors.white,
           height: 1.5,
+          shadows: textShadows,
         );
     }
   }

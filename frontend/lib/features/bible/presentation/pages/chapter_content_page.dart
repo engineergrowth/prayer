@@ -1353,9 +1353,15 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
   }
 
   void _showVerseSharingSheet(String verseNumber, String verseText) {
-    // Remove verse number from the beginning of the text (e.g., "5 For God so loved..." -> "For God so loved...")
+    // Remove verse number from the beginning of the text
+    // Handle both normal digits (5) and superscript digits (⁵)
     String cleanedText = verseText.trim().replaceAll('\n', ' ');
+
+    // Remove leading normal digits
     cleanedText = cleanedText.replaceFirst(RegExp(r'^\d+\s*'), '');
+
+    // Remove leading superscript digits (⁰¹²³⁴⁵⁶⁷⁸⁹)
+    cleanedText = cleanedText.replaceFirst(RegExp(r'^[⁰¹²³⁴⁵⁶⁷⁸⁹]+\s*'), '');
 
     showModalBottomSheet(
       context: context,

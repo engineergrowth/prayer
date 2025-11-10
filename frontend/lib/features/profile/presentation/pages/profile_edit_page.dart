@@ -21,7 +21,6 @@ class ProfileEditPage extends ConsumerStatefulWidget {
 class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
   final _formKey = GlobalKey<FormState>();
   final _firstNameController = TextEditingController();
-  final _lastNameController = TextEditingController();
   final _cityController = TextEditingController();
   String? _selectedCountry;
   String? _selectedState;
@@ -43,7 +42,6 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
   @override
   void dispose() {
     _firstNameController.dispose();
-    _lastNameController.dispose();
     _cityController.dispose();
     super.dispose();
   }
@@ -67,13 +65,30 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
       final meResp = await apiClient.getMe();
       final me = meResp.data as Map<String, dynamic>;
       final profile = me['profile'] as Map<String, dynamic>?;
+
+      String firstName = '';
+
+      // If profile exists, use profile data
       if (profile != null) {
+        firstName = _capitalizeFirstLetter((profile['firstName'] ?? '').toString());
+
         setState(() {
-          _firstNameController.text = _capitalizeFirstLetter((profile['firstName'] ?? '').toString());
-          _lastNameController.text = _capitalizeFirstLetter((profile['lastName'] ?? '').toString());
+          _firstNameController.text = firstName;
           _cityController.text = _capitalizeFirstLetter((profile['city'] ?? '').toString());
           _selectedCountry = (profile['country'] ?? '').toString().isNotEmpty ? profile['country'] as String : null;
           _selectedState = (profile['state'] ?? '').toString().isNotEmpty ? profile['state'] as String : null;
+        });
+      } else {
+        // If no profile yet, try to parse displayName from auth (for OAuth users)
+        final displayName = me['displayName'] as String?;
+        if (displayName != null && displayName.trim().isNotEmpty) {
+          // Parse displayName to get first name only
+          final nameParts = displayName.trim().split(' ');
+          firstName = _capitalizeFirstLetter(nameParts[0]);
+        }
+
+        setState(() {
+          _firstNameController.text = firstName;
         });
       }
     } catch (e) {
@@ -105,7 +120,7 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
 
       await apiClient.updateProfile(
         firstName: _capitalizeFirstLetter(_firstNameController.text),
-        lastName: _capitalizeFirstLetter(_lastNameController.text),
+        lastName: null, // No longer collecting last name
         city: _capitalizeFirstLetter(_cityController.text),
         state: _selectedCountry == 'United States' ? _selectedState : null,
         country: _selectedCountry,
@@ -213,7 +228,7 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Before you get started, we just need a few details to personalize your experience.',
+                          'Just a quick step to help us connect you with your prayer community.',
                           style: textTheme.bodyMedium?.copyWith(
                             color: theme.colorScheme.onSurface.withOpacity(0.8),
                             height: 1.5,
@@ -255,43 +270,6 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
                       return 'Please enter your first name';
-                    }
-                    return null;
-                  },
-                ),
-
-                const SizedBox(height: 20),
-
-                // Last Name
-                Text(
-                  'Last Name',
-                  style: textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: theme.colorScheme.onSurface.withOpacity(0.9),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: _lastNameController,
-                  decoration: InputDecoration(
-                    hintText: 'Enter your last name',
-                    filled: true,
-                    fillColor: theme.colorScheme.surfaceVariant.withOpacity(0.3),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(
-                        color: theme.colorScheme.primary,
-                        width: 2,
-                      ),
-                    ),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Please enter your last name';
                     }
                     return null;
                   },
