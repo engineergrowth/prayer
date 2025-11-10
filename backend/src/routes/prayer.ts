@@ -458,7 +458,7 @@ router.post('/matches/:matchId/complete', authenticateToken, async (req, res, ne
           message: finalMessage,
         },
       }),
-      // Only return to ACTIVE if request is still IN_PRAYER (not if user closed it)
+      // Close request after being prayed for (1-to-1 matching)
       prisma.prayerRequest.updateMany({
         where: {
           id: match.requestId,
@@ -466,7 +466,7 @@ router.post('/matches/:matchId/complete', authenticateToken, async (req, res, ne
         },
         data: {
           isAnswered: true,
-          status: 'ACTIVE', // Return to ACTIVE so others can pray for it
+          status: 'CLOSED', // Close after one person prays for it
         },
       }),
     ]);
