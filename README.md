@@ -782,10 +782,10 @@ Content management system for admins to manage:
 **Features:**
 - Browse all 66 books
 - Chapter-by-chapter reading
-- Multiple translations (BSB, WEB, KJV, ASV, LSV, EMT)
+- Multiple translations - see Bible Version Management below for current list
 - Formatted verses (superscript numbers, paragraphs)
 - Section titles, cross-references
-- User preference saved (default: BSB)
+- User preference saved (default: NLT)
 
 **Jump Start Feature:**
 - Click "Jump Start" on any verse
@@ -800,6 +800,49 @@ Content management system for admins to manage:
   - Debated Points (conditional - only if not empty)
 - Cached for 30 days
 - Rate limited to 50/day
+
+#### Bible Version Management
+
+**Available Versions** (as of current deployment):
+- **NLT** - New Living Translation (default)
+- **NASB1995** - New American Standard Bible 1995
+- **KJV** - King James Version
+- **WEB** - World English Bible
+- **ASV** - American Standard Version
+
+**API Provider:** scripture.api.bible (https://scripture.api.bible)
+
+**How to Add a New Bible Version:**
+
+1. **Check Availability**: Test if the version is available with your API key
+   ```bash
+   curl -H "api-key: YOUR_API_KEY" "https://rest.api.bible/v1/bibles" | grep -i "version_name"
+   ```
+
+2. **Find the Version ID**: Look for the `id` field in the API response
+   - Example: NASB1995 has ID `b8ee27bcd1cae43a-01`
+
+3. **Update `backend/src/lib/bible.ts`**:
+   - Add the version ID to `approvedVersionIds` Set (line ~146)
+   - Add the ID mapping to `idToAbbreviation` object (line ~164)
+   - Add the abbreviation to `BIBLE_ID_MAP` at top of file (line ~17)
+   - If using abbreviation matching, add to `approvedAbbreviations` Set (line ~159)
+
+4. **Bump Cache Version**: Change cache key version to force refresh
+   ```typescript
+   const cacheKey = 'bible:versions:list:v6'; // Increment version number
+   ```
+
+5. **Update Fallback List**: Add to static fallback list (line ~254) for offline resilience
+
+6. **Deploy**: Push changes to Railway - cache will automatically refresh with new version
+
+**Important Notes:**
+- Some versions (like BSB - Berean Standard Bible) require premium API plans
+- Test version availability before adding to whitelist: `curl -H "api-key: YOUR_KEY" "https://rest.api.bible/v1/bibles/VERSION_ID"`
+- If you get `403 Forbidden`, the version requires a paid plan upgrade
+- Cache TTL is 24 hours for version list, 90 days for Bible content
+- Always increment cache version when modifying whitelist to force refresh
 
 ### 4. Chapter Guide (Nav Tab)
 
