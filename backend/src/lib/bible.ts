@@ -15,8 +15,8 @@ const BIBLE_CACHE_TTL = 60 * 60 * 24 * 90;
 // The system uses dynamic lookup first, so these versions will be found automatically once available
 // Run: node scripts/fetch-bible-version-ids.js to get current IDs from your API
 const BIBLE_ID_MAP: Record<string, string> = {
-  // Available versions (confirmed in API):
-  'BSB': 'bba9f40183526463-01', // Berean Standard Bible - requires premium API plan (currently unavailable)
+  // Available versions - availability depends on your API plan:
+  'BSB': 'bba9f40183526463-01', // Berean Standard Bible
   'KJV': 'de4e12af7f28f599-02', // King James Version (using latest -02)
   'WEB': '9879dbb7cfe39e4d-04', // World English Bible (using latest version -04)
   'ASV': '06125adad2d5898a-01', // American Standard Version
@@ -129,9 +129,9 @@ function transformScriptureAPIContent(htmlContent: string): string {
     .trim();
 }
 
-export async function getAvailableVersions(): Promise<{ id?: string; abbreviation: string; name: string; isDefault?: boolean }[]> {
+export async function getAvailableVersions(): Promise<{ id?: string; abbreviation: string; name: string; description?: string; isDefault?: boolean }[]> {
   const redis = getRedisClient();
-  const cacheKey = 'bible:versions:list:v5'; // v5 - force refresh after BSB/NASB1995 whitelist update
+  const cacheKey = 'bible:versions:list:v6'; // v6 - added user-friendly descriptions and BSB
   try {
     const cached = await redis.get(cacheKey);
     if (cached) return JSON.parse(cached);
@@ -145,7 +145,7 @@ export async function getAvailableVersions(): Promise<{ id?: string; abbreviatio
 
     // WHITELIST: Only these exact version IDs are approved for evangelical/non-denom Christians
     const approvedVersionIds = new Set([
-      'bba9f40183526463-01', // Berean Standard Bible (BSB) - requires premium API plan
+      'bba9f40183526463-01', // Berean Standard Bible (BSB) - may not be available with all API plans
       'de4e12af7f28f599-02', // King James Version (KJV) - latest
       'de4e12af7f28f599-01', // King James Version (KJV) - backup
       '9879dbb7cfe39e4d-04', // World English Bible (WEB) - latest
@@ -161,19 +161,65 @@ export async function getAvailableVersions(): Promise<{ id?: string; abbreviatio
       'BSB', 'KJV', 'WEB', 'ASV', 'NLT', 'NASB1995', 'NASB95'
     ]);
 
-    // Map approved IDs to clean abbreviations
-    const idToAbbreviation: Record<string, string> = {
-      'bba9f40183526463-01': 'BSB',
-      'de4e12af7f28f599-02': 'KJV',
-      'de4e12af7f28f599-01': 'KJV',
-      '9879dbb7cfe39e4d-04': 'WEB',
-      '9879dbb7cfe39e4d-03': 'WEB',
-      '9879dbb7cfe39e4d-02': 'WEB',
-      '9879dbb7cfe39e4d-01': 'WEB',
-      '06125adad2d5898a-01': 'ASV',
-      'd6e14a625393b4da-01': 'NLT',
-      'b8ee27bcd1cae43a-01': 'NASB1995',
+    // User-friendly descriptions for each Bible version
+    // We validate availability against the API but provide clean, consistent naming
+    const versionInfo: Record<string, { abbreviation: string; name: string; description: string }> = {
+      'bba9f40183526463-01': {
+        abbreviation: 'BSB',
+        name: 'Berean Standard Bible',
+        description: 'Modern literal translation drawing from the best available manuscripts',
+      },
+      'de4e12af7f28f599-02': {
+        abbreviation: 'KJV',
+        name: 'King James Version',
+        description: 'Classic 1611 translation with traditional language and enduring literary beauty',
+      },
+      'de4e12af7f28f599-01': {
+        abbreviation: 'KJV',
+        name: 'King James Version',
+        description: 'Classic 1611 translation with traditional language and enduring literary beauty',
+      },
+      '9879dbb7cfe39e4d-04': {
+        abbreviation: 'WEB',
+        name: 'World English Bible',
+        description: 'Modern public domain translation based on the American Standard Version',
+      },
+      '9879dbb7cfe39e4d-03': {
+        abbreviation: 'WEB',
+        name: 'World English Bible',
+        description: 'Modern public domain translation based on the American Standard Version',
+      },
+      '9879dbb7cfe39e4d-02': {
+        abbreviation: 'WEB',
+        name: 'World English Bible',
+        description: 'Modern public domain translation based on the American Standard Version',
+      },
+      '9879dbb7cfe39e4d-01': {
+        abbreviation: 'WEB',
+        name: 'World English Bible',
+        description: 'Modern public domain translation based on the American Standard Version',
+      },
+      '06125adad2d5898a-01': {
+        abbreviation: 'ASV',
+        name: 'American Standard Version',
+        description: 'Scholarly 1901 translation known for accuracy and formal equivalence',
+      },
+      'd6e14a625393b4da-01': {
+        abbreviation: 'NLT',
+        name: 'New Living Translation',
+        description: 'Contemporary English translation balancing accuracy with natural readability',
+      },
+      'b8ee27bcd1cae43a-01': {
+        abbreviation: 'NASB1995',
+        name: 'New American Standard Bible',
+        description: 'Highly literal 1995 translation preferred for in-depth Bible study',
+      },
     };
+
+    // Map IDs to abbreviations for quick lookup
+    const idToAbbreviation: Record<string, string> = Object.fromEntries(
+      Object.entries(versionInfo).map(([id, info]) => [id, info.abbreviation])
+    );
 
     const items: { id?: string; abbreviation: string; name: string; isDefault?: boolean }[] = (data?.data || [])
       .filter((b: any) => {
@@ -192,7 +238,18 @@ export async function getAvailableVersions(): Promise<{ id?: string; abbreviatio
         const id = String(b.id || '');
         const abbrRaw = String(b.abbreviationLocal || b.abbreviation || '').toUpperCase();
         const nameStr = String(b.name || b.description || '');
-        // Normalize NASB variants: show specifically as NASB1995
+
+        // Use our clean version info if we have it, otherwise normalize from API
+        if (versionInfo[id]) {
+          return {
+            id: id,
+            abbreviation: versionInfo[id].abbreviation,
+            name: versionInfo[id].name,
+            description: versionInfo[id].description,
+          };
+        }
+
+        // Fallback: Normalize NASB variants for versions not in our hardcoded list
         const abbr = abbrRaw.startsWith('NASB') && nameStr.toUpperCase().includes('1995')
           ? 'NASB1995'
           : (idToAbbreviation[id] || abbrRaw || 'UNKNOWN');
@@ -253,11 +310,37 @@ export async function getAvailableVersions(): Promise<{ id?: string; abbreviatio
     // Only evangelical/Protestant versions appropriate for non-denom Christians
     console.error('[Bible Versions] API call failed, using fallback list:', e);
     return [
-      { abbreviation: 'NLT', name: 'New Living Translation', isDefault: true },
-      { abbreviation: 'NASB1995', name: 'New American Standard Bible (1995)' },
-      { abbreviation: 'KJV', name: 'King James Version' },
-      { abbreviation: 'WEB', name: 'World English Bible' },
-      { abbreviation: 'ASV', name: 'American Standard Version' },
+      {
+        abbreviation: 'NLT',
+        name: 'New Living Translation',
+        description: 'Contemporary English translation balancing accuracy with natural readability',
+        isDefault: true
+      },
+      {
+        abbreviation: 'BSB',
+        name: 'Berean Standard Bible',
+        description: 'Modern literal translation drawing from the best available manuscripts'
+      },
+      {
+        abbreviation: 'NASB1995',
+        name: 'New American Standard Bible',
+        description: 'Highly literal 1995 translation preferred for in-depth Bible study'
+      },
+      {
+        abbreviation: 'KJV',
+        name: 'King James Version',
+        description: 'Classic 1611 translation with traditional language and enduring literary beauty'
+      },
+      {
+        abbreviation: 'WEB',
+        name: 'World English Bible',
+        description: 'Modern public domain translation based on the American Standard Version'
+      },
+      {
+        abbreviation: 'ASV',
+        name: 'American Standard Version',
+        description: 'Scholarly 1901 translation known for accuracy and formal equivalence'
+      },
     ];
   }
 }
