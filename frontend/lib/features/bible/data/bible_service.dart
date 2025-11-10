@@ -33,6 +33,7 @@ class BibleService {
               'id': (json['id'] ?? '').toString(),
               'abbreviation': (json['abbreviation'] ?? '').toString(),
               'name': (json['name'] ?? '').toString(),
+              'description': (json['description'] ?? '').toString(),
             })
         .toList();
   }

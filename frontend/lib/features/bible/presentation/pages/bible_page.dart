@@ -248,6 +248,9 @@ class _BiblePageState extends ConsumerState<BiblePage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.85,
+      ),
       builder: (context) => Container(
         decoration: const BoxDecoration(
           color: Colors.white,
@@ -371,7 +374,7 @@ class _BiblePageState extends ConsumerState<BiblePage> {
                                         version['abbreviation']!,
                                         style: Theme.of(context).textTheme.titleMedium?.copyWith(
                                           fontWeight: FontWeight.w700,
-                                          color: isSelected 
+                                          color: isSelected
                                               ? Theme.of(context).colorScheme.primary
                                               : const Color(0xFF1A1A1A),
                                         ),
@@ -384,6 +387,19 @@ class _BiblePageState extends ConsumerState<BiblePage> {
                                           height: 1.4,
                                         ),
                                       ),
+                                      if (version['description']?.isNotEmpty ?? false) ...[
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          version['description']!,
+                                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                            color: const Color(0xFF9CA3AF),
+                                            height: 1.3,
+                                            fontSize: 12,
+                                          ),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ],
                                     ],
                                   ),
                                 ),
