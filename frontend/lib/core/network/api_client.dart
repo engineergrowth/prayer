@@ -170,6 +170,10 @@ class ApiClient {
     return _dio.get('/prayer/limits');
   }
 
+  Future<Response> getPrayerQueueAvailability() async {
+    return _dio.get('/prayer/queue/available');
+  }
+
   Future<Response> deletePrayerRequest(String id) async {
     return _dio.delete('/prayer/requests/$id');
   }

@@ -857,6 +857,43 @@ router.get('/limits', authenticateToken, async (req, res, next) => {
   }
 });
 
+/**
+ * Lightweight availability check for the prayer queue (does not reserve a task)
+ */
+router.get('/queue/available', authenticateToken, async (req, res, next) => {
+  try {
+    const prisma = getPrismaClient();
+
+    // If user is banned, treat as not available
+    const user = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { isBanned: true } });
+    if (!user) {
+      throw new NotFoundError('User not found');
+    }
+    if (user.isBanned) {
+      return res.json({ available: false });
+    }
+
+    // Fetch up to a small limit to avoid heavy counts; derive availability and an approximate count
+    const LIMIT = 25;
+    const matches = await prisma.prayerRequest.findMany({
+      where: {
+        status: 'ACTIVE',
+        userId: { not: req.user!.id },
+      },
+      select: { id: true },
+      take: LIMIT,
+    });
+
+    res.json({
+      available: matches.length > 0,
+      approxCount: matches.length,
+      more: matches.length === LIMIT,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 router.post('/requests', authenticateToken, async (req, res, next) => {
   try {
     const { details } = createPrayerRequestSchema.parse(req.body);
