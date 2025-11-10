@@ -820,6 +820,21 @@ router.get('/limits', authenticateToken, async (req, res, next) => {
       },
     });
     
+    // Also read Redis counters to avoid mismatches around timing/state
+    const [prayersUsedRedisRaw, requestsUsedRedisRaw, skipsUsedRedisRaw] = await Promise.all([
+      redis.get(`ratelimit:${req.user!.id}:prayers`).catch(() => null),
+      redis.get(`ratelimit:${req.user!.id}:requests`).catch(() => null),
+      redis.get(`ratelimit:${req.user!.id}:skips`).catch(() => null),
+    ]);
+    const prayersUsedRedis = parseInt(prayersUsedRedisRaw || '0');
+    const requestsUsedRedis = parseInt(requestsUsedRedisRaw || '0');
+    const skipsUsedRedis = parseInt(skipsUsedRedisRaw || '0');
+
+    // Use the stricter (max) view between DB and Redis so UI never over-promises
+    const prayersUsed = Math.max(todayPrayerCount, prayersUsedRedis);
+    const requestsUsed = Math.max(todayRequestCount, requestsUsedRedis);
+    const skipsUsed = Math.max(todaySkipCount, skipsUsedRedis);
+    
     // Compute daily report limit with cooldown support (1/day in cooldown, else 3/day)
 
     const todayReportCount = await prisma.prayerReport.count({
@@ -841,11 +856,11 @@ router.get('/limits', authenticateToken, async (req, res, next) => {
     });
 
     res.json({
-      prayersRemaining: Math.max(0, RATE_LIMITS.PRAYERS - todayPrayerCount),
+      prayersRemaining: Math.max(0, RATE_LIMITS.PRAYERS - prayersUsed),
       prayersLimit: RATE_LIMITS.PRAYERS,
-      requestsRemaining: Math.max(0, RATE_LIMITS.REQUESTS - todayRequestCount),
+      requestsRemaining: Math.max(0, RATE_LIMITS.REQUESTS - requestsUsed),
       requestsLimit: RATE_LIMITS.REQUESTS,
-      skipsRemaining: Math.max(0, RATE_LIMITS.SKIPS - todaySkipCount),
+      skipsRemaining: Math.max(0, RATE_LIMITS.SKIPS - skipsUsed),
       skipsLimit: RATE_LIMITS.SKIPS,
       reportsRemaining,
       reportsLimit,
