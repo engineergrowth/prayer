@@ -884,13 +884,13 @@ router.get('/queue/available', authenticateToken, async (req, res, next) => {
       take: LIMIT,
     });
 
-    res.json({
+    return res.json({
       available: matches.length > 0,
       approxCount: matches.length,
       more: matches.length === LIMIT,
     });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 });
 
