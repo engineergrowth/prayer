@@ -52,10 +52,15 @@ export const RATE_LIMITS = {
 
 // Get seconds until midnight (for TTL)
 function getSecondsUntilMidnight(): number {
+  // Use UTC midnight to align with DB-based day windows used in /limits
   const now = new Date();
-  const midnight = new Date(now);
-  midnight.setHours(24, 0, 0, 0);
-  return Math.floor((midnight.getTime() - now.getTime()) / 1000);
+  const midnightUTC = new Date(Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate() + 1,
+    0, 0, 0,
+  ));
+  return Math.floor((midnightUTC.getTime() - now.getTime()) / 1000);
 }
 
 /**

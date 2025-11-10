@@ -509,7 +509,6 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
               request: PrayerRequest.fromJson(matchData['request']),
             );
             _isInDialogFlow = false;
-            _hasAvailableRequests = true;
 
             // Update remaining count if available
             if (prayerLimitData != null) {
@@ -532,27 +531,37 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
           final prayerLimitData = data['prayerLimit'] as Map<String, dynamic>?;
           if (prayerLimitData != null) {
             final remaining = prayerLimitData['remaining'] as int?;
-            if (remaining != null) {
-              print('Updating prayers remaining from API response: $remaining');
-              if (mounted) {
-                setState(() {
-                  _prayersRemaining = remaining;
-                  _currentTask = null;
-                  _isInDialogFlow = false;
-                  _hasAvailableRequests = remaining > 0;
-                });
+              if (remaining != null) {
+                print('Updating prayers remaining from API response: $remaining');
+                if (mounted) {
+                  setState(() {
+                    _prayersRemaining = remaining;
+                    _currentTask = null;
+                    _isInDialogFlow = false;
+                  });
+                }
+                if (remaining <= 0) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) {
+                      _showPrayerLimitMessage();
+                    }
+                  });
+                }
+                // Refresh availability snapshot separately to keep it accurate
+                // and decoupled from task loading results.
+                unawaited(_loadQueueAvailability());
+                return;
               }
-              return;
             }
-          }
 
           if (mounted) {
             setState(() {
               _currentTask = null;
               _isInDialogFlow = false;
-              _hasAvailableRequests = false;
             });
           }
+          // Refresh availability regardless to ensure UI reflects queue state
+          unawaited(_loadQueueAvailability());
         }
       } else {
         if (mounted) {
@@ -871,9 +880,10 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
               await _loadAllLimits();
               if (!mounted) return;
               setState(() {
-                _hasAvailableRequests = _prayersRemaining > 0;
                 _isInDialogFlow = false;
               });
+              // Refresh availability independently of limits
+              unawaited(_loadQueueAvailability());
               scaffoldMessenger.showSnackBar(
                 SnackBar(
                   content: const Text('Thank you for praying! Your encouragement has been sent.'),
@@ -886,9 +896,10 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
               await _loadAllLimits();
               if (!mounted) return;
               setState(() {
-                _hasAvailableRequests = _prayersRemaining > 0;
                 _isInDialogFlow = false;
               });
+              // Refresh availability independently of limits
+              unawaited(_loadQueueAvailability());
               scaffoldMessenger.showSnackBar(
                 SnackBar(
                   content: const Text('Thank you for praying! God bless you.'),
@@ -1567,145 +1578,145 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                   ]
                   // Show buttons only if user is NOT banned
                   else ...[
-                    // Pray for Others button - only show if prayers remaining AND queue has items
-                    if (_prayersRemaining > 0 && _hasAvailableRequests) ...[
-                    Container(
-                      width: double.infinity,
-                      decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      Theme.of(context).colorScheme.primary,
-                      Theme.of(context).colorScheme.primary.withOpacity(0.85),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: ElevatedButton(
-                  onPressed: _onPrayForOthers,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.transparent,
-                    foregroundColor: Colors.white,
-                    shadowColor: Colors.transparent,
-                    padding: const EdgeInsets.symmetric(vertical: 20),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.favorite, size: 22),
-                      const SizedBox(width: 12),
-                      const Text(
-                        'Pray for Others',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.3,
+                    // Request Prayer first
+                    if (_requestsRemaining > 0) ...[
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton(
+                          onPressed: _onNeedPrayer,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Theme.of(context).colorScheme.primary,
+                            side: BorderSide(
+                              color: Theme.of(context).colorScheme.primary,
+                              width: 1.5,
+                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 20),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: const [
+                              Icon(Icons.favorite_border, size: 22),
+                              SizedBox(width: 12),
+                              Text(
+                                'Request Prayer',
+                                style: TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.3,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ] else ...[
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(
+                          '$_requestsLimit/$_requestsLimit prayer requests completed. You can request again tomorrow.',
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                              ),
+                          textAlign: TextAlign.center,
                         ),
                       ),
                     ],
-                  ),
-                ),
-              ),
-              if (_prayersRemaining > 0 && _hasAvailableRequests && _availableCount > 0) ...[
-                const SizedBox(height: 8),
-                Text(
-                  _availableCount >= 25 ? '25+ prayers available' : '${_availableCount} prayers available',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-                      ),
-                  textAlign: TextAlign.center,
-                ),
-              ],
-              const SizedBox(height: 16),
-            ],
-            // Show message when prayer limit reached
-            if (_prayersRemaining <= 0) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(
-                  'Thank you! Your $_prayersLimit daily prayers will refresh tomorrow.',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-              const SizedBox(height: 16),
-            ],
 
-            // Request Prayer button - only show if requests remaining
-            if (_requestsRemaining > 0) ...[
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: _onNeedPrayer,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Theme.of(context).colorScheme.primary,
-                    side: BorderSide(
-                      color: Theme.of(context).colorScheme.primary,
-                      width: 1.5,
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 20),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.favorite_border, size: 22),
-                      const SizedBox(width: 12),
-                      const Text(
-                        'Request Prayer',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.3,
+                    const SizedBox(height: 16),
+
+                    // Then Pray for Others
+                    if (_prayersRemaining > 0 && _hasAvailableRequests) ...[
+                      Container(
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Theme.of(context).colorScheme.primary,
+                              Theme.of(context).colorScheme.primary.withOpacity(0.85),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: Theme.of(context).colorScheme.primary,
+                            width: 1.5,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: ElevatedButton(
+                          onPressed: _onPrayForOthers,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.transparent,
+                            foregroundColor: Colors.white,
+                            shadowColor: Colors.transparent,
+                            padding: const EdgeInsets.symmetric(vertical: 20),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: const [
+                              Icon(Icons.favorite, size: 22),
+                              SizedBox(width: 12),
+                              Text(
+                                'Pray for Others',
+                                style: TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.3,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (_availableCount > 0) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          _availableCount >= 25
+                              ? '25+ prayer requests available'
+                              : '${_availableCount} prayer requests available',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                              ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ] else if (_prayersRemaining <= 0) ...[
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(
+                          'Thank you! Your $_prayersLimit daily prayers will refresh tomorrow.',
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                              ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ] else if (!_hasAvailableRequests) ...[
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(
+                          'No prayer requests available right now. Please check back shortly.',
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                                height: 1.5,
+                              ),
+                          textAlign: TextAlign.center,
                         ),
                       ),
                     ],
-                  ),
-                ),
-              ),
-            ]
-            // Show message when request limit reached
-            else ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(
-                  '$_requestsLimit/$_requestsLimit prayer requests completed. You can request again tomorrow.',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ],
-            // Show message when queue has no available requests
-            if (_prayersRemaining > 0 && !_hasAvailableRequests) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(
-                  'No prayer requests available right now. Please check back shortly.',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-                        height: 1.5,
-                      ),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ],
                   ], // End of else block (buttons)
                 ],
               ),
