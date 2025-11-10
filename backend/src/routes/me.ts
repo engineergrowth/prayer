@@ -98,7 +98,7 @@ router.get('/', authenticateToken, async (req, res, next) => {
       user: {
         id: user.id,
         email: user.email,
-        displayName: formatDisplayName(user.displayName),
+        displayName: user.displayName, // Return raw displayName so it can be parsed
         role: user.role,
         createdAt: user.createdAt,
       },
