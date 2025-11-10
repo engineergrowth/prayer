@@ -115,7 +115,7 @@ router.get('/explore/limits', authenticateToken, async (req, res, next) => {
  * Get alternate translations based on user's current translation
  */
 function getAlternateTranslations(currentTranslation: string): string[] {
-  const allTranslations = ['BSB', 'KJV', 'WEB', 'ASV', 'NLT'];
+  const allTranslations = ['BSB', 'NASB1995', 'KJV', 'WEB', 'ASV', 'NLT'];
   return allTranslations.filter(t => t !== currentTranslation);
 }
 

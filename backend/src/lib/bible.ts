@@ -151,6 +151,10 @@ export async function getAvailableVersions(): Promise<{ id?: string; abbreviatio
       '06125adad2d5898a-01', // American Standard Version (ASV)
       'd6e14a625393b4da-01', // New Living Translation (NLT) - if available
     ]);
+    // Also allow by abbreviation for versions with rotating IDs (e.g., NASB1995/NASB2020)
+    const approvedAbbreviations = new Set<string>([
+      'BSB', 'KJV', 'WEB', 'ASV', 'NLT', 'NASB1995', 'NASB95'
+    ]);
 
     // Map approved IDs to clean abbreviations
     const idToAbbreviation: Record<string, string> = {
@@ -167,14 +171,27 @@ export async function getAvailableVersions(): Promise<{ id?: string; abbreviatio
 
     const items: { id?: string; abbreviation: string; name: string; isDefault?: boolean }[] = (data?.data || [])
       .filter((b: any) => {
-        // Only include versions in our whitelist
-        return approvedVersionIds.has(String(b.id || ''));
+        // Only include versions in our whitelist by ID OR by known abbreviation
+        const id = String(b.id || '');
+        const abbr = String(b.abbreviationLocal || b.abbreviation || '').toUpperCase();
+        const nameStr = String(b.name || b.description || '').toUpperCase();
+        // Only include NASB if it is the 1995 edition
+        if (abbr.startsWith('NASB')) {
+          return nameStr.includes('1995') || approvedAbbreviations.has('NASB1995') || approvedAbbreviations.has('NASB95');
+        }
+        return approvedVersionIds.has(id) || approvedAbbreviations.has(abbr);
       })
       .map((b: any) => {
         const id = String(b.id || '');
+        const abbrRaw = String(b.abbreviationLocal || b.abbreviation || '').toUpperCase();
+        const nameStr = String(b.name || b.description || '');
+        // Normalize NASB variants: show specifically as NASB1995
+        const abbr = abbrRaw.startsWith('NASB') && nameStr.toUpperCase().includes('1995')
+          ? 'NASB1995'
+          : (idToAbbreviation[id] || abbrRaw || 'UNKNOWN');
         return {
           id: id,
-          abbreviation: idToAbbreviation[id] || 'UNKNOWN',
+          abbreviation: abbr,
           name: String(b.name || b.description || ''),
         };
       });
@@ -226,6 +243,7 @@ export async function getAvailableVersions(): Promise<{ id?: string; abbreviatio
     return [
       { abbreviation: 'NLT', name: 'New Living Translation', isDefault: true },
       { abbreviation: 'BSB', name: 'Berean Standard Bible' },
+      { abbreviation: 'NASB1995', name: 'New American Standard Bible (1995)' },
       { abbreviation: 'KJV', name: 'King James Version' },
       { abbreviation: 'WEB', name: 'World English Bible' },
       { abbreviation: 'ASV', name: 'American Standard Version' },
