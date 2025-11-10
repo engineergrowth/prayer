@@ -5,6 +5,7 @@ import { getFirebaseAuth } from '../lib/firebase';
 import { ConflictError, ValidationError } from '../middleware/errorHandler';
 import { authenticateToken } from '../middleware/auth';
 import { sendWelcomeEmail } from '../lib/email';
+import { adminLoginLimiter, signupRateLimiter } from '../middleware/rateLimiter';
 
 const router = Router();
 
@@ -63,7 +64,7 @@ function formatDisplayName(displayName: string): string {
  *       401:
  *         description: Unauthorized - invalid Firebase token
  */
-router.post('/sync', async (req, res, next) => {
+router.post('/sync', signupRateLimiter, async (req, res, next) => {
   try {
     // Extract Firebase ID token from Authorization header
     const authHeader = req.headers.authorization;
@@ -257,7 +258,7 @@ router.get('/me', authenticateToken, async (req, res, next) => {
  *       401:
  *         description: Invalid Firebase token
  */
-router.post('/admin/login', async (req, res, next) => {
+router.post('/admin/login', adminLoginLimiter, async (req, res, next) => {
   try {
     const { firebaseToken } = req.body;
 

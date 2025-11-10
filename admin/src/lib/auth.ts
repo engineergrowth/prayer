@@ -1,12 +1,13 @@
-import { signInWithEmailAndPassword, signOut as firebaseSignOut } from 'firebase/auth';
+import { GoogleAuthProvider, signInWithPopup, signOut as firebaseSignOut } from 'firebase/auth';
 import { auth } from './firebase';
 import axios from 'axios';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
-export const login = async (email: string, password: string): Promise<void> => {
-  // Sign in with Firebase
-  const userCredential = await signInWithEmailAndPassword(auth, email, password);
+export const loginWithGoogle = async (): Promise<void> => {
+  // Sign in with Google
+  const provider = new GoogleAuthProvider();
+  const userCredential = await signInWithPopup(auth, provider);
   const token = await userCredential.user.getIdToken();
 
   // Verify admin role with backend
