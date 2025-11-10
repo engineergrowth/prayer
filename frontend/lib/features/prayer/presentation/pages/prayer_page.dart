@@ -1340,6 +1340,11 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
   }
 
   String _getWelcomeMessage() {
+    // If user is out of both pray-for-others and request limits,
+    // show a single, warm message instead of the default prompt.
+    if (_prayersRemaining <= 0 && _requestsRemaining <= 0) {
+      return "Thank you for being part of our prayer community today. You've completed your $_prayersLimit prayers for others and your $_requestsLimit prayer requests.";
+    }
     return 'Welcome, would you like to start with prayer today?';
   }
 
@@ -1613,16 +1618,18 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                         ),
                       ),
                     ] else ...[
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Text(
-                          '$_requestsLimit/$_requestsLimit prayer requests completed. You can request again tomorrow.',
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-                              ),
-                          textAlign: TextAlign.center,
+                      if (!(_prayersRemaining <= 0 && _requestsRemaining <= 0))
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Text(
+                            'You\'ve completed your $_requestsLimit prayer requests for today. We limit requests so everyone in the community has a chance to be supported. You can request again tomorrow.',
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                                  height: 1.5,
+                                ),
+                            textAlign: TextAlign.center,
+                          ),
                         ),
-                      ),
                     ],
 
                     const SizedBox(height: 16),
@@ -1693,18 +1700,19 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                           textAlign: TextAlign.center,
                         ),
                       ],
-                    ] else if (_prayersRemaining <= 0) ...[
+                    ] else if (_prayersRemaining <= 0 && !(_requestsRemaining <= 0)) ...[
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         child: Text(
-                          'Thank you! Your $_prayersLimit daily prayers will refresh tomorrow.',
+                          'You\'ve completed your $_prayersLimit prayers for others today. Thank you for praying!',
                           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                                height: 1.5,
                               ),
                           textAlign: TextAlign.center,
                         ),
                       ),
-                    ] else if (!_hasAvailableRequests) ...[
+                    ] else if (!_hasAvailableRequests && !(_prayersRemaining <= 0 && _requestsRemaining <= 0)) ...[
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         child: Text(
