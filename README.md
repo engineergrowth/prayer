@@ -98,7 +98,7 @@ All models use UUIDs as primary keys and include `createdAt`/`updatedAt` timesta
 #### UserProfile
 - `userId` (unique)
 - **Personal Info**: `firstName`, `lastName`, `city`, `state` (required if country is "United States"), `country`, `photoUrl` (stored but not used in UI)
-- **Preferences**: `denominations` (string[]), `bibleTranslation` (default: "BSB"), `bibleFontSize` (default: 18.0), `includeApocrypha` (default: false)
+- **Preferences**: `denominations` (string[]), `bibleTranslation` (default: "NLT"), `bibleFontSize` (default: 18.0), `includeApocrypha` (default: false)
 - Profile completion required on first login if any of: firstName, lastName, city, or country is missing
 
 #### Reflection
@@ -271,8 +271,8 @@ AI-generated responses are cached for **30 days** to reduce API calls and improv
   - **Tier 3 (Rejected)**: Money requests, personal info (phone/email/address), scams, hate speech, explicit content, clear spam
 - **Actions**:
   - Tier 1: Request posted normally
-  - Tier 2: User asked to revise, `moderationWarningCount` incremented
-  - Tier 3: User banned immediately (`isBanned = true`), requires admin to unban
+  - Tier 2: Soft reject — user revises in‑place (modal stays open), `moderationWarningCount` incremented
+  - Tier 3: Immediate ban — dialog closes, `isBanned = true`; requires admin to unban
 - **Logging**: All moderation decisions logged to `PrayerModerationLog` with AI reasoning
 - **Caching**: Not cached (user-specific content)
 
@@ -286,7 +286,7 @@ AI-generated responses are cached for **30 days** to reduce API calls and improv
   - **Tier 1 (Approved)**: Genuine encouragement, "I prayed for you", scripture, biblical comfort. Generic messages like "Prayed!" are acceptable
   - **Tier 2 (Flagged)**: Gibberish, mean/dismissive language, preachy/condescending, political content, inappropriate advice
   - **Tier 3 (Rejected)**: Money requests, personal info sharing, requests to contact outside app, scams, hate speech, explicit content
-- **Actions**: Same as prayer request moderation (Tier 1 approved, Tier 2 flagged/warning, Tier 3 banned)
+- **Actions**: Same as prayer request moderation (Tier 1 approved, Tier 2 soft reject/keep dialog open, Tier 3 banned)
 - **Logging**: Logged to `PrayerModerationLog` with `type='PRAYER_MESSAGE'` and original request in `contextText`
 - **Caching**: Not cached (user-specific content)
 
@@ -1194,6 +1194,26 @@ Specific codes for moderation errors:
 - `ORDER BY createdAt ASC` for oldest ACTIVE requests
 - Excludes user's own requests
 - Excludes requests user has skipped
+
+**Per-User Availability (UI):**
+- Endpoint: `GET /api/prayer/queue/available` — lightweight, non-reserving snapshot
+- Eligibility criteria used for availability and count:
+  - `status = ACTIVE`
+  - `userId != currentUser`
+  - Not previously matched by the current user
+  - Not previously skipped by the current user
+- Response fields:
+  - `available`: boolean — at least one eligible request exists
+  - `approxCount`: number — small capped count (e.g., up to 25)
+  - `more`: boolean — true if more than cap exists
+
+**Frontend Button Logic:**
+- Show “Pray for Others” only when BOTH are true:
+  - Daily allowance remaining (`/api/prayer/limits`), and
+  - `available == true` from `/api/prayer/queue/available`
+- Badge: “X prayer requests available” (uses `approxCount`)
+- If allowance is 0 → show daily limit message (no queue message)
+- If allowance > 0 and `available == false` → show “No prayer requests available right now”
 
 ### Cache Invalidation
 

@@ -160,7 +160,8 @@ router.get('/tasks/next', authenticateToken, async (req, res, next) => {
 
     if (todayPrayerCount >= RATE_LIMITS.PRAYERS) {
       return res.status(200).json({
-        message: 'No prayer tasks available at this time',
+        message: 'Daily prayer limit reached',
+        limitReached: true,
         prayerLimit: {
           limit: RATE_LIMITS.PRAYERS,
           remaining: 0,
