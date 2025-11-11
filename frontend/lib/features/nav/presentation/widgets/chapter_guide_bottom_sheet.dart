@@ -353,109 +353,16 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
               ],
             ),
           ),
-          // Debated Points (only show if there are any)
-          if (data['debatedPoints'] != null && (data['debatedPoints'] as List).isNotEmpty)
-            _buildExploreSection(
-              context,
-              'Debated Points',
-              null,
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final item in (data['debatedPoints'] as List)) ...[
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAF9),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFE5E7EB)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            (item as Map<String, dynamic>)['topic']?.toString() ?? '',
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: const Color(0xFF111827),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            (item as Map<String, dynamic>)['summary']?.toString() ?? '',
-                            style: theme.textTheme.bodyLarge?.copyWith(
-                                  color: const Color(0xFF374151),
-                                  height: 1.6,
-                                  fontSize: 16,
-                                ) ?? const TextStyle(fontSize: 16),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          if (data['crossReferences'] != null && (data['crossReferences'] as List).isNotEmpty)
-            _buildExploreSection(
-              context,
-              'Cross References',
-              null,
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final refStr in (data['crossReferences'] as List))
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primary.withOpacity(0.08),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        refStr.toString(),
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.primary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
+          // Questions (3 total - blend of understanding + personal reflection)
           if (data['studyQuestions'] != null && (data['studyQuestions'] as List).isNotEmpty)
             _buildExploreSection(
               context,
-              'To Think About',
+              'Questions to Think About',
               null,
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   for (final question in (data['studyQuestions'] as List))
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Text(
-                        question.toString(),
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                              color: const Color(0xFF374151),
-                              height: 1.6,
-                              fontSize: 16,
-                            ) ?? const TextStyle(fontSize: 16),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          if (data['reflectionQuestions'] != null && (data['reflectionQuestions'] as List).isNotEmpty)
-            _buildExploreSection(
-              context,
-              'Personal Reflection',
-              null,
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final question in (data['reflectionQuestions'] as List))
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: Text(
