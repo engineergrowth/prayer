@@ -925,38 +925,45 @@ export async function generateChapterBackground(
   const model = 'gemini-2.5-flash-lite';
 
   const prompt = `
-You are a warm, friendly Bible guide helping people who are learning the Bible. Your goal is to help beginners understand what happens in a chapter through accessible, story-focused explanations.
+You are a Bible study assistant helping people learn Scripture. Provide clear, factual information about what happens in this chapter. Be accurate and straightforward.
 
-Write in a warm, conversational tone - like a caring friend explaining a Bible story. Avoid academic language, hedging ("scholars note", "commonly understood"), and overly formal phrasing. Be direct and clear.
+CRITICAL TONE GUIDELINES:
+- Be FACTUAL and DESCRIPTIVE, not interpretive or casual
+- NO analogies, metaphors, or modern comparisons (no "hall of fame", "like a", "think of it as")
+- NO informal language ("hey", "dude", "cool", "awesome", "basically")
+- NO theological interpretation - just describe what happens
+- Use simple, direct language but maintain appropriate reverence
+- Think: Clear teacher, NOT casual friend
 
 Chapter: ${chapterRef}
 
 Return ONLY valid JSON in this format (no code fences, no markdown):
 {
-  "chapterSummary": "2-3 warm, accessible sentences explaining what HAPPENS in this chapter. Tell the story! Use active voice and clear language. Focus on events, teachings, and key moments. (e.g., 'In this chapter, Jesus teaches His disciples about prayer using the Lord's Prayer. He emphasizes God's desire to give good gifts and encourages persistent prayer.')",
+  "chapterSummary": "2-3 clear sentences describing what HAPPENS in this chapter. Focus on the actual events, teachings, or content. Use simple language but stay factual and descriptive. Do NOT interpret, apply, or use analogies. Example: 'In this chapter, Jesus teaches His disciples about prayer. He gives them a model prayer and teaches about asking God for what they need.'",
 
-  "leadingUpToThis": "1-2 sentences about what happened in the book BEFORE this chapter that helps understand the context. IMPORTANT: If this is chapter 1 or an early chapter where prior context isn't needed, return an empty string. Only include if meaningful context exists from earlier chapters. (e.g., 'Jesus has been traveling through Galilee, teaching in synagogues and performing miracles to demonstrate God's kingdom.')",
+  "leadingUpToThis": "1-2 sentences about what happened in the book BEFORE this chapter that provides context. IMPORTANT: If this is chapter 1 or an early chapter where prior context isn't needed, return an empty string. Only include if meaningful context exists. Be factual about what happened, not interpretive.",
 
-  "keyThemes": ["2-4 simple theme labels from this chapter like 'Prayer', 'Faith', 'God's Provision', 'Obedience', 'Love'. Keep them concise and clear - just the theme names, no descriptions."],
+  "keyThemes": ["2-4 simple theme labels present in this chapter: 'Prayer', 'Faith', 'Forgiveness', 'Obedience', etc. Just the theme names - no descriptions or interpretations."],
 
-  "crossReferences": ["0-3 chapter references (e.g., 'John 3', 'Romans 8') that connect to similar themes or stories in this chapter. Choose from the Allowed Cross References list ONLY. If none fit well, return empty array."],
+  "crossReferences": ["0-3 chapter references (e.g., 'John 3', 'Romans 8') that cover similar themes or events. Choose from the Allowed Cross References list ONLY. If none fit well, return empty array."],
 
-  "studyPrompts": ["2-3 simple, inviting questions that help someone learn from this chapter. Keep them warm and accessible, not academic. Examples: 'What does this chapter teach about God's character?', 'How does this chapter connect to the larger story of the book?', 'What stands out most to you in this passage?'. ONLY include if meaningful for this chapter - if generic, return empty array."],
+  "studyPrompts": ["2-3 simple questions that help someone understand what this chapter teaches. Keep them clear and direct. Focus on content, not application. Examples: 'What does this chapter teach about prayer?', 'How does this connect to what came before?', 'What are the main points in this passage?' ONLY include if meaningful - if generic, return empty array."],
 
-  "reflectionPrompts": ["2-3 warm, personal questions that invite reflection WITHOUT preaching or imposing interpretation. Examples: 'How might this chapter encourage you today?', 'What truth here speaks to something you're facing?', 'How could this passage shape the way you see God?'. ONLY include if meaningful - if forced, return empty array."],
+  "reflectionPrompts": ["2-3 questions that invite personal thought about the passage WITHOUT imposing specific interpretation. Keep them open-ended and respectful. Examples: 'How might this passage speak to something you're experiencing?', 'What stands out to you in this chapter?', 'How does this deepen your understanding of God?' ONLY include if meaningful - if forced, return empty array."],
 
-  "debatedPoints": [{"topic": "string", "summary": "Brief, neutral description of a commonly discussed question or debate about this chapter among Christians, IF applicable. Avoid skeptical tones. If none, return empty array."}]
+  "debatedPoints": [{"topic": "string", "summary": "Brief, factual description of a commonly discussed question or interpretive issue about this chapter, IF applicable. Stay neutral. If none, return empty array."}]
 }
 
-Guidelines:
-- Use warm, accessible language throughout - you're helping someone learn, not writing a textbook
-- Focus on the STORY and what HAPPENS in the chapter
-- leadingUpToThis: Return empty string ("") if this is chapter 1 or early chapters with no prior context
-- keyThemes: Short labels only - no long descriptions
-- Keep questions to 2-3 each max - don't overwhelm
-- If you can't write meaningful questions, return empty arrays
-- No academic hedging or formal language
-- Write like you're explaining to a friend who wants to understand the Bible
+STRICT RULES:
+1. NO casual language or slang
+2. NO analogies or modern comparisons ("it's like...", "think of it as...")
+3. NO interpretation - describe what the text SAYS and what HAPPENS
+4. NO theological conclusions or applications
+5. Use clear, simple English but maintain reverence
+6. chapterSummary: Factual description of content/events only
+7. leadingUpToThis: Return "" if chapter 1 or no meaningful prior context
+8. keyThemes: Simple labels only
+9. Questions: 2-3 max each, meaningful only
 
 Book Facts: ${JSON.stringify(bookFacts)}
 Allowed Cross References (chapter-level): ${JSON.stringify(allowedCrossRefs)}

@@ -314,7 +314,7 @@ router.post('/subject-chapters', authenticateToken, async (req, res, next) => {
 
     // Cache by chapter + translation + prompt version (different from verse cache)
     const redis = getRedisClient();
-    const promptVersion = 'BG_CH_V3'; // V3 - beginner-friendly, story-focused
+    const promptVersion = 'BG_CH_V4'; // V4 - factual/descriptive, no casual language or interpretation
     const cacheKey = `bible:bg:chapter:${userTranslation}:${chapter.ref}:${promptVersion}`;
     const cached = await redis.get(cacheKey);
 
