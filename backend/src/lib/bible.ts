@@ -521,7 +521,7 @@ export async function getVerseText(verseRef: string, version: string = 'NLT'): P
     }
 
     // Get Bible ID for this version
-    const bibleId = await getBibleId(version);
+    const bibleId = await resolveBibleId(version);
 
     // Convert verse reference to API format
     // Example: "John 3:16" -> "JHN.3.16"
