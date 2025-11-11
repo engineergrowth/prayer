@@ -198,17 +198,17 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
                     ),
                     const SizedBox(height: 20),
 
-                    // Bible Study Jump Start section header (matches Jump Start format)
+                    // Chapter learning guide header
                     Row(
                       children: [
                         Icon(
-                          Icons.menu_book,
+                          Icons.explore,
                           size: 22,
                           color: theme.colorScheme.primary,
                         ),
                         const SizedBox(width: 10),
                         Text(
-                          'Bible Study Jump Start',
+                          'Understanding This Chapter',
                           style: theme.textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.bold,
                             color: theme.colorScheme.primary,
@@ -241,7 +241,7 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Jump Start is a helpful tool to begin your study. It should never replace personal study, prayer, or guidance from your church. Please double-check for accuracy.',
+                              'Chapter Guide helps you begin learning the Bible. It should never replace personal study, prayer, or guidance from your church.',
                               style: theme.textTheme.bodyMedium?.copyWith(
                                     color: const Color(0xFF6B7280),
                                     height: 1.5,
@@ -264,17 +264,16 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
 
   Widget _buildBackgroundContent(BuildContext context, Map<String, dynamic> data, bool isSmallScreen) {
     final theme = Theme.of(context);
-    final isBackground = data['textualContext'] != null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Background mode
-        if (isBackground) ...[
+        // Chapter Summary - what happens in this chapter
+        if (data['chapterSummary'] != null && (data['chapterSummary'] as String).isNotEmpty)
           _buildExploreSection(
             context,
-            'Textual Context',
-            Icons.article_outlined,
+            'What Happens in This Chapter',
+            Icons.auto_stories,
             Container(
               width: double.infinity,
               padding: EdgeInsets.all(isSmallScreen ? 16 : 20),
@@ -286,7 +285,7 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
                 ),
               ),
               child: Text(
-                data['textualContext'] as String,
+                data['chapterSummary'] as String,
                 style: theme.textTheme.bodyLarge?.copyWith(
                       color: const Color(0xFF374151),
                       height: 1.7,
@@ -295,10 +294,13 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
               ),
             ),
           ),
+
+        // Leading up to this - context from earlier chapters
+        if (data['leadingUpToThis'] != null && (data['leadingUpToThis'] as String).isNotEmpty)
           _buildExploreSection(
             context,
-            'Literary Genre',
-            Icons.menu_book,
+            'The Story So Far',
+            Icons.history,
             Container(
               width: double.infinity,
               padding: EdgeInsets.all(isSmallScreen ? 16 : 20),
@@ -310,7 +312,7 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
                 ),
               ),
               child: Text(
-                data['literaryGenre'] as String? ?? 'Not specified',
+                data['leadingUpToThis'] as String,
                 style: theme.textTheme.bodyLarge?.copyWith(
                       color: const Color(0xFF374151),
                       height: 1.7,
@@ -319,63 +321,38 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
               ),
             ),
           ),
-          if (data['bookStructure'] != null &&
-              (data['bookStructure'] as String).isNotEmpty &&
-              !(data['bookStructure'] as String).toLowerCase().contains('not clearly specified'))
-            _buildExploreSection(
-              context,
-              'Book Structure',
-              Icons.account_tree,
-              Container(
-                width: double.infinity,
-                padding: EdgeInsets.all(isSmallScreen ? 16 : 20),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAF9),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: theme.colorScheme.primary.withOpacity(0.2),
+
+        // Key Themes
+        if (data['keyThemes'] != null && (data['keyThemes'] as List).isNotEmpty)
+          _buildExploreSection(
+            context,
+            'Key Themes',
+            Icons.label_outline,
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final theme in (data['keyThemes'] as List))
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: theme.colorScheme.primary.withOpacity(0.3),
+                      ),
+                    ),
+                    child: Text(
+                      theme.toString(),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
-                ),
-                child: Text(
-                  data['bookStructure'] as String,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                        color: const Color(0xFF374151),
-                        height: 1.7,
-                        fontSize: 16,
-                      ) ?? const TextStyle(fontSize: 16),
-                ),
-              ),
+              ],
             ),
-          // Historical Context - only show if it contains actual information
-          if (data['historicalContext'] != null &&
-              (data['historicalContext'] as String).isNotEmpty &&
-              !(data['historicalContext'] as String).toLowerCase().contains('not widely documented') &&
-              !(data['historicalContext'] as String).toLowerCase().contains('not precisely dated') &&
-              !(data['historicalContext'] as String).toLowerCase().contains('not clearly specified'))
-            _buildExploreSection(
-              context,
-              'Historical Context',
-              Icons.public,
-              Container(
-                width: double.infinity,
-                padding: EdgeInsets.all(isSmallScreen ? 16 : 20),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAF9),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: theme.colorScheme.primary.withOpacity(0.2),
-                  ),
-                ),
-                child: Text(
-                  data['historicalContext'] as String,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                        color: const Color(0xFF374151),
-                        height: 1.7,
-                        fontSize: 16,
-                      ) ?? const TextStyle(fontSize: 16),
-                ),
-              ),
-            ),
+          ),
           // Debated Points (only show if there are any)
           if (data['debatedPoints'] != null && (data['debatedPoints'] as List).isNotEmpty)
             _buildExploreSection(
@@ -450,27 +427,36 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
           if (data['studyQuestions'] != null && (data['studyQuestions'] as List).isNotEmpty)
             _buildExploreSection(
               context,
-              'Study Questions',
-              Icons.help_outline,
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+              'To Think About',
+              Icons.lightbulb_outline,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final topic in (data['studyQuestions'] as List))
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF3F4F6),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFE5E7EB)),
-                      ),
-                      child: Text(
-                        topic.toString(),
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                              color: const Color(0xFF374151),
-                              height: 1.6,
+                  for (final question in (data['studyQuestions'] as List))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '• ',
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              color: theme.colorScheme.primary,
+                              fontWeight: FontWeight.bold,
                               fontSize: 16,
-                            ) ?? const TextStyle(fontSize: 16),
+                            ),
+                          ),
+                          Expanded(
+                            child: Text(
+                              question.toString(),
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                    color: const Color(0xFF374151),
+                                    height: 1.6,
+                                    fontSize: 16,
+                                  ) ?? const TextStyle(fontSize: 16),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                 ],
@@ -479,27 +465,36 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
           if (data['reflectionQuestions'] != null && (data['reflectionQuestions'] as List).isNotEmpty)
             _buildExploreSection(
               context,
-              'Reflection Questions',
-              Icons.auto_awesome,
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+              'Personal Reflection',
+              Icons.favorite_outline,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   for (final question in (data['reflectionQuestions'] as List))
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF3F4F6),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFE5E7EB)),
-                      ),
-                      child: Text(
-                        question.toString(),
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                              color: const Color(0xFF374151),
-                              height: 1.6,
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '• ',
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              color: theme.colorScheme.primary,
+                              fontWeight: FontWeight.bold,
                               fontSize: 16,
-                            ) ?? const TextStyle(fontSize: 16),
+                            ),
+                          ),
+                          Expanded(
+                            child: Text(
+                              question.toString(),
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                    color: const Color(0xFF374151),
+                                    height: 1.6,
+                                    fontSize: 16,
+                                  ) ?? const TextStyle(fontSize: 16),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                 ],

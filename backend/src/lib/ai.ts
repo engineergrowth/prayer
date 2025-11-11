@@ -313,11 +313,17 @@ export async function generateBibleExplore(
 // Background (deterministic, neutral context only)
 export interface BibleBackgroundResponse {
   literaryGenre: string;
-  bookStructure: string;
-  textualContext: string;
-  historicalContext: string;
+  // For verse Jump Start (academic)
+  bookStructure?: string;
+  textualContext?: string;
+  historicalContext?: string;
+  // For chapter guide (beginner-friendly)
+  chapterSummary?: string;
+  leadingUpToThis?: string;
+  keyThemes?: string[];
+  // Shared
   crossReferences?: string[];
-  studyQuestions: string[];
+  studyQuestions?: string[];
   reflectionQuestions?: string[];
   debatedPoints?: Array<{ topic: string; summary: string }>;
 }
@@ -919,58 +925,39 @@ export async function generateChapterBackground(
   const model = 'gemini-2.5-flash-lite';
 
   const prompt = `
-You are a Bible study assistant for Trinitarian Protestant Christians (evangelical and non-denominational).
-Provide neutral, factual background to help readers begin study of a Bible CHAPTER.
-Do not interpret, apply, or express opinions. Do not include lexical/word studies.
+You are a warm, friendly Bible guide helping people who are learning the Bible. Your goal is to help beginners understand what happens in a chapter through accessible, story-focused explanations.
 
-CRITICAL: Determine literary genre based on the BOOK the chapter is from. Use these classifications:
-- Law/Torah: Genesis, Exodus, Leviticus, Numbers, Deuteronomy
-- Historical Narrative: Joshua, Judges, Ruth, 1 Samuel, 2 Samuel, 1 Kings, 2 Kings, 1 Chronicles, 2 Chronicles, Ezra, Nehemiah, Esther
-- Poetry: Psalms, Song of Songs (Song of Solomon)
-- Wisdom Literature: Proverbs, Ecclesiastes, Job
-- Prophecy: Isaiah, Jeremiah, Lamentations, Ezekiel, Daniel (prophetic sections), Hosea, Joel, Amos, Obadiah, Jonah, Micah, Nahum, Habakkuk, Zephaniah, Haggai, Zechariah, Malachi
-- Gospel: Matthew, Mark, Luke, John
-- Epistolary (Letter): Romans, 1 Corinthians, 2 Corinthians, Galatians, Ephesians, Philippians, Colossians, 1 Thessalonians, 2 Thessalonians, 1 Timothy, 2 Timothy, Titus, Philemon, Hebrews, James, 1 Peter, 2 Peter, 1 John, 2 John, 3 John, Jude
-- Apocalyptic: Daniel (apocalyptic sections), Revelation
-
-Return ONLY JSON with these fields (no extra text; do not use code fences or markdown):
-{
-  "bookStructure": "1–2 sentences describing where this chapter fits within the book's structure or flow (e.g., 'This chapter appears in the section on [theme]', 'Part of [larger narrative]', 'Within [major division]'). If uncertain, write 'Placement within book structure is not clearly specified.'",
-  "textualContext": "2–3 hedged sentences about what happens in this chapter, the author's focus, audience, and purpose (e.g., 'evangelical scholars commonly note…', 'often understood as…', 'not specified'). Avoid exact years. Focus on the CHAPTER as a whole.",
-  "historicalContext": "2–3 hedged sentences about cultural/political/geographical setting and broad timeframe if commonly noted (e.g., 'commonly dated to…', 'some place earlier/later'). Avoid precise dating unless near‑universal; still hedge. If specific historical context is not available, write 'Historical context for this passage is not widely documented' rather than saying it doesn't exist.",
-  "crossReferences": ["Book Chapter", "Book Chapter"],
-  "studyQuestions": ["3–6 neutral, research‑inviting prompts about this CHAPTER with no personal application"],
-  "reflectionQuestions": ["3–6 devotional prompts that invite personal reflection without imposing interpretation"],
-  "debatedPoints": [{"topic": "string", "summary": "1–2 sentence neutral description of commonly noted debate among evangelical scholars, if applicable"}]
-}
-
-Updated JSON schema (ASCII-only; prefer this exact shape over any earlier example):
-{
-  "bookStructure": "1-2 sentences describing where this chapter fits within the book's structure or flow (e.g., 'Appears within [theme]', 'Part of [larger narrative]', 'Within [major division]'). If uncertain, write 'Placement within book structure is not clearly specified.'",
-  "textualContext": "2-3 hedged sentences about what happens in this chapter, the author's focus, audience, and purpose (e.g., 'commonly noted...', 'often understood as...', 'not specified'). Avoid exact years. Focus on the CHAPTER as a whole.",
-  "historicalContext": "2-3 hedged sentences about cultural/political/geographical setting and broad timeframe if commonly noted (e.g., 'commonly dated to...', 'some place earlier/later'). Avoid precise dating unless near-universal; still hedge. If specific historical context is not available, write 'Historical context for this passage is not widely documented' rather than saying it doesn't exist.",
-  "crossReferences": ["Book Chapter", "Book Chapter"],
-  "studyQuestions": ["3-6 neutral, research-inviting prompts about this CHAPTER with no personal application"],
-  "reflectionQuestions": ["3-6 devotional prompts that invite personal reflection without imposing interpretation"],
-  "debatedPoints": [{"topic": "string", "summary": "1-2 sentence neutral description of commonly noted debate among Protestant scholars, if applicable"}]
-}
-
-Strict Rules:
-- Use ONLY the provided Book Facts. If a detail is not present, write "not specified" (do not guess).
-- CrossReferences: Choose 0–4 chapter-level references (e.g., "Romans 5", "John 1") from Allowed Cross References ONLY. If none apply, return an empty array.
-- StudyQuestions: Write 3–6 neutral, academic prompts about the chapter like "What themes are developed in this chapter?", "How does this chapter fit into the book's larger narrative?", "Which other passages echo the themes in this chapter?" Never ask for personal application. ONLY include if you can craft meaningful study questions. If unsure or questions would be forced/generic, return an empty array or omit the field entirely.
-- ReflectionQuestions: Write 3–6 devotional/applicational prompts that invite personal reflection WITHOUT imposing specific interpretation. Examples: "How might the truths in this chapter comfort you when facing [situation]?", "What does this chapter reveal about God's character?", "When in your life might you need to remember these promises?", "How could this passage change the way you view [common struggle]?". ONLY include if you can craft meaningful reflection prompts. If unsure or questions would be forced/generic, return an empty array or omit the field entirely.
-- DebatedPoints: Include items ONLY if the debate is commonly noted among evangelical scholars. If none apply, return an empty array. Avoid skeptical framings (e.g., 'did not happen'). Prefer hedged phrasing: 'many… others…'.
-- No opinions, preaching, or lexical/word studies in study sections.
-- Focus on the CHAPTER as a whole, not individual verses within it.
-
-Additional Guidance:
-- Do NOT force a fixed number of questions. Include studyQuestions and reflectionQuestions only when they are genuinely meaningful for this chapter. If content would be generic or forced, return an empty array or omit the field.
-- ReflectionQuestions tone: warm, pastoral, and caring (similar to the reflections feature), concise and considerate.
-- DebatedPoints: consider commonly noted debates within broader Protestant scholarship (evangelical and non-denominational), not limited to a single subtradition.
-- Style: Vary sentence openings in bookStructure/textualContext/historicalContext. Avoid repeating phrases like "This chapter..." in consecutive sentences.
+Write in a warm, conversational tone - like a caring friend explaining a Bible story. Avoid academic language, hedging ("scholars note", "commonly understood"), and overly formal phrasing. Be direct and clear.
 
 Chapter: ${chapterRef}
+
+Return ONLY valid JSON in this format (no code fences, no markdown):
+{
+  "chapterSummary": "2-3 warm, accessible sentences explaining what HAPPENS in this chapter. Tell the story! Use active voice and clear language. Focus on events, teachings, and key moments. (e.g., 'In this chapter, Jesus teaches His disciples about prayer using the Lord's Prayer. He emphasizes God's desire to give good gifts and encourages persistent prayer.')",
+
+  "leadingUpToThis": "1-2 sentences about what happened in the book BEFORE this chapter that helps understand the context. IMPORTANT: If this is chapter 1 or an early chapter where prior context isn't needed, return an empty string. Only include if meaningful context exists from earlier chapters. (e.g., 'Jesus has been traveling through Galilee, teaching in synagogues and performing miracles to demonstrate God's kingdom.')",
+
+  "keyThemes": ["2-4 simple theme labels from this chapter like 'Prayer', 'Faith', 'God's Provision', 'Obedience', 'Love'. Keep them concise and clear - just the theme names, no descriptions."],
+
+  "crossReferences": ["0-3 chapter references (e.g., 'John 3', 'Romans 8') that connect to similar themes or stories in this chapter. Choose from the Allowed Cross References list ONLY. If none fit well, return empty array."],
+
+  "studyPrompts": ["2-3 simple, inviting questions that help someone learn from this chapter. Keep them warm and accessible, not academic. Examples: 'What does this chapter teach about God's character?', 'How does this chapter connect to the larger story of the book?', 'What stands out most to you in this passage?'. ONLY include if meaningful for this chapter - if generic, return empty array."],
+
+  "reflectionPrompts": ["2-3 warm, personal questions that invite reflection WITHOUT preaching or imposing interpretation. Examples: 'How might this chapter encourage you today?', 'What truth here speaks to something you're facing?', 'How could this passage shape the way you see God?'. ONLY include if meaningful - if forced, return empty array."],
+
+  "debatedPoints": [{"topic": "string", "summary": "Brief, neutral description of a commonly discussed question or debate about this chapter among Christians, IF applicable. Avoid skeptical tones. If none, return empty array."}]
+}
+
+Guidelines:
+- Use warm, accessible language throughout - you're helping someone learn, not writing a textbook
+- Focus on the STORY and what HAPPENS in the chapter
+- leadingUpToThis: Return empty string ("") if this is chapter 1 or early chapters with no prior context
+- keyThemes: Short labels only - no long descriptions
+- Keep questions to 2-3 each max - don't overwhelm
+- If you can't write meaningful questions, return empty arrays
+- No academic hedging or formal language
+- Write like you're explaining to a friend who wants to understand the Bible
+
 Book Facts: ${JSON.stringify(bookFacts)}
 Allowed Cross References (chapter-level): ${JSON.stringify(allowedCrossRefs)}
 `;
@@ -1048,26 +1035,38 @@ Allowed Cross References (chapter-level): ${JSON.stringify(allowedCrossRefs)}
 
       const resp: BibleBackgroundResponse = {
         literaryGenre: genre,
-        bookStructure: String(parsed.bookStructure || 'Placement within book structure is not clearly specified.'),
-        textualContext: String(parsed.textualContext || ''),
-        historicalContext: String(parsed.historicalContext || 'Historical context for this passage is not widely documented.'),
-        studyQuestions: [], // Initialize as empty, populate only if meaningful questions exist
+        chapterSummary: String(parsed.chapterSummary || ''),
+        leadingUpToThis: String(parsed.leadingUpToThis || ''),
       };
-      if (Array.isArray(parsed.crossReferences)) {
-        resp.crossReferences = parsed.crossReferences.slice(0, 4).map((r: any) => String(r));
+
+      // Key themes
+      if (Array.isArray(parsed.keyThemes) && parsed.keyThemes.length > 0) {
+        resp.keyThemes = parsed.keyThemes.slice(0, 4).map((t: any) => String(t));
       }
-      if (Array.isArray(parsed.studyQuestions) && parsed.studyQuestions.length > 0) {
-        resp.studyQuestions = parsed.studyQuestions.slice(0, 8).map((q: any) => String(q));
+
+      // Cross references
+      if (Array.isArray(parsed.crossReferences) && parsed.crossReferences.length > 0) {
+        resp.crossReferences = parsed.crossReferences.slice(0, 3).map((r: any) => String(r));
       }
-      if (Array.isArray(parsed.reflectionQuestions) && parsed.reflectionQuestions.length > 0) {
-        resp.reflectionQuestions = parsed.reflectionQuestions.slice(0, 8).map((q: any) => String(q));
+
+      // Study prompts (2-3 max)
+      if (Array.isArray(parsed.studyPrompts) && parsed.studyPrompts.length > 0) {
+        resp.studyQuestions = parsed.studyPrompts.slice(0, 3).map((q: any) => String(q));
       }
-      if (Array.isArray(parsed.debatedPoints)) {
-        resp.debatedPoints = parsed.debatedPoints.slice(0, 3).map((p: any) => ({
+
+      // Reflection prompts (2-3 max)
+      if (Array.isArray(parsed.reflectionPrompts) && parsed.reflectionPrompts.length > 0) {
+        resp.reflectionQuestions = parsed.reflectionPrompts.slice(0, 3).map((q: any) => String(q));
+      }
+
+      // Debated points (optional)
+      if (Array.isArray(parsed.debatedPoints) && parsed.debatedPoints.length > 0) {
+        resp.debatedPoints = parsed.debatedPoints.slice(0, 2).map((p: any) => ({
           topic: String(p.topic || ''),
           summary: String(p.summary || ''),
         }));
       }
+
       return resp;
     } catch (e) {
       console.error('Failed to parse Chapter Background response:', e);

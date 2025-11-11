@@ -29,108 +29,34 @@ class _NavPageState extends ConsumerState<NavPage> {
     [Color(0xFFE8F5E9), Color(0xFFA5D6A7)], // Light green to green-200
   ];
 
-  // Sectioned Topics (balanced, faith-centric)
+  // Simplified Topics - essential biblical themes for learning
   final List<Map<String, dynamic>> _topicSections = const [
     {
-      'title': 'Identity in Christ',
+      'title': 'Core Foundations',
       'items': [
-        'Adoption', 'New Creation', 'Grace', 'The Gospel',
-        'Assurance', 'Freedom in Christ', 'Union with Christ', 'Faith'
+        'Faith', 'Grace', 'The Gospel', 'Love',
+        'Prayer', 'Worship', 'Forgiveness'
       ],
     },
     {
-      'title': 'Character & Virtue',
+      'title': 'Growing in Christ',
       'items': [
-        'Obedience', 'Holiness', 'Sanctification', 'Humility',
-        'Generosity', 'Stewardship', 'Gratitude', 'Self-Control'
+        'Obedience', 'Holiness', 'Humility', 'Service',
+        'Wisdom', 'Patience', 'Trust in God'
       ],
     },
     {
-      'title': 'Guidance & Wisdom',
+      'title': 'Facing Challenges',
       'items': [
-        'Wisdom', 'Guidance', "God's Will", 'Discernment',
-        'Patience', 'Trust in God', 'Understanding', 'Waiting'
+        'Peace', 'Hope', 'Comfort', 'Perseverance',
+        'Suffering', 'Guidance'
       ],
     },
     {
-      'title': 'Prayer & Worship',
+      'title': 'Living Together',
       'items': [
-        'Prayer', 'Fasting', 'Worship', 'Sabbath & Rest',
-        'Scripture & Meditation', 'Community & Church', 'Praise', 'Thanksgiving'
-      ],
-    },
-    {
-      'title': 'Mission & Calling',
-      'items': [
-        'Surrender', 'Lordship of Christ', 'Discipleship', 'Calling',
-        'Mission', 'Evangelism & Witness', 'Service', 'Hospitality'
-      ],
-    },
-    {
-      'title': 'Trials & Hope',
-      'items': [
-        'Perseverance', 'Suffering', 'Peace', 'Hope',
-        'Providence', 'Sovereignty of God', 'Eternal Perspective', 'Comfort'
-      ],
-    },
-    {
-      'title': 'Mercy & Reconciliation',
-      'items': [
-        'Forgiveness', 'Reconciliation', 'Mercy', 'Justice',
-        'Compassion', 'Healing', 'Restoration', 'Renewal'
-      ],
-    },
-    {
-      'title': 'Relationships & Love',
-      'items': [
-        'Marriage', 'Family', 'Friendship', 'Unity',
-        'Love', 'Encouragement', 'Accountability', 'Community'
-      ],
-    },
-  ];
-
-  // Sectioned Moods/Feelings (balanced range)
-  final List<Map<String, dynamic>> _moodSections = const [
-    {
-      'title': 'Seeking God',
-      'items': [
-        'Hungry for God', 'Zealous', 'Bold', 'Hopeful', 'Renewed', 'Surrendered', 'Peaceful', 'Joyful', 'Thankful', 'Secure', 'Content', 'Expectant'
-      ],
-    },
-    {
-      'title': 'Struggling',
-      'items': [
-        'Distant', 'Dry', 'Numb', 'Apathetic', 'Lukewarm', 'Indifferent'
-      ],
-    },
-    {
-      'title': 'Conviction & Return',
-      'items': [
-        'Convicted', 'Repentant', 'Ashamed', 'Guilty', 'Unworthy', 'Humbled'
-      ],
-    },
-    {
-      'title': 'Pressure & Fear',
-      'items': [
-        'Overwhelmed', 'Anxious', 'Afraid', 'Restless', 'Confused', 'Doubting', 'Torn', 'Uncertain'
-      ],
-    },
-    {
-      'title': 'Weary & Burdened',
-      'items': [
-        'Weary', 'Exhausted', 'Burned Out', 'Burdened', 'Stuck', 'Hopeless'
-      ],
-    },
-    {
-      'title': 'Relational Pain',
-      'items': [
-        'Lonely', 'Isolated', 'Rejected', 'Unseen', 'Forgotten', 'Unloved'
-      ],
-    },
-    {
-      'title': 'Grief & Anger',
-      'items': [
-        'Grieving', 'Mourning', 'Brokenhearted', 'Disappointed', 'Bitter', 'Resentful', 'Angry', 'Irritable', 'Impatient', 'Frustrated', 'Jealous', 'Envious'
+        'Community', 'Family', 'Unity', 'Encouragement',
+        'Justice', 'Mercy'
       ],
     },
   ];
@@ -207,7 +133,7 @@ class _NavPageState extends ConsumerState<NavPage> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Find chapters by topic or mood',
+                'Discover chapters to learn about biblical topics',
                 style: theme.textTheme.bodyLarge?.copyWith(
                   color: theme.colorScheme.onSurface.withOpacity(0.7),
                   fontSize: 16,
@@ -224,20 +150,6 @@ class _NavPageState extends ConsumerState<NavPage> {
                         context,
                         items: (s['items'] as List<dynamic>).cast<String>(),
                         onTap: (label) => _openSubjectVerses(context, label, 'topic'),
-                      ),
-                      const SizedBox(height: 18),
-                    ],
-                  )),
-              const SizedBox(height: 24),
-              ..._moodSections.map((s) => Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _subsectionTitle(context, s['title'] as String),
-                      const SizedBox(height: 10),
-                      _grid(
-                        context,
-                        items: (s['items'] as List<dynamic>).cast<String>(),
-                        onTap: (label) => _openSubjectVerses(context, label, 'mood'),
                       ),
                       const SizedBox(height: 18),
                     ],
