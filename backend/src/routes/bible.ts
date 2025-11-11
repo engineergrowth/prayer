@@ -365,12 +365,6 @@ router.post('/subject-chapters', authenticateToken, async (req, res, next) => {
   }
 });
 
-// Bible Background - deterministic, neutral context (shares explore rate limit)
-const backgroundSchema = z.object({
-  verseRef: z.string().min(1, 'Verse reference is required'),
-  verseText: z.string().min(1, 'Verse text is required'),
-});
-
 function buildBookFactsAndCrossRefs(bookName: string) {
   const meta = getBookMetadata(bookName);
   if (!meta) {
@@ -400,46 +394,3 @@ function buildBookFactsAndCrossRefs(bookName: string) {
   };
 }
 
-router.post('/background', authenticateToken, async (req, res, next) => {
-  try {
-    const { verseRef, verseText } = backgroundSchema.parse(req.body);
-
-    // Share rate limit with explore (UI currently shows explore limits)
-    const allowed = await checkRateLimit(req.user!.id, 'bible-explore');
-    if (!allowed) {
-      throw new ConflictError(`Rate limit exceeded: You can explore ${RATE_LIMITS.BIBLE_EXPLORE} verses per day`);
-    }
-
-    const userTranslation = await getUserBibleVersion(req.user!.id);
-
-    // Cache by verse + translation + prompt version
-    const redis = getRedisClient();
-    const promptVersion = 'BG_V5';
-    const cacheKey = `bible:bg:${userTranslation}:${verseRef}:${promptVersion}`;
-    const cached = await redis.get(cacheKey);
-    if (cached) {
-      res.json({ success: true, ...(JSON.parse(cached)) });
-      return;
-    }
-
-    // Extract book name heuristically (before first digit or colon)
-    const bookMatch = verseRef.match(/^[^0-9:]+/);
-    const bookName = (bookMatch ? bookMatch[0] : verseRef).trim();
-    const { facts: bookFacts, crossRefs: allowedCrossRefs } = buildBookFactsAndCrossRefs(bookName);
-
-    const result = await generateBibleBackground(verseRef, verseText, bookFacts, allowedCrossRefs);
-
-    await incrementRateLimit(req.user!.id, 'bible-explore');
-
-    // Cache for 30 days
-    await redis.setex(cacheKey, 60 * 60 * 24 * 30, JSON.stringify(result));
-
-    res.json({ success: true, ...result });
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      res.status(400).json({ success: false, error: 'Invalid request', details: error.errors });
-      return;
-    }
-    next(error);
-  }
-});

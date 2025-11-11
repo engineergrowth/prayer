@@ -188,15 +188,15 @@ Rate limits reset at **midnight UTC** using TTL (time-to-live) counters. Keys fo
 AI-generated responses are cached for **30 days** to reduce API calls and improve performance.
 
 **Cache Keys:**
-- **Bible Background (Jump Start)**: `bible:bg:{translation}:{verseRef}:{promptVersion}`
-  - Example: `bible:bg:BSB:John 3:16:BG_V4`
-  - Prompt version (`BG_V4`) invalidates old cache when AI response format changes
+- **Chapter Background**: `bible:bg:chapter:{translation}:{chapterRef}:{promptVersion}`
+  - Example: `bible:bg:chapter:NLT:Romans 8:BG_CH_V5`
+  - Prompt version (`BG_CH_V5`) invalidates old cache when AI response format changes
 - **Bible Explore**: Not currently cached (future optimization)
 
 **Cache Strategy:**
 - Check cache before calling AI API
 - Cache for 30 days (`60 * 60 * 24 * 30` seconds)
-- Same verse background cache used by Jump Start feature and backend subject-verses endpoint
+- Chapter backgrounds used by Chapter Guide feature
 
 ---
 
@@ -217,40 +217,21 @@ AI-generated responses are cached for **30 days** to reduce API calls and improv
 - **Requirements**: Contemporary language, avoid excluded verses, one paragraph, reference verse by name (don't quote inline), Trinitarian theology, sincere tone
 - **Caching**: Not cached (user-specific content)
 
-#### 2. Bible Background / Jump Start (`generateBibleBackground`)
-- **Input**: Verse reference, verse text, book facts (metadata), allowed cross references
-- **Output**: JSON with:
-  - `literaryGenre` (programmatically derived from book name, NOT AI-generated)
-  - `bookStructure` (1-2 sentences, conditional - only shown if specific info found)
-  - `textualContext` (2-3 hedged sentences)
-  - `historicalContext` (2-3 hedged sentences, fallback: "Historical context for this passage is not widely documented")
-  - `crossReferences` (0-4 from approved list)
-  - `studyQuestions` (4-6 neutral academic prompts, conditional - only if meaningful questions can be crafted)
-  - `reflectionQuestions` (4-6 devotional prompts for personal application, conditional - only if meaningful questions can be crafted)
-  - `debatedPoints` (0-3 items, conditional - only shown if not empty)
-- **Temperature**: 0.1 (low for factual accuracy)
-- **Caching**: 30 days, key: `bible:bg:{translation}:{verseRef}:BG_V4`
-- **Genre Derivation**: Programmatic lookup table (Law/Torah, Historical Narrative, Poetry, Wisdom Literature, Prophecy, Gospel, Epistolary, Apocalyptic)
-- **Question Types** (both optional):
-  - **Study Questions**: Academic, research-focused (e.g., "What is noted about...", "Where does this fit within...") - Only included if AI can craft meaningful academic prompts
-  - **Reflection Questions**: Devotional, applicational (e.g., "How might this comfort you when...", "What does this reveal about God's character...") - Only included if AI can craft meaningful devotional prompts
-
-#### 3. Bible Explore (`generateBibleExplore`)
+#### 2. Bible Explore (`generateBibleExplore`)
 - **Input**: Verse reference, verse text, user translation, alternate translations
 - **Output**: JSON with `explanation` (150-250 words, 2-3 paragraphs) and `translations` (current + alternates)
 - **Temperature**: 0.7
 - **Purpose**: Deeper study with original language insights when relevant
 - **Caching**: Not currently cached
 
-#### 4. Subject Verses (`generateSubjectVerses`)
+#### 3. Subject Verses (`generateSubjectVerses`)
 - **Input**: Subject (topic or mood), type ("topic" or "mood"), user translation, excluded verses (last 60)
 - **Output**: JSON with exactly 1 verse: `{ subject, type, verses: [{ ref, text }] }`
 - **Temperature**: 0.5
 - **Requirements**: Protestant canon only, prefer user's translation, avoid excluded verses, no commentary
-- **Usage**: Returns 1 verse, then calls `generateBibleBackground` to get Jump Start data (uses same cache)
 - **Note**: Backend endpoint exists (`/api/bible/subject-verses`) but no frontend UI currently implemented
 
-#### 5. Chapter Guide / Subject Chapters (`generateSubjectChapters`)
+#### 4. Chapter Guide / Subject Chapters (`generateSubjectChapters`)
 - **Input**: Subject (topic or mood), type ("topic" or "mood"), user translation, excluded chapters (last 60)
 - **Output**: JSON with exactly 1 chapter: `{ subject, type, chapters: [{ ref }] }`
 - **Temperature**: 0.5
@@ -260,7 +241,7 @@ AI-generated responses are cached for **30 days** to reduce API calls and improv
 - **Caching**: Chapter backgrounds cached separately with key `bible:bg:chapter:{translation}:{chapterRef}:BG_CH_V1`
 - **Question Types**: Same as verse backgrounds - both study questions (academic) and reflection questions (devotional)
 
-#### 6. Prayer Request Moderation (`moderatePrayerRequest`)
+#### 5. Prayer Request Moderation (`moderatePrayerRequest`)
 - **Input**: Prayer request text (details field)
 - **Output**: JSON with `{ tier: 1|2|3, reasoning: string }`
 - **Temperature**: 0.3 (low for consistent moderation)
@@ -276,7 +257,7 @@ AI-generated responses are cached for **30 days** to reduce API calls and improv
 - **Logging**: All moderation decisions logged to `PrayerModerationLog` with AI reasoning
 - **Caching**: Not cached (user-specific content)
 
-#### 7. Prayer Message Moderation (`moderatePrayerMessage`)
+#### 6. Prayer Message Moderation (`moderatePrayerMessage`)
 - **Input**: Original prayer request text (context), encouragement message
 - **Output**: JSON with `{ tier: 1|2|3, reasoning: string }`
 - **Temperature**: 0.3 (low for consistent moderation)
@@ -410,7 +391,6 @@ frontend/lib/
 
 #### Bible Reader
 - **Chapter View**: Formatted verses, superscript numbers, section titles, cross-references
-- **Jump Start**: Button opens bottom sheet with AI-generated background
 - **Notes**: Add/edit verse notes, saved per user per verse
 - **Translation Selector**: Dropdown with user preference saved in database
 
@@ -436,7 +416,7 @@ backend/src/
 │   └── errorHandler.ts    # Error handling, custom errors
 ├── routes/
 │   ├── auth.ts            # Authentication endpoints
-│   ├── bible.ts           # Bible reader, Jump Start, Chapter Guide
+│   ├── bible.ts           # Bible reader, Chapter Guide
 │   ├── books.ts           # Books CRUD, featured books
 │   ├── concerts.ts         # Concerts CRUD, featured concerts
 │   ├── prayer.ts           # Prayer requests, tasks, matches
@@ -787,20 +767,6 @@ Content management system for admins to manage:
 - Section titles, cross-references
 - User preference saved (default: NLT)
 
-**Jump Start Feature:**
-- Click "Jump Start" on any verse
-- Shows AI-generated background:
-  - Literary Genre (always shown, programmatic)
-  - Book Structure (conditional - only if specific info found)
-  - Textual Context
-  - Historical Context (or "not widely documented")
-  - Cross References (0-4)
-  - Study Questions (4-6, conditional - academic/research-focused)
-  - Reflection Questions (4-6, conditional - devotional/personal application)
-  - Debated Points (conditional - only if not empty)
-- Cached for 30 days
-- Rate limited to 50/day
-
 #### Bible Version Management
 
 **Available Versions** (as of current deployment):
@@ -931,12 +897,6 @@ Content management system for admins to manage:
 
 ### 1. AI Response Caching (Redis)
 
-**Bible Background Cache (Verses):**
-- Key: `bible:bg:{translation}:{verseRef}:{promptVersion}`
-- TTL: 30 days
-- Shared between Jump Start feature and subject-verses endpoint
-- Versioned (`BG_V4`) to invalidate old cache on prompt changes
-
 **Bible Background Cache (Chapters):**
 - Key: `bible:bg:chapter:{translation}:{chapterRef}:{promptVersion}`
 - TTL: 30 days
@@ -1044,7 +1004,6 @@ Content management system for admins to manage:
 - `GET /api/bible/books` - List all 66 books
 - `GET /api/bible/books/:bookId/chapters` - Get chapters for a book
 - `GET /api/bible/chapters/:chapterId` - Get formatted chapter content
-- `POST /api/bible/background` - Get Jump Start background (50/day limit)
 - `POST /api/bible/explore` - Get Bible Explore deep study (50/day limit)
 - `POST /api/bible/subject-verses` - Get verse for topic/mood (50/day limit, no frontend UI currently)
 - `POST /api/bible/subject-chapters` - Get chapter for topic/mood with background (50/day limit, used by Chapter Guide)
@@ -1085,8 +1044,8 @@ Content management system for admins to manage:
 All AI generation functions wrapped:
 - `generateReflectionResponseWithGoogleAI`
 - `generateBibleExplore`
-- `generateBibleBackground`
 - `generateSubjectVerses`
+- `generateChapterBackground`
 
 ### Error Types & Codes
 
