@@ -213,8 +213,8 @@ class _NavPageState extends ConsumerState<NavPage> {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    Colors.white,
-                    theme.colorScheme.primary.withOpacity(0.02),
+                    const Color(0xFFF0F9F4), // Very light mint/green
+                    theme.colorScheme.primary.withOpacity(0.12), // Soft hunter green
                   ],
                 ),
                 borderRadius: BorderRadius.circular(12),
