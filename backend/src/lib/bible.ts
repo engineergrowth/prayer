@@ -575,24 +575,18 @@ function convertVerseRefToId(verseRef: string): string {
     '1 John': '1JN', '2 John': '2JN', '3 John': '3JN', 'Jude': 'JUD', 'Revelation': 'REV',
   };
 
-  // Parse reference: "John 3:16" or "1 Corinthians 13:4-7" or "Romans 5:7-8"
-  const match = verseRef.match(/^(.+?)\s+(\d+):(\d+)(?:-(\d+))?$/);
+  // Parse reference: SINGLE VERSE ONLY (e.g., "John 3:16", "1 Corinthians 13:4")
+  const match = verseRef.match(/^(.+?)\s+(\d+):(\d+)$/);
   if (!match) {
-    throw new Error(`Invalid verse reference format: ${verseRef}`);
+    throw new Error(`Invalid verse reference format: ${verseRef}. Expected format: "BookName Chapter:Verse"`);
   }
 
-  const [, bookName, chapter, startVerse, endVerse] = match;
+  const [, bookName, chapter, verse] = match;
   const bookCode = bookMap[bookName.trim()];
 
   if (!bookCode) {
-    throw new Error(`Unknown book: ${bookName}`);
+    throw new Error(`Unknown book: ${bookName}. Must use full book names like "John", "1 Corinthians", "Psalm"`);
   }
 
-  // Handle verse ranges (e.g., "John 3:16-17" -> "JHN.3.16-JHN.3.17")
-  if (endVerse) {
-    return `${bookCode}.${chapter}.${startVerse}-${bookCode}.${chapter}.${endVerse}`;
-  }
-
-  // Single verse
-  return `${bookCode}.${chapter}.${startVerse}`;
+  return `${bookCode}.${chapter}.${verse}`;
 }

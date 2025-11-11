@@ -108,13 +108,25 @@ router.post('/entries', authenticateToken, async (req, res, next) => {
     const userVersion = userProfile?.bibleTranslation || 'NLT';
 
     // Fetch verse text from Bible API (cached in Redis)
-    const scriptureText = await getVerseText(aiResponse.scriptureRef, userVersion);
+    // If AI returned malformed reference, fallback to default verse
+    let scriptureRef = aiResponse.scriptureRef;
+    let scriptureText: string;
+
+    try {
+      scriptureText = await getVerseText(scriptureRef, userVersion);
+    } catch (error) {
+      console.error(`Failed to fetch verse ${scriptureRef}:`, error);
+      // Fallback to John 3:16 if verse reference is invalid
+      scriptureRef = 'John 3:16';
+      scriptureText = await getVerseText(scriptureRef, userVersion);
+      console.log(`Using fallback verse: ${scriptureRef}`);
+    }
 
     // Create response record
     const response = await prisma.reflectionResponse.create({
       data: {
         reflectionId: reflection.id,
-        scriptureRef: aiResponse.scriptureRef,
+        scriptureRef: scriptureRef, // Use corrected ref (may be fallback)
         scriptureText: scriptureText,
         responseText: aiResponse.responseText,
       },

@@ -88,8 +88,7 @@ export async function generateReflectionResponseWithGoogleAI(
 
     Requirements:
     - Choose a relevant Bible verse reference (avoid these recently used: ${excludedVerses.join(', ')})
-    - You may use a single verse (e.g., "Philippians 4:13") or a short verse range if needed for context (e.g., "Romans 5:7-8" or "John 3:16-17")
-    - Keep verse ranges short (maximum 2-3 verses together)
+    - Return EXACTLY ONE verse (NO ranges like "5:7-8", just single verses like "5:7")
     - DO NOT generate the verse text - only provide the reference
     - Write the response as ONE continuous flowing paragraph (not multiple short paragraphs)
     - Start by acknowledging their reflection and feelings
@@ -104,11 +103,20 @@ export async function generateReflectionResponseWithGoogleAI(
     - Keep the response under 200 words in ONE cohesive paragraph
     - Sound like a caring friend who's teaching them the Bible, not a greeting card
 
+    CRITICAL FORMATTING RULES - MUST FOLLOW EXACTLY:
+    - Scripture reference MUST be in format: "BookName Chapter:Verse"
+    - Example valid formats: "John 3:16", "Romans 8:28", "1 Corinthians 13:4", "Psalm 23:1"
+    - Use FULL book names (NOT abbreviations): "John" not "Jn", "1 Corinthians" not "1 Cor"
+    - Use singular for Psalms: "Psalm" not "Psalms"
+    - For numbered books use digit + space: "1 Corinthians" not "First Corinthians" or "1st Corinthians"
+    - Do NOT use words like "chapter", "verse", commas, or periods in the reference
+    - Do NOT use verse ranges (no "5:7-8", only single verses like "5:7")
+
     CRITICAL: Return ONLY valid JSON, nothing else. No explanation, no markdown, no extra text.
 
     Return this exact JSON format:
     {
-      "scriptureRef": "Book Chapter:Verse OR Book Chapter:Verse-Verse (e.g., 'John 3:16' or 'Romans 5:7-8')",
+      "scriptureRef": "BookName Chapter:Verse (e.g., 'John 3:16')",
       "responseText": "Your encouraging response in ONE flowing paragraph with biblical context"
     }
   `;
