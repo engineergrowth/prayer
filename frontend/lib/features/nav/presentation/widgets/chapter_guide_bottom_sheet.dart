@@ -273,7 +273,7 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
           _buildExploreSection(
             context,
             'What Happens in This Chapter',
-            Icons.auto_stories,
+            null,
             Container(
               width: double.infinity,
               padding: EdgeInsets.all(isSmallScreen ? 16 : 20),
@@ -300,7 +300,7 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
           _buildExploreSection(
             context,
             'The Story So Far',
-            Icons.history,
+            null,
             Container(
               width: double.infinity,
               padding: EdgeInsets.all(isSmallScreen ? 16 : 20),
@@ -327,7 +327,7 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
           _buildExploreSection(
             context,
             'Key Themes',
-            Icons.label_outline,
+            null,
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -358,7 +358,7 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
             _buildExploreSection(
               context,
               'Debated Points',
-              Icons.balance_outlined,
+              null,
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -401,7 +401,7 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
             _buildExploreSection(
               context,
               'Cross References',
-              Icons.link,
+              null,
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -428,7 +428,7 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
             _buildExploreSection(
               context,
               'To Think About',
-              Icons.lightbulb_outline,
+              null,
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -451,7 +451,7 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
             _buildExploreSection(
               context,
               'Personal Reflection',
-              Icons.favorite_outline,
+              null,
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -474,29 +474,19 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
     );
   }
 
-  Widget _buildExploreSection(BuildContext context, String title, IconData icon, Widget content) {
+  Widget _buildExploreSection(BuildContext context, String title, IconData? icon, Widget content) {
     final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 20),
-        Row(
-          children: [
-            Icon(
-              icon,
-              size: 18,
-              color: theme.colorScheme.primary,
-            ),
-            const SizedBox(width: 8),
-            Text(
-              title,
-              style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: theme.colorScheme.primary,
-                    fontSize: 15,
-                  ) ?? const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-            ),
-          ],
+        Text(
+          title,
+          style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: theme.colorScheme.primary,
+                fontSize: 15,
+              ) ?? const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 12),
         content,
