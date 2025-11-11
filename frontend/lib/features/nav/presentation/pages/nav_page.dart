@@ -164,28 +164,19 @@ class _NavPageState extends ConsumerState<NavPage> {
 
   Widget _subsectionTitle(BuildContext context, String title) {
     final theme = Theme.of(context);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.primary.withOpacity(0.06),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-      ),
-      child: Text(
-        title,
-        textAlign: TextAlign.center,
-        style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: theme.colorScheme.primary,
-              letterSpacing: 0.1,
-              fontSize: 15,
-            ) ?? const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF1B5E20),
-            ),
-      ),
+    return Text(
+      title,
+      textAlign: TextAlign.center,
+      style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: theme.colorScheme.primary,
+            letterSpacing: 0.1,
+            fontSize: 18,
+          ) ?? const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF1B5E20),
+          ),
     );
   }
 
