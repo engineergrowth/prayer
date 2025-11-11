@@ -310,22 +310,22 @@ export async function generateBibleExplore(
   });
 }
 
-// Background (deterministic, neutral context only)
+// Chapter background response (used by Chapter Guide)
 export interface BibleBackgroundResponse {
   literaryGenre: string;
-  // For verse Jump Start (academic)
-  bookStructure?: string;
-  textualContext?: string;
-  historicalContext?: string;
-  // For chapter guide (beginner-friendly)
+  // Chapter-specific fields
   chapterSummary?: string;
   leadingUpToThis?: string;
   keyThemes?: string[];
-  // Shared
+  // Shared fields
   crossReferences?: string[];
   studyQuestions?: string[];
   reflectionQuestions?: string[];
   debatedPoints?: Array<{ topic: string; summary: string }>;
+  // Deprecated fields (no longer used, kept for backwards compatibility)
+  bookStructure?: string;
+  textualContext?: string;
+  historicalContext?: string;
 }
 /**
  * Generate 1 verse for a given subject (topic or mood)

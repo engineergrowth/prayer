@@ -46,7 +46,7 @@ export const RATE_LIMITS = {
   REQUESTS: 5,          // Prayer requests: 5 per day
   REFLECTIONS: 10,      // Reflections: 10 per day
   SKIPS: 5,             // Skip prayers: 5 per day
-  BIBLE_EXPLORE: 50,    // Bible Explore / Jump Start: 50 per day
+  BIBLE_EXPLORE: 50,    // Bible Explore: 50 per day
   BIBLE_SUBJECT: 50,    // Chapter Guide & subject lookups: 50 per day
 };
 

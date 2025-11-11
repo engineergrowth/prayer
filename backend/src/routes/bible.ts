@@ -161,9 +161,9 @@ router.post('/explore', authenticateToken, async (req, res, next) => {
 export { router as bibleRoutes };
 
 /**
- * Bible Nav - Get 1 verse with background for a topic or mood
+ * Subject Verses - Get 1 verse for a topic or mood (no frontend UI currently)
  * Excludes last 60 verses shown to user to avoid repetition
- * Rate limited to 50 per day (separate key)
+ * Rate limited to 50 per day (shared with Chapter Guide)
  */
 const subjectSchema = z.object({
   subject: z.string().min(1, 'Subject is required').max(40, 'Subject too long'),
