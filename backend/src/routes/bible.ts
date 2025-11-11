@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { getBibleBooks, getBookChapters, getChapterContent, getAvailableVersions } from '../lib/bible';
 import { authenticateToken } from '../middleware/auth';
 import { getPrismaClient } from '../lib/database';
-import { generateBibleExplore, generateSubjectVerses, generateBibleBackground, generateSubjectChapters, generateChapterBackground } from '../lib/ai';
+import { generateBibleExplore, generateSubjectVerses, generateSubjectChapters, generateChapterBackground } from '../lib/ai';
 import { getBookMetadata } from '../lib/data/bible_metadata';
 import { checkRateLimit, incrementRateLimit, getRedisClient, RATE_LIMITS } from '../lib/redis';
 import { ConflictError } from '../middleware/errorHandler';
