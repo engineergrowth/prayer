@@ -195,97 +195,51 @@ class _NavPageState extends ConsumerState<NavPage> {
         crossAxisCount: 2,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
-        childAspectRatio: 2.4, // Taller cards to accommodate longer text and prevent cutoff
+        childAspectRatio: 2.0,
       ),
       itemCount: items.length,
       itemBuilder: (context, index) {
         final label = items[index];
         final theme = Theme.of(context);
         
-        return InkWell(
-          onTap: _loading ? null : () => onTap(label),
-          borderRadius: BorderRadius.circular(16),
-          child: Container(
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surface, // Consistent surface color for all cards
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: theme.colorScheme.primary.withOpacity(0.15),
-                width: 1.5,
+        return Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: _loading ? null : () => onTap(label),
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: const Color(0xFFE5E7EB),
+                  width: 1,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.04),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: theme.colorScheme.primary.withOpacity(0.08),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Stack(
-              children: [
-                // Consistent subtle pattern on all cards - diagonal accent
-                Positioned(
-                  right: 0,
-                  top: 0,
-                  child: ClipRRect(
-                    borderRadius: const BorderRadius.only(
-                      topRight: Radius.circular(16),
-                      bottomLeft: Radius.circular(40),
-                    ),
-                    child: Container(
-                      width: 60,
-                      height: 60,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topRight,
-                          end: Alignment.bottomLeft,
-                          colors: [
-                            theme.colorScheme.primary.withOpacity(0.08),
-                            theme.colorScheme.primary.withOpacity(0.03),
-                          ],
-                        ),
-                      ),
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF374151),
+                      fontSize: 15,
+                      height: 1.3,
                     ),
                   ),
                 ),
-                // Centered label with icon
-                Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        // Small icon accent - consistent across all cards
-                        Icon(
-                          Icons.book_outlined,
-                          size: 20,
-                          color: theme.colorScheme.primary.withOpacity(0.6),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          label,
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 0.2,
-                                color: theme.colorScheme.onSurface,
-                                fontSize: 14,
-                                height: 1.3,
-                              ) ?? TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 0.2,
-                                color: theme.colorScheme.onSurface,
-                                height: 1.3,
-                              ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         );
