@@ -209,30 +209,6 @@ router.post('/subject-verses', authenticateToken, async (req, res, next) => {
 
     const verse = result.verses[0];
 
-    // Get background info for the verse (uses same cache as Jump Start)
-    
-    // Cache by verse + translation + prompt version (same as Jump Start)
-    const redis = getRedisClient();
-    const promptVersion = 'BG_V5';
-    const cacheKey = `bible:bg:${userTranslation}:${verse.ref}:${promptVersion}`;
-    const cached = await redis.get(cacheKey);
-    
-    let background;
-    if (cached) {
-      // Use cached background
-      background = JSON.parse(cached);
-    } else {
-      // Generate and cache background
-      const bookMatch = verse.ref.match(/^[^0-9:]+/);
-      const bookName = (bookMatch ? bookMatch[0] : verse.ref).trim();
-      const { facts: bookFacts, crossRefs: allowedCrossRefs } = buildBookFactsAndCrossRefs(bookName);
-
-      background = await generateBibleBackground(verse.ref, verse.text, bookFacts, allowedCrossRefs);
-      
-      // Cache for 30 days (same as Jump Start)
-      await redis.setex(cacheKey, 60 * 60 * 24 * 30, JSON.stringify(background));
-    }
-
     // Save to history
     await prisma.verseGuideHistory.create({
       data: {
@@ -246,7 +222,7 @@ router.post('/subject-verses', authenticateToken, async (req, res, next) => {
 
     await incrementRateLimit(req.user!.id, 'bible-subject');
 
-    // Return 1 verse with background info
+    // Return 1 verse (no background - verse Jump Start removed)
     res.json({
       success: true,
       subject: result.subject,
@@ -255,7 +231,6 @@ router.post('/subject-verses', authenticateToken, async (req, res, next) => {
         ref: verse.ref,
         text: verse.text,
       },
-      background: background,
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
