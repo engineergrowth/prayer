@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { getPrismaClient } from '../lib/database';
 import { generateReflectionResponse } from '../lib/ai';
+import { getVerseText } from '../lib/bible';
 import { authenticateToken } from '../middleware/auth';
 import { ValidationError, NotFoundError, ConflictError } from '../middleware/errorHandler';
 import { checkRateLimit, incrementRateLimit, getRedisClient, RATE_LIMITS } from '../lib/redis';
@@ -96,15 +97,25 @@ router.post('/entries', authenticateToken, async (req, res, next) => {
       },
     });
 
-    // Generate AI response
+    // Generate AI response (returns reference only, not text)
     const aiResponse = await generateReflectionResponse(text, null, req.user!.id);
+
+    // Get user's Bible version preference
+    const userProfile = await prisma.userProfile.findUnique({
+      where: { userId: req.user!.id },
+      select: { bibleTranslation: true },
+    });
+    const userVersion = userProfile?.bibleTranslation || 'NLT';
+
+    // Fetch verse text from Bible API (cached in Redis)
+    const scriptureText = await getVerseText(aiResponse.scriptureRef, userVersion);
 
     // Create response record
     const response = await prisma.reflectionResponse.create({
       data: {
         reflectionId: reflection.id,
         scriptureRef: aiResponse.scriptureRef,
-        scriptureText: aiResponse.scriptureText,
+        scriptureText: scriptureText,
         responseText: aiResponse.responseText,
       },
     });

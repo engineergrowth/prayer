@@ -503,3 +503,90 @@ export async function getChapterContent(chapterId: string, version: string = 'NL
     throw error;
   }
 }
+
+/**
+ * Get verse text for a specific verse reference
+ * Example: "John 3:16" -> returns "For God so loved the world..."
+ * Uses Bible API and caches in Redis
+ */
+export async function getVerseText(verseRef: string, version: string = 'NLT'): Promise<string> {
+  const redis = getRedisClient();
+  const cacheKey = `bible:verse:${version}:${verseRef}`;
+
+  try {
+    // Check Redis cache first
+    const cached = await redis.get(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
+    // Get Bible ID for this version
+    const bibleId = await getBibleId(version);
+
+    // Convert verse reference to API format
+    // Example: "John 3:16" -> "JHN.3.16"
+    const verseId = convertVerseRefToId(verseRef);
+
+    // Fetch verse from API
+    const response = await fetchScriptureAPI(`/bibles/${bibleId}/verses/${verseId}?content-type=text&include-notes=false&include-titles=false&include-chapter-numbers=false&include-verse-numbers=false&include-verse-spans=false`);
+
+    const verseText = response.data?.content?.trim() || '';
+
+    // Cache for 90 days
+    await redis.setex(cacheKey, BIBLE_CACHE_TTL, verseText);
+
+    return verseText;
+  } catch (error) {
+    console.error(`Error fetching verse ${verseRef} in ${version}:`, error);
+    // Fallback to NLT if other version fails
+    if (version !== 'NLT') {
+      return getVerseText(verseRef, 'NLT');
+    }
+    throw new Error(`Unable to fetch verse: ${verseRef}`);
+  }
+}
+
+/**
+ * Convert human-readable verse reference to API ID format
+ * Examples:
+ * - "John 3:16" -> "JHN.3.16"
+ * - "1 Corinthians 13:4" -> "1CO.13.4"
+ * - "Psalm 23:1" -> "PSA.23.1"
+ */
+function convertVerseRefToId(verseRef: string): string {
+  // Book abbreviation mapping for scripture.api.bible
+  const bookMap: Record<string, string> = {
+    // Old Testament
+    'Genesis': 'GEN', 'Exodus': 'EXO', 'Leviticus': 'LEV', 'Numbers': 'NUM', 'Deuteronomy': 'DEU',
+    'Joshua': 'JOS', 'Judges': 'JDG', 'Ruth': 'RUT',
+    '1 Samuel': '1SA', '2 Samuel': '2SA', '1 Kings': '1KI', '2 Kings': '2KI',
+    '1 Chronicles': '1CH', '2 Chronicles': '2CH', 'Ezra': 'EZR', 'Nehemiah': 'NEH', 'Esther': 'EST',
+    'Job': 'JOB', 'Psalm': 'PSA', 'Psalms': 'PSA', 'Proverbs': 'PRO', 'Ecclesiastes': 'ECC', 'Song of Solomon': 'SNG', 'Song of Songs': 'SNG',
+    'Isaiah': 'ISA', 'Jeremiah': 'JER', 'Lamentations': 'LAM', 'Ezekiel': 'EZK', 'Daniel': 'DAN',
+    'Hosea': 'HOS', 'Joel': 'JOL', 'Amos': 'AMO', 'Obadiah': 'OBA', 'Jonah': 'JON', 'Micah': 'MIC',
+    'Nahum': 'NAM', 'Habakkuk': 'HAB', 'Zephaniah': 'ZEP', 'Haggai': 'HAG', 'Zechariah': 'ZEC', 'Malachi': 'MAL',
+    // New Testament
+    'Matthew': 'MAT', 'Mark': 'MRK', 'Luke': 'LUK', 'John': 'JHN',
+    'Acts': 'ACT', 'Romans': 'ROM',
+    '1 Corinthians': '1CO', '2 Corinthians': '2CO', 'Galatians': 'GAL', 'Ephesians': 'EPH',
+    'Philippians': 'PHP', 'Colossians': 'COL', '1 Thessalonians': '1TH', '2 Thessalonians': '2TH',
+    '1 Timothy': '1TI', '2 Timothy': '2TI', 'Titus': 'TIT', 'Philemon': 'PHM',
+    'Hebrews': 'HEB', 'James': 'JAS', '1 Peter': '1PE', '2 Peter': '2PE',
+    '1 John': '1JN', '2 John': '2JN', '3 John': '3JN', 'Jude': 'JUD', 'Revelation': 'REV',
+  };
+
+  // Parse reference: "John 3:16" or "1 Corinthians 13:4-7"
+  const match = verseRef.match(/^(.+?)\s+(\d+):(\d+)(?:-\d+)?$/);
+  if (!match) {
+    throw new Error(`Invalid verse reference format: ${verseRef}`);
+  }
+
+  const [, bookName, chapter, verse] = match;
+  const bookCode = bookMap[bookName.trim()];
+
+  if (!bookCode) {
+    throw new Error(`Unknown book: ${bookName}`);
+  }
+
+  return `${bookCode}.${chapter}.${verse}`;
+}

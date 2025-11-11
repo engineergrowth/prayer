@@ -2,7 +2,7 @@ import { getPrismaClient } from './database';
 
 export interface AIResponse {
   scriptureRef: string;
-  scriptureText: string;
+  scriptureText?: string; // Optional - now fetched from Bible API instead of AI
   responseText: string;
 }
 
@@ -87,8 +87,8 @@ export async function generateReflectionResponseWithGoogleAI(
     Reflection: "${reflectionText}"
 
     Requirements:
-    - Provide a relevant Bible verse in modern, easy-to-understand English (avoid these recently used: ${excludedVerses.join(', ')})
-    - Use contemporary language for the verse text - no "thee," "thou," or archaic phrasing
+    - Choose a relevant Bible verse reference (avoid these recently used: ${excludedVerses.join(', ')})
+    - DO NOT generate the verse text - only provide the reference (e.g., "Philippians 4:13")
     - Write the response as ONE continuous flowing paragraph (not multiple short paragraphs)
     - Start by acknowledging their reflection and feelings
     - Then provide biblical context about who wrote the verse and what they were experiencing
@@ -107,7 +107,6 @@ export async function generateReflectionResponseWithGoogleAI(
     Return this exact JSON format:
     {
       "scriptureRef": "Book Chapter:Verse",
-      "scriptureText": "The actual verse text",
       "responseText": "Your encouraging response in ONE flowing paragraph with biblical context"
     }
   `;
@@ -150,7 +149,6 @@ export async function generateReflectionResponseWithGoogleAI(
         const parsed = JSON.parse(jsonMatch[0]);
         return {
           scriptureRef: parsed.scriptureRef || 'John 3:16',
-          scriptureText: parsed.scriptureText || 'For God so loved the world...',
           responseText: parsed.responseText || 'Thank you for sharing your heart.',
         };
       } else {
@@ -781,13 +779,7 @@ Return ONLY valid JSON in this format (no code fences, no markdown):
 
   "keyThemes": ["2-4 simple theme labels from this chapter: 'Prayer', 'Faith', 'God's Provision', 'Forgiveness', etc. Just the theme names."],
 
-  "crossReferences": ["0-3 chapter references (e.g., 'John 3', 'Romans 8') that connect to similar themes. Choose from Allowed Cross References ONLY. If none fit well, return empty array."],
-
-  "studyPrompts": ["2-3 thoughtful questions that help someone understand what this chapter teaches. Keep them warm and inviting. Examples: 'What does this chapter teach about God's character?', 'How does this chapter connect to the larger story?', 'What stands out to you in this passage?' ONLY include if meaningful - if generic, return empty array."],
-
-  "reflectionPrompts": ["2-3 warm, personal questions that invite reflection WITHOUT imposing interpretation. Examples: 'How might this chapter encourage you in what you're facing?', 'What truth here speaks to your life right now?', 'How does this deepen your understanding of God?' ONLY include if meaningful - if forced, return empty array."],
-
-  "debatedPoints": [{"topic": "string", "summary": "Brief, respectful description of a commonly discussed interpretive question about this chapter among Christians, IF applicable. Stay gracious and balanced. If none, return empty array."}]
+  "questions": ["Exactly 3 warm, thoughtful questions that blend understanding and personal reflection. Mix questions about what the chapter teaches with how it applies to life. Examples: 'What does this chapter teach about God's character?', 'How might this chapter encourage you in what you're facing?', 'What truth here stands out to you?' Keep them genuine and inviting, not generic."]
 }
 
 GUIDELINES:
@@ -797,10 +789,9 @@ GUIDELINES:
 - leadingUpToThis: Return "" if chapter 1 or no meaningful prior context
 - Be helpful and genuine - sound like a caring pastor explaining Scripture
 - Avoid overly sweet language and modern slang/analogies
-- Questions: 2-3 each max, warm and thoughtful
+- questions: Exactly 3, blending understanding + personal application
 
 Book Facts: ${JSON.stringify(bookFacts)}
-Allowed Cross References (chapter-level): ${JSON.stringify(allowedCrossRefs)}
 `;
 
   const url = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent?key=${process.env.VERTEX_AI_API_KEY}`;
@@ -885,27 +876,9 @@ Allowed Cross References (chapter-level): ${JSON.stringify(allowedCrossRefs)}
         resp.keyThemes = parsed.keyThemes.slice(0, 4).map((t: any) => String(t));
       }
 
-      // Cross references
-      if (Array.isArray(parsed.crossReferences) && parsed.crossReferences.length > 0) {
-        resp.crossReferences = parsed.crossReferences.slice(0, 3).map((r: any) => String(r));
-      }
-
-      // Study prompts (2-3 max)
-      if (Array.isArray(parsed.studyPrompts) && parsed.studyPrompts.length > 0) {
-        resp.studyQuestions = parsed.studyPrompts.slice(0, 3).map((q: any) => String(q));
-      }
-
-      // Reflection prompts (2-3 max)
-      if (Array.isArray(parsed.reflectionPrompts) && parsed.reflectionPrompts.length > 0) {
-        resp.reflectionQuestions = parsed.reflectionPrompts.slice(0, 3).map((q: any) => String(q));
-      }
-
-      // Debated points (optional)
-      if (Array.isArray(parsed.debatedPoints) && parsed.debatedPoints.length > 0) {
-        resp.debatedPoints = parsed.debatedPoints.slice(0, 2).map((p: any) => ({
-          topic: String(p.topic || ''),
-          summary: String(p.summary || ''),
-        }));
+      // Questions (exactly 3 - blend of understanding + reflection)
+      if (Array.isArray(parsed.questions) && parsed.questions.length > 0) {
+        resp.studyQuestions = parsed.questions.slice(0, 3).map((q: any) => String(q));
       }
 
       return resp;
