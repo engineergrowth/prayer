@@ -88,7 +88,9 @@ export async function generateReflectionResponseWithGoogleAI(
 
     Requirements:
     - Choose a relevant Bible verse reference (avoid these recently used: ${excludedVerses.join(', ')})
-    - DO NOT generate the verse text - only provide the reference (e.g., "Philippians 4:13")
+    - You may use a single verse (e.g., "Philippians 4:13") or a short verse range if needed for context (e.g., "Romans 5:7-8" or "John 3:16-17")
+    - Keep verse ranges short (maximum 2-3 verses together)
+    - DO NOT generate the verse text - only provide the reference
     - Write the response as ONE continuous flowing paragraph (not multiple short paragraphs)
     - Start by acknowledging their reflection and feelings
     - Then provide biblical context about who wrote the verse and what they were experiencing
@@ -106,7 +108,7 @@ export async function generateReflectionResponseWithGoogleAI(
 
     Return this exact JSON format:
     {
-      "scriptureRef": "Book Chapter:Verse",
+      "scriptureRef": "Book Chapter:Verse OR Book Chapter:Verse-Verse (e.g., 'John 3:16' or 'Romans 5:7-8')",
       "responseText": "Your encouraging response in ONE flowing paragraph with biblical context"
     }
   `;
