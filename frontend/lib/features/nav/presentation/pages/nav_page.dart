@@ -15,34 +15,22 @@ class NavPage extends ConsumerStatefulWidget {
 class _NavPageState extends ConsumerState<NavPage> {
   bool _loading = false;
 
-  // Green-themed gradients - more focused on green tones (removed yellow/beige)
-  final List<List<Color>> _palette = const [
-    [Color(0xFFE8F5E9), Color(0xFFC8E6C9)], // Light green-50 to green-100
-    [Color(0xFFDCEDC8), Color(0xFFC8E6C9)], // Light-green-100 to green-100
-    [Color(0xFFE8F5E9), Color(0xFFB2DFDB)], // Light green with subtle teal
-    [Color(0xFFC8E6C9), Color(0xFFA5D6A7)], // Green-100 to green-200 (more saturated)
-    [Color(0xFFE0F2F1), Color(0xFFC8E6C9)], // Teal-green blend
-    [Color(0xFFDCEDC8), Color(0xFFB2DFDB)], // Light-green-100 to teal-100
-    [Color(0xFFE8F5E9), Color(0xFFDCEDC8)], // Light green gradient
-    [Color(0xFFC8E6C9), Color(0xFFB2DFDB)], // Green-100 to teal-100
-    [Color(0xFFB2DFDB), Color(0xFFA5D6A7)], // Teal-100 to green-200
-    [Color(0xFFE8F5E9), Color(0xFFA5D6A7)], // Light green to green-200
-  ];
 
-  // Simplified Topics - essential biblical themes for learning
+  // Comprehensive Topics - essential biblical themes for learning
+  // Each section has 6 items for visual balance in 2-column grid
   final List<Map<String, dynamic>> _topicSections = const [
     {
       'title': 'Core Foundations',
       'items': [
         'Faith', 'Grace', 'The Gospel', 'Love',
-        'Prayer', 'Worship', 'Forgiveness'
+        'Prayer', 'Worship'
       ],
     },
     {
       'title': 'Growing in Christ',
       'items': [
         'Obedience', 'Holiness', 'Humility', 'Service',
-        'Wisdom', 'Patience', 'Trust in God'
+        'Wisdom', 'Patience'
       ],
     },
     {
@@ -57,6 +45,20 @@ class _NavPageState extends ConsumerState<NavPage> {
       'items': [
         'Community', 'Family', 'Unity', 'Encouragement',
         'Justice', 'Mercy'
+      ],
+    },
+    {
+      'title': 'Understanding God',
+      'items': [
+        'God\'s Character', 'God\'s Promises', 'God\'s Will',
+        'Salvation', 'Redemption', 'Eternal Life'
+      ],
+    },
+    {
+      'title': 'Daily Living',
+      'items': [
+        'Forgiveness', 'Thankfulness', 'Contentment',
+        'Courage', 'Strength', 'Rest'
       ],
     },
   ];
@@ -198,83 +200,88 @@ class _NavPageState extends ConsumerState<NavPage> {
       itemCount: items.length,
       itemBuilder: (context, index) {
         final label = items[index];
-        final colors = _palette[index % _palette.length];
-        final textColor = const Color(0xFF0F172A); // dark slate for readability
-        final subtle = Colors.black.withOpacity(0.04);
-
+        final theme = Theme.of(context);
+        
         return InkWell(
           onTap: _loading ? null : () => onTap(label),
           borderRadius: BorderRadius.circular(16),
           child: Container(
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: colors,
-              ),
+              color: theme.colorScheme.surface, // Consistent surface color for all cards
               borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: theme.colorScheme.primary.withOpacity(0.15),
+                width: 1.5,
+              ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.06),
-                  blurRadius: 10,
+                  color: theme.colorScheme.primary.withOpacity(0.08),
+                  blurRadius: 12,
                   offset: const Offset(0, 4),
                 ),
               ],
             ),
             child: Stack(
               children: [
-                // Soft decorative circle in the corner for depth
+                // Consistent subtle pattern on all cards - diagonal accent
                 Positioned(
-                  right: -12,
-                  top: -12,
-                  child: Container(
-                    width: 80,
-                    height: 80,
-                    decoration: BoxDecoration(
-                      color: subtle,
-                      shape: BoxShape.circle,
+                  right: 0,
+                  top: 0,
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.only(
+                      topRight: Radius.circular(16),
+                      bottomLeft: Radius.circular(40),
+                    ),
+                    child: Container(
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topRight,
+                          end: Alignment.bottomLeft,
+                          colors: [
+                            theme.colorScheme.primary.withOpacity(0.08),
+                            theme.colorScheme.primary.withOpacity(0.03),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
-                // Big faint initial as watermark
-                Positioned(
-                  right: 12,
-                  bottom: 8,
-                  child: Text(
-                    label.isNotEmpty ? label.characters.first.toUpperCase() : '',
-                    style: TextStyle(
-                      fontSize: 36,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.black.withOpacity(0.06),
-                      letterSpacing: -0.5,
-                    ),
-                  ),
-                ),
-                // Centered label
+                // Centered label with icon
                 Center(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        label,
-                        textAlign: TextAlign.center,
-                        maxLines: 3, // Allow up to 3 lines
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.05,
-                              color: textColor,
-                              fontSize: 13, // Reduced from 16 to 13
-                              height: 1.15, // Tighter line height for better fit
-                            ) ?? const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.05,
-                              color: Color(0xFF0F172A),
-                              height: 1.15,
-                            ),
-                      ),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        // Small icon accent - consistent across all cards
+                        Icon(
+                          Icons.book_outlined,
+                          size: 20,
+                          color: theme.colorScheme.primary.withOpacity(0.6),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          label,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.2,
+                                color: theme.colorScheme.onSurface,
+                                fontSize: 14,
+                                height: 1.3,
+                              ) ?? TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.2,
+                                color: theme.colorScheme.onSurface,
+                                height: 1.3,
+                              ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
