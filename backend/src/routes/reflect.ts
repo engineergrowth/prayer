@@ -97,9 +97,6 @@ router.post('/entries', authenticateToken, async (req, res, next) => {
       },
     });
 
-    // Generate AI response (returns reference only, not text)
-    const aiResponse = await generateReflectionResponse(text, null, req.user!.id);
-
     // Get user's Bible version preference
     const userProfile = await prisma.userProfile.findUnique({
       where: { userId: req.user!.id },
@@ -107,27 +104,51 @@ router.post('/entries', authenticateToken, async (req, res, next) => {
     });
     const userVersion = userProfile?.bibleTranslation || 'NLT';
 
-    // Fetch verse text from Bible API (cached in Redis)
-    // If AI returned malformed reference, fallback to default verse
-    let scriptureRef = aiResponse.scriptureRef;
+    // Retry AI generation up to 5 times if verse reference is malformed
+    let aiResponse;
+    let scriptureRef: string;
     let scriptureText: string;
+    const maxRetries = 5;
+    let lastError: Error | null = null;
 
-    try {
-      scriptureText = await getVerseText(scriptureRef, userVersion);
-    } catch (error) {
-      console.error(`Failed to fetch verse ${scriptureRef}:`, error);
-      // Fallback to John 3:16 if verse reference is invalid
-      scriptureRef = 'John 3:16';
-      scriptureText = await getVerseText(scriptureRef, userVersion);
-      console.log(`Using fallback verse: ${scriptureRef}`);
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        // Generate AI response (returns reference only, not text)
+        aiResponse = await generateReflectionResponse(text, null, req.user!.id);
+        scriptureRef = aiResponse.scriptureRef;
+
+        // Try to fetch verse text from Bible API
+        scriptureText = await getVerseText(scriptureRef, userVersion);
+
+        // Success! Break out of retry loop
+        console.log(`Successfully fetched verse ${scriptureRef} on attempt ${attempt}`);
+        break;
+      } catch (error) {
+        lastError = error as Error;
+        console.error(`Attempt ${attempt}/${maxRetries} failed for verse reference:`, error);
+
+        // If this was the last attempt, throw error
+        if (attempt === maxRetries) {
+          console.error(`All ${maxRetries} attempts failed. Last error:`, lastError);
+          throw new Error(`Failed to generate valid reflection after ${maxRetries} attempts. Please try again.`);
+        }
+
+        // Otherwise, retry (loop continues)
+        console.log(`Retrying AI generation (attempt ${attempt + 1}/${maxRetries})...`);
+      }
+    }
+
+    // Ensure we have valid data (TypeScript check)
+    if (!aiResponse || !scriptureRef! || !scriptureText!) {
+      throw new Error('Failed to generate reflection - no valid response');
     }
 
     // Create response record
     const response = await prisma.reflectionResponse.create({
       data: {
         reflectionId: reflection.id,
-        scriptureRef: scriptureRef, // Use corrected ref (may be fallback)
-        scriptureText: scriptureText,
+        scriptureRef: scriptureRef!,
+        scriptureText: scriptureText!,
         responseText: aiResponse.responseText,
       },
     });
