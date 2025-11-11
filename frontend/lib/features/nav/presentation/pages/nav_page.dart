@@ -209,7 +209,14 @@ class _NavPageState extends ConsumerState<NavPage> {
             borderRadius: BorderRadius.circular(12),
             child: Container(
               decoration: BoxDecoration(
-                color: Colors.white,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Colors.white,
+                    theme.colorScheme.primary.withOpacity(0.02),
+                  ],
+                ),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: const Color(0xFFE5E7EB),
@@ -223,22 +230,50 @@ class _NavPageState extends ConsumerState<NavPage> {
                   ),
                 ],
               ),
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF374151),
-                      fontSize: 15,
-                      height: 1.3,
+              child: Stack(
+                children: [
+                  // Subtle first letter watermark
+                  Positioned(
+                    right: 8,
+                    bottom: 6,
+                    child: Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primary.withOpacity(0.04),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: Text(
+                          label.isNotEmpty ? label[0].toUpperCase() : '',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: theme.colorScheme.primary.withOpacity(0.15),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                  // Centered label
+                  Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      child: Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF374151),
+                          fontSize: 15,
+                          height: 1.3,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
