@@ -88,18 +88,8 @@ class _ReflectionCardState extends State<ReflectionCard> {
 
             const SizedBox(height: 16),
 
-            // Reflection text with better typography
-            Text(
-              widget.reflection.text,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                height: 1.6,
-                color: const Color(0xFF374151),
-              ),
-            ),
-
             // AI response if available - Modern design
             if (widget.reflection.response != null) ...[
-              const SizedBox(height: 20),
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
