@@ -332,7 +332,7 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final theme in (data['keyThemes'] as List))
+                for (final themeLabel in (data['keyThemes'] as List))
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
@@ -343,7 +343,7 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
                       ),
                     ),
                     child: Text(
-                      theme.toString(),
+                      themeLabel.toString(),
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.primary,
                         fontWeight: FontWeight.w600,
@@ -435,28 +435,13 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
                   for (final question in (data['studyQuestions'] as List))
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '• ',
-                            style: theme.textTheme.bodyLarge?.copyWith(
-                              color: theme.colorScheme.primary,
-                              fontWeight: FontWeight.bold,
+                      child: Text(
+                        question.toString(),
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                              color: const Color(0xFF374151),
+                              height: 1.6,
                               fontSize: 16,
-                            ),
-                          ),
-                          Expanded(
-                            child: Text(
-                              question.toString(),
-                              style: theme.textTheme.bodyLarge?.copyWith(
-                                    color: const Color(0xFF374151),
-                                    height: 1.6,
-                                    fontSize: 16,
-                                  ) ?? const TextStyle(fontSize: 16),
-                            ),
-                          ),
-                        ],
+                            ) ?? const TextStyle(fontSize: 16),
                       ),
                     ),
                 ],
@@ -473,34 +458,18 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
                   for (final question in (data['reflectionQuestions'] as List))
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '• ',
-                            style: theme.textTheme.bodyLarge?.copyWith(
-                              color: theme.colorScheme.primary,
-                              fontWeight: FontWeight.bold,
+                      child: Text(
+                        question.toString(),
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                              color: const Color(0xFF374151),
+                              height: 1.6,
                               fontSize: 16,
-                            ),
-                          ),
-                          Expanded(
-                            child: Text(
-                              question.toString(),
-                              style: theme.textTheme.bodyLarge?.copyWith(
-                                    color: const Color(0xFF374151),
-                                    height: 1.6,
-                                    fontSize: 16,
-                                  ) ?? const TextStyle(fontSize: 16),
-                            ),
-                          ),
-                        ),
+                            ) ?? const TextStyle(fontSize: 16),
                       ),
                     ),
                 ],
               ),
             ),
-        ],
       ],
     );
   }
