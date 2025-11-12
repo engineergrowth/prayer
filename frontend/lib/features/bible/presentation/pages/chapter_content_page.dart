@@ -1290,7 +1290,7 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
         ),
       ),
       bottomNavigationBar: BottomNavigation(
-        currentIndex: 3, // Bible tab (index 3)
+        currentIndex: 2, // Bible tab (index 2)
         onTap: (index) {
           context.go('/main?tab=$index');
         },
