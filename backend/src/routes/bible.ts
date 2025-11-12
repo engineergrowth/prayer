@@ -287,10 +287,10 @@ router.post('/subject-chapters', authenticateToken, async (req, res, next) => {
 
     // Get background info for the chapter (uses separate cache from verse cache)
 
-    // Cache by chapter + translation + prompt version (different from verse cache)
+    // Cache by chapter + translation + subject + prompt version (different from verse cache)
     const redis = getRedisClient();
     const promptVersion = 'BG_CH_V6'; // V6 - removed debated points/cross refs, 3 combined questions
-    const cacheKey = `bible:bg:chapter:${userTranslation}:${chapter.ref}:${promptVersion}`;
+    const cacheKey = `bible:bg:chapter:${userTranslation}:${chapter.ref}:${subject}:${promptVersion}`;
     const cached = await redis.get(cacheKey);
 
     let background;

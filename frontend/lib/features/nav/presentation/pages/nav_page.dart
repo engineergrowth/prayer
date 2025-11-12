@@ -173,9 +173,9 @@ class _NavPageState extends ConsumerState<NavPage> {
               fontWeight: FontWeight.w700,
               color: theme.colorScheme.primary,
               letterSpacing: 0.1,
-              fontSize: 18,
+              fontSize: 20,
             ) ?? const TextStyle(
-              fontSize: 18,
+              fontSize: 20,
               fontWeight: FontWeight.w700,
               color: Color(0xFF1B5E20),
             ),
@@ -183,11 +183,31 @@ class _NavPageState extends ConsumerState<NavPage> {
     );
   }
 
+  List<Map<String, Color>> _getGradientColors() {
+    return [
+      {'start': const Color(0xFFE8F5E9), 'end': const Color(0xFFC8E6C9)}, // Very light mint to soft sage
+      {'start': const Color(0xFFE8F5E9), 'end': const Color(0xFFA5D6A7)}, // Light mint to soft emerald
+      {'start': const Color(0xFFF1F8E9), 'end': const Color(0xFFDCEDC8)}, // Soft lime to light olive
+      {'start': const Color(0xFFE8F5E9), 'end': const Color(0xFF81C784)}, // Pale mint to medium green
+      {'start': const Color(0xFFF1F8E9), 'end': const Color(0xFFC5E1A5)}, // Light pistachio to soft moss
+      {'start': const Color(0xFFF1F8E9), 'end': const Color(0xFFAED581)}, // Light lime to fresh green
+    ];
+  }
+
   Widget _grid(
     BuildContext context, {
     required List<String> items,
     required void Function(String label) onTap,
   }) {
+    final gradients = _getGradientColors();
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isTablet = screenWidth > 600;
+
+    // Scale up for tablets
+    final circleSize = isTablet ? 42.0 : 32.0;
+    final letterSize = isTablet ? 20.0 : 16.0;
+    final textSize = isTablet ? 17.0 : 14.0;
+
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -201,39 +221,71 @@ class _NavPageState extends ConsumerState<NavPage> {
       itemBuilder: (context, index) {
         final label = items[index];
         final theme = Theme.of(context);
-        
+        final gradient = gradients[index % gradients.length];
+        final firstLetter = label.isNotEmpty ? label[0].toUpperCase() : '';
+
         return Material(
           color: Colors.transparent,
           child: InkWell(
             onTap: _loading ? null : () => onTap(label),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
             child: Container(
               decoration: BoxDecoration(
-                color: theme.colorScheme.primary,
-                borderRadius: BorderRadius.circular(10),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [gradient['start']!, gradient['end']!],
+                ),
+                borderRadius: BorderRadius.circular(12),
                 boxShadow: [
                   BoxShadow(
-                    color: theme.colorScheme.primary.withOpacity(0.25),
+                    color: gradient['end']!.withOpacity(0.3),
                     blurRadius: 8,
-                    offset: const Offset(0, 2),
+                    offset: const Offset(0, 3),
                   ),
                 ],
               ),
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                      fontSize: 14,
-                      height: 1.3,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Container(
+                      width: circleSize,
+                      height: circleSize,
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primary.withOpacity(0.15),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: Text(
+                          firstLetter,
+                          style: TextStyle(
+                            fontSize: letterSize,
+                            fontWeight: FontWeight.bold,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          label,
+                          textAlign: TextAlign.left,
+                          maxLines: 1,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: theme.colorScheme.primary,
+                            fontSize: textSize,
+                            height: 1.3,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
