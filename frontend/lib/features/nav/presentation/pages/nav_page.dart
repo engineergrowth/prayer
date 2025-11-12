@@ -209,14 +209,7 @@ class _NavPageState extends ConsumerState<NavPage> {
             borderRadius: BorderRadius.circular(12),
             child: Container(
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    const Color(0xFFF0F9F4), // Very light mint/green
-                    theme.colorScheme.primary.withOpacity(0.12), // Soft hunter green
-                  ],
-                ),
+                color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: const Color(0xFFE5E7EB),
@@ -224,56 +217,41 @@ class _NavPageState extends ConsumerState<NavPage> {
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.04),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
+                    color: Colors.black.withOpacity(0.03),
+                    blurRadius: 4,
+                    offset: const Offset(0, 1),
                   ),
                 ],
               ),
-              child: Stack(
-                children: [
-                  // Subtle first letter watermark
-                  Positioned(
-                    right: 8,
-                    bottom: 6,
-                    child: Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primary.withOpacity(0.04),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Center(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Row(
+                  children: [
+                    // Colored left accent bar
+                    Container(
+                      width: 4,
+                      color: theme.colorScheme.primary,
+                    ),
+                    // Label
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
                         child: Text(
-                          label.isNotEmpty ? label[0].toUpperCase() : '',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: theme.colorScheme.primary.withOpacity(0.15),
+                          label,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF1F2937),
+                            fontSize: 15,
+                            height: 1.3,
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  // Centered label
-                  Center(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      child: Text(
-                        label,
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: const Color(0xFF374151),
-                          fontSize: 15,
-                          height: 1.3,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
