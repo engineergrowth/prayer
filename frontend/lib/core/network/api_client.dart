@@ -178,6 +178,15 @@ class ApiClient {
     return _dio.delete('/prayer/requests/$id');
   }
 
+  // App content endpoints
+  Future<Response> getAppNews() async {
+    return _dio.get('/app/news');
+  }
+
+  Future<Response> getAppAttributions() async {
+    return _dio.get('/app/attributions');
+  }
+
   // Support tickets
   Future<Response> createSupportTicket({
     required String category,

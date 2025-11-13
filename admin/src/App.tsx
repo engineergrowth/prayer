@@ -15,6 +15,8 @@ import Users from "./pages/Users";
 import PrayerReports from "./pages/PrayerReports";
 import ReviewStation from "./pages/ReviewStation";
 import ModerationLogs from "./pages/ModerationLogs";
+import AppNews from "./pages/AppNews";
+import AppAttributions from "./pages/AppAttributions";
 import ProtectedRoute from "./components/ProtectedRoute";
 import NotFound from "./pages/NotFound";
 
@@ -47,6 +49,8 @@ const App = () => (
               <Route path="prayer-reports" element={<PrayerReports />} />
               <Route path="review-station" element={<ReviewStation />} />
               <Route path="moderation-logs" element={<ModerationLogs />} />
+              <Route path="app-news" element={<AppNews />} />
+              <Route path="app-attributions" element={<AppAttributions />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>

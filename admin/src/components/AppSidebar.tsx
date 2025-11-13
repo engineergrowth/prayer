@@ -13,6 +13,8 @@ import {
   Edit,
   Calendar,
   AlertOctagon,
+  Megaphone,
+  Info,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -59,6 +61,14 @@ const navigationItems = [
   { title: 'Prayer Reports', url: '/dashboard/prayer-reports', icon: Flag },
   { title: 'Review Station', url: '/dashboard/review-station', icon: AlertOctagon, showBadge: true },
   { title: 'Moderation History', url: '/dashboard/moderation-logs', icon: Shield },
+  {
+    title: 'App Content',
+    icon: Megaphone,
+    items: [
+      { title: 'App News', url: '/dashboard/app-news', icon: Megaphone },
+      { title: 'Attributions', url: '/dashboard/app-attributions', icon: Info },
+    ],
+  },
 ];
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';

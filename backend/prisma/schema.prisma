@@ -239,6 +239,29 @@ model PrayerMessageReport {
   @@index([createdAt])
 }
 
+model AppNews {
+  id          String   @id @default(uuid())
+  title       String
+  body        String
+  ctaLabel    String?
+  ctaUrl      String?
+  sortOrder   Int      @default(0)
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model AppAttribution {
+  id          String   @id @default(uuid())
+  label       String
+  details     String
+  url         String?
+  sortOrder   Int      @default(0)
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
 model PrayerModerationLog {
   id              String          @id @default(uuid())
   userId          String

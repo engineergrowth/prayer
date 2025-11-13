@@ -989,4 +989,204 @@ router.get('/users/:id', authenticateToken, requireAdmin, async (req, res, next)
   }
 });
 
+const appNewsInputSchema = z.object({
+  title: z.string().min(1, 'Title is required'),
+  body: z.string().min(1, 'Body is required'),
+  ctaLabel: z.string().optional(),
+  ctaUrl: z.string().optional(),
+  sortOrder: z.coerce.number().int().optional(),
+  isPublished: z.boolean().optional(),
+});
+
+const appAttributionInputSchema = z.object({
+  label: z.string().min(1, 'Label is required'),
+  details: z.string().min(1, 'Details are required'),
+  url: z.string().optional(),
+  sortOrder: z.coerce.number().int().optional(),
+  isPublished: z.boolean().optional(),
+});
+
+const trimOrNull = (value?: string | null): string | null => {
+  if (!value) return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+};
+
+const validateOptionalUrl = (value: string | null, field: string) => {
+  if (!value) {
+    return null;
+  }
+  try {
+    const parsed = new URL(value);
+    if (!['http:', 'https:'].includes(parsed.protocol)) {
+      throw new Error();
+    }
+    return value;
+  } catch {
+    throw new ValidationError('URL must be a valid http(s) address', field);
+  }
+};
+
+router.get('/app/news', authenticateToken, requireAdmin, async (_req, res, next) => {
+  try {
+    const prisma = getPrismaClient();
+    const news = await prisma.appNews.findMany({
+      orderBy: [
+        { sortOrder: 'asc' },
+        { createdAt: 'desc' },
+      ],
+    });
+    res.json({ news });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/app/news', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const body = appNewsInputSchema.parse(req.body ?? {});
+    const prisma = getPrismaClient();
+    const payload = {
+      title: body.title.trim(),
+      body: body.body.trim(),
+      ctaLabel: trimOrNull(body.ctaLabel),
+      ctaUrl: validateOptionalUrl(trimOrNull(body.ctaUrl), 'ctaUrl'),
+      sortOrder: body.sortOrder ?? 0,
+      isPublished: body.isPublished ?? true,
+    };
+    const news = await prisma.appNews.create({ data: payload });
+    res.status(201).json({ news });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      next(new ValidationError('Invalid request data', error.errors[0]?.path.join('.')));
+      return;
+    }
+    next(error);
+  }
+});
+
+router.patch('/app/news/:id', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const body = appNewsInputSchema.partial().parse(req.body ?? {});
+    const prisma = getPrismaClient();
+    const existing = await prisma.appNews.findUnique({ where: { id: req.params.id } });
+    if (!existing) {
+      throw new NotFoundError('News item not found');
+    }
+
+    const payload = {
+      title: body.title ? body.title.trim() : undefined,
+      body: body.body ? body.body.trim() : undefined,
+      ctaLabel: body.ctaLabel !== undefined ? trimOrNull(body.ctaLabel) : undefined,
+      ctaUrl: body.ctaUrl !== undefined ? validateOptionalUrl(trimOrNull(body.ctaUrl), 'ctaUrl') : undefined,
+      sortOrder: body.sortOrder,
+      isPublished: body.isPublished,
+    };
+
+    const news = await prisma.appNews.update({
+      where: { id: req.params.id },
+      data: payload,
+    });
+    res.json({ news });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      next(new ValidationError('Invalid request data', error.errors[0]?.path.join('.')));
+      return;
+    }
+    next(error);
+  }
+});
+
+router.delete('/app/news/:id', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const prisma = getPrismaClient();
+    await prisma.appNews.delete({
+      where: { id: req.params.id },
+    });
+    res.json({ message: 'News item deleted' });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get('/app/attributions', authenticateToken, requireAdmin, async (_req, res, next) => {
+  try {
+    const prisma = getPrismaClient();
+    const attributions = await prisma.appAttribution.findMany({
+      orderBy: [
+        { sortOrder: 'asc' },
+        { createdAt: 'asc' },
+      ],
+    });
+    res.json({ attributions });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/app/attributions', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const body = appAttributionInputSchema.parse(req.body ?? {});
+    const prisma = getPrismaClient();
+    const payload = {
+      label: body.label.trim(),
+      details: body.details.trim(),
+      url: validateOptionalUrl(trimOrNull(body.url), 'url'),
+      sortOrder: body.sortOrder ?? 0,
+      isPublished: body.isPublished ?? true,
+    };
+    const attribution = await prisma.appAttribution.create({ data: payload });
+    res.status(201).json({ attribution });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      next(new ValidationError('Invalid request data', error.errors[0]?.path.join('.')));
+      return;
+    }
+    next(error);
+  }
+});
+
+router.patch('/app/attributions/:id', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const body = appAttributionInputSchema.partial().parse(req.body ?? {});
+    const prisma = getPrismaClient();
+    const existing = await prisma.appAttribution.findUnique({ where: { id: req.params.id } });
+    if (!existing) {
+      throw new NotFoundError('Attribution not found');
+    }
+
+    const payload = {
+      label: body.label ? body.label.trim() : undefined,
+      details: body.details ? body.details.trim() : undefined,
+      url: body.url !== undefined ? validateOptionalUrl(trimOrNull(body.url), 'url') : undefined,
+      sortOrder: body.sortOrder,
+      isPublished: body.isPublished,
+    };
+
+    const attribution = await prisma.appAttribution.update({
+      where: { id: req.params.id },
+      data: payload,
+    });
+    res.json({ attribution });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      next(new ValidationError('Invalid request data', error.errors[0]?.path.join('.')));
+      return;
+    }
+    next(error);
+  }
+});
+
+router.delete('/app/attributions/:id', authenticateToken, requireAdmin, async (req, res, next) => {
+  try {
+    const prisma = getPrismaClient();
+    await prisma.appAttribution.delete({
+      where: { id: req.params.id },
+    });
+    res.json({ message: 'Attribution deleted' });
+  } catch (error) {
+    next(error);
+  }
+});
+
 export { router as adminRoutes };

@@ -16,6 +16,7 @@ import { prayerRoutes } from './routes/prayer';
 import { bibleRoutes } from './routes/bible';
 import { adminRoutes } from './routes/admin';
 import { supportRoutes } from './routes/support';
+import { appRoutes } from './routes/app';
 import { booksRoutes } from './routes/books';
 import { verseNotesRoutes } from './routes/verse-notes';
 import { concertsRoutes } from './routes/concerts';
@@ -95,6 +96,7 @@ app.use('/api/support', supportRoutes);
 app.use('/api/books', booksRoutes);
 app.use('/api/verse-notes', verseNotesRoutes);
 app.use('/api/concerts', concertsRoutes);
+app.use('/api/app', appRoutes);
 
 // Error handling
 app.use(notFoundHandler);
