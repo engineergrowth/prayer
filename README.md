@@ -188,9 +188,10 @@ Rate limits reset at **midnight UTC** using TTL (time-to-live) counters. Keys fo
 AI-generated responses are cached for **30 days** to reduce API calls and improve performance.
 
 **Cache Keys:**
-- **Chapter Background**: `bible:bg:chapter:{translation}:{chapterRef}:{promptVersion}`
-  - Example: `bible:bg:chapter:NLT:Romans 8:BG_CH_V5`
-  - Prompt version (`BG_CH_V5`) invalidates old cache when AI response format changes
+- **Chapter Background**: `bible:bg:chapter:{translation}:{chapterRef}:{subject}:{promptVersion}`
+  - Example: `bible:bg:chapter:NLT:Romans 8:Humility:BG_CH_V7`
+  - Subject is included so same chapter returns different AI backgrounds for different topics
+  - Prompt version (`BG_CH_V7`) invalidates old cache when AI response format changes
 - **Bible Explore**: Not currently cached (future optimization)
 
 **Cache Strategy:**
@@ -212,9 +213,13 @@ AI-generated responses are cached for **30 days** to reduce API calls and improv
 
 #### 1. Reflection Responses (`generateReflectionResponse`)
 - **Input**: User's reflection text, optional mood, excluded verses (last 15)
-- **Output**: JSON with `scriptureRef`, `scriptureText`, `responseText` (one flowing paragraph, <200 words)
+- **Output**: JSON with `scriptureRef`, `responseText` (one flowing paragraph, <200 words)
+  - AI returns ONLY the scripture reference (e.g., "John 3:16"), NOT the verse text
+  - Backend fetches actual verse text from Bible API using user's preferred translation
+  - Retry logic: Up to 5 attempts if AI returns malformed verse reference
+  - Single verse only (no ranges like "5:7-8")
 - **Temperature**: 0.7
-- **Requirements**: Contemporary language, avoid excluded verses, one paragraph, reference verse by name (don't quote inline), Trinitarian theology, sincere tone
+- **Requirements**: Contemporary language, avoid excluded verses, one paragraph, reference verse by name (don't quote inline), Trinitarian theology, sincere tone, strict verse reference formatting
 - **Caching**: Not cached (user-specific content)
 
 #### 2. Bible Explore (`generateBibleExplore`)
@@ -237,9 +242,11 @@ AI-generated responses are cached for **30 days** to reduce API calls and improv
 - **Temperature**: 0.5
 - **Requirements**: Protestant canon only, avoid excluded chapters, returns chapter reference only (e.g., "Romans 8")
 - **Usage**: Returns 1 chapter reference, then calls `generateChapterBackground` to get Jump Start data
-- **Chapter Background Output**: Same structure as verse background (literaryGenre, bookStructure, textualContext, historicalContext, crossReferences, studyQuestions, reflectionQuestions, debatedPoints)
-- **Caching**: Chapter backgrounds cached separately with key `bible:bg:chapter:{translation}:{chapterRef}:BG_CH_V1`
-- **Question Types**: Same as verse backgrounds - both study questions (academic) and reflection questions (devotional)
+- **Chapter Background Output**: `{ literaryGenre, bookStructure, textualContext, historicalContext, questions }`
+  - **Removed**: `debatedPoints` (too interpretive/error-prone), `crossReferences` (could be wrong)
+  - **Questions**: 3 combined questions that blend study and reflection (not separated)
+- **Caching**: Chapter backgrounds cached separately with key `bible:bg:chapter:{translation}:{chapterRef}:{subject}:BG_CH_V7`
+  - Subject included in cache key so same chapter gets different backgrounds for different topics
 
 #### 5. Prayer Request Moderation (`moderatePrayerRequest`)
 - **Input**: Prayer request text (details field)
@@ -330,12 +337,14 @@ frontend/lib/
 
 - **Bottom Navigation**: 5 tabs (Pray, Reflect, Bible, Nav, Explore)
   - Tab order: Pray (index 0), Reflect (1), Bible (2), Nav (3), Explore (4)
+  - ChapterContentPage uses index 2 (Bible tab) to keep highlight correct when reading chapters
 - **GoRouter**: Deep linking, route guards, navigation state
 - **IndexedStack**: Preserves tab state (doesn't rebuild on switch)
 
 ### Key Features UI
 
 #### Account Page (Explore Tab → More → Account)
+- **Layout**: Vertically centered content (looks better with minimal content)
 - **Profile & Preferences Section**:
   - Edit personal information (firstName, lastName, city, state, country)
   - Warm green-themed forms with rounded corners
@@ -747,8 +756,13 @@ Content management system for admins to manage:
 2. Backend checks Redis rate limit (10/day)
 3. Fetches last 15 verses shown to user
 4. Calls AI to generate response (excludes those verses)
-5. Saves reflection + response to database
-6. Returns reflection with AI response
+   - AI returns ONLY scripture reference (e.g., "John 3:16"), NOT verse text
+   - Strict formatting: single verse only, full book names, specific format requirements
+5. Fetches verse text from Bible API using user's preferred translation
+   - Retry logic: Up to 5 attempts if verse reference is malformed
+   - Uses `getVerseText()` with 90-day Redis cache
+6. Saves reflection + response to database
+7. Returns reflection with AI response and actual verse text
 
 **AI Response:**
 - One flowing paragraph (<200 words)
@@ -756,6 +770,11 @@ Content management system for admins to manage:
 - Provides biblical context (who wrote it, their situation)
 - Connects to user's reflection naturally
 - Trinitarian theology, sincere tone
+
+**Error Prevention:**
+- AI does NOT generate verse text (eliminates misquoting risk)
+- Bible API provides authoritative verse text in user's preferred translation
+- Retry logic handles malformed references (up to 5 attempts before failing)
 
 ### 3. Bible Reader
 
@@ -777,6 +796,14 @@ Content management system for admins to manage:
 - **ASV** - American Standard Version
 
 **API Provider:** scripture.api.bible (https://scripture.api.bible)
+
+**Verse Fetching (`getVerseText`):**
+- Fetches individual verse text from Bible API
+- Used by Reflect feature to get authoritative verse text (AI returns only reference)
+- Converts verse references (e.g., "John 3:16") to API format (e.g., "JHN.3.16")
+- Cached in Redis for 90 days: `bible:verse:{version}:{verseRef}`
+- Handles single verses only (no ranges)
+- Falls back to NLT if user's preferred translation fails
 
 **How to Add a New Bible Version:**
 
@@ -816,15 +843,27 @@ Content management system for admins to manage:
 1. User clicks topic or mood card
 2. Backend fetches last 60 chapters shown (from ChapterGuideHistory)
 3. Calls AI to get 1 relevant chapter (excludes those 60)
-4. Calls `generateChapterBackground` for Jump Start data (uses separate cache from verse backgrounds)
+4. Calls `generateChapterBackground` for Jump Start data
+   - Literary genre, book structure, textual/historical context
+   - 3 combined questions (blend of study and reflection, not separated)
+   - **Removed**: debated points (too interpretive), cross references (error-prone)
+   - Cached per subject: same chapter gets different backgrounds for different topics
 5. Saves to ChapterGuideHistory
 6. Displays chapter reference + Jump Start in bottom sheet
 7. User can click "Read Full Chapter" button to navigate to Bible reader at that chapter
 
-**Topics/Moods:**
-- Topics: Predefined list (e.g., "Peace", "Faith", "Hope") - no subtitle shown
-- Moods: Predefined list (e.g., "Anxious", "Grateful", "Sad") - shows subtitle "When you're feeling [mood], read this chapter"
-- Both use same UI (grid of cards)
+**Topics:**
+- 6 sections, each with 6 items (36 total topics):
+  - "Core Foundations": Faith, Grace, The Gospel, Love, Prayer, Worship
+  - "Growing in Christ": Obedience, Holiness, Humility, Service, Wisdom, Patience
+  - "Facing Challenges": Peace, Hope, Comfort, Perseverance, Suffering, Guidance
+  - "Living Together": Community, Family, Unity, Encouragement, Justice, Mercy
+  - "Understanding God": God's Character, God's Promises, God's Will, Salvation, Redemption, Eternal Life
+  - "Daily Living": Forgiveness, Thankfulness, Contentment, Courage, Strength, Rest
+- UI: 2-column grid with pastel gradient cards
+- Card styling: 6 rotating green gradients (mint to sage, lime to olive, etc.) with first-letter circles
+- Responsive sizing: Larger text/circles on tablets (screen width > 600px)
+- Auto-scaling text to prevent overflow on long words
 
 **Navigation:**
 - "Read Full Chapter" button parses chapter reference, looks up book/chapter IDs via cached Bible providers
@@ -898,10 +937,12 @@ Content management system for admins to manage:
 ### 1. AI Response Caching (Redis)
 
 **Bible Background Cache (Chapters):**
-- Key: `bible:bg:chapter:{translation}:{chapterRef}:{promptVersion}`
+- Key: `bible:bg:chapter:{translation}:{chapterRef}:{subject}:{promptVersion}`
+- Example: `bible:bg:chapter:NLT:Romans 8:Humility:BG_CH_V7`
 - TTL: 30 days
 - Separate cache from verse backgrounds
-- Versioned (`BG_CH_V1`) to invalidate old cache on prompt changes
+- Subject included: same chapter gets different backgrounds for different topics
+- Versioned (`BG_CH_V7`) to invalidate old cache on prompt changes
 - Used by Chapter Guide feature
 
 **Cache Flow:**
@@ -1046,6 +1087,25 @@ All AI generation functions wrapped:
 - `generateBibleExplore`
 - `generateSubjectVerses`
 - `generateChapterBackground`
+
+### Reflect Verse Reference Retry Logic
+
+**Context**: `/api/reflect/entries` endpoint (POST)
+
+**Behavior:**
+- AI returns scripture reference, backend fetches verse text from Bible API
+- If verse reference is malformed or Bible API fetch fails, retry AI generation
+- Up to 5 attempts total before failing
+- Each retry generates a new AI response (not just retrying the same reference)
+
+**Flow:**
+1. Call AI to get scripture reference + response text
+2. Try to fetch verse text from Bible API using `getVerseText()`
+3. If fetch fails (malformed reference or API error), loop back to step 1
+4. After 5 failed attempts, return error to user
+5. On success, save reflection with actual verse text
+
+**Purpose**: Ensures users always get valid Bible verses (eliminates malformed reference errors)
 
 ### Error Types & Codes
 
