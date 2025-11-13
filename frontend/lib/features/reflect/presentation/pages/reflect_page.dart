@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/models/reflection.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/di/injection.dart';
+import '../../../bible/presentation/widgets/verse_sharing_sheet.dart';
 import '../widgets/reflection_card.dart';
 
 class ReflectPage extends StatefulWidget {
@@ -31,6 +32,39 @@ class _ReflectPageState extends State<ReflectPage> {
     super.initState();
     _loadReflections();
     _loadReflectionStats();
+  }
+
+  void _showVerseShareSheet() {
+    final scriptureRef = _currentResponse?['scriptureRef'] as String?;
+    final scriptureText = _currentResponse?['scriptureText'] as String?;
+
+    if (scriptureRef == null || scriptureText == null || scriptureRef.isEmpty || scriptureText.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Verse unavailable to share right now.')),
+      );
+      return;
+    }
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => SizedBox(
+        height: MediaQuery.of(context).size.height,
+        child: VerseSharingSheet(
+          verseReference: scriptureRef,
+          verseText: scriptureText.trim(),
+        ),
+      ),
+    );
+  }
+
+  void _resetReflectionFlow() {
+    setState(() {
+      _showReflectionResult = false;
+      _currentReflection = null;
+      _currentResponse = null;
+    });
   }
 
   @override
@@ -593,36 +627,86 @@ class _ReflectPageState extends State<ReflectPage> {
               ),
               const SizedBox(height: 32),
 
-              // Action button
+              // Action buttons
               Column(
                 children: [
-                  SizedBox(
+                  // Share verse (primary gradient)
+                  Container(
                     width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: _remainingReflections > 0
-                          ? () {
-        setState(() {
-          _showReflectionResult = false;
-          _currentReflection = null;
-          _currentResponse = null;
-        });
-                            }
-                          : null,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Theme.of(context).colorScheme.primary,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        disabledBackgroundColor: Colors.grey.shade300,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Theme.of(context).colorScheme.primary,
+                          Theme.of(context).colorScheme.primary.withOpacity(0.85),
+                        ],
                       ),
-                      child: const Text(
-                        'Reflect Again',
-                        style: TextStyle(
-                          color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Theme.of(context).colorScheme.primary.withOpacity(0.25),
+                          blurRadius: 12,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                    child: ElevatedButton(
+                      onPressed: _currentResponse == null ? null : _showVerseShareSheet,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.transparent,
+                        shadowColor: Colors.transparent,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 18),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        textStyle: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
+                          letterSpacing: 0.3,
                         ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: const [
+                          Icon(Icons.share, size: 20),
+                          SizedBox(width: 10),
+                          Text('Share Verse'),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton(
+                      onPressed: _remainingReflections > 0 ? _resetReflectionFlow : null,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Theme.of(context).colorScheme.primary,
+                        side: BorderSide(
+                          color: Theme.of(context).colorScheme.primary,
+                          width: 1.5,
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 18),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        textStyle: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.3,
+                        ),
+                        disabledForegroundColor: Colors.grey.shade500,
+                        disabledBackgroundColor: Colors.transparent,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: const [
+                          Icon(Icons.refresh, size: 20),
+                          SizedBox(width: 10),
+                          Text('Reflect Again'),
+                        ],
                       ),
                     ),
                   ),
@@ -726,12 +810,13 @@ class _ReflectPageState extends State<ReflectPage> {
                           color: const Color(0xFF6B7280),
                         ),
                       ),
-                    ],
-                  ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 24),
+            ],
           ),
+        ),
 
           // Body content
           Expanded(
