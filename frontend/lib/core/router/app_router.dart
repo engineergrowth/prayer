@@ -16,6 +16,7 @@ import '../../features/account/presentation/pages/account_page.dart';
 import '../../features/account/presentation/pages/support_feedback_page.dart';
 import '../../features/bible101/presentation/pages/bible101_page.dart';
 import '../../features/profile/presentation/pages/profile_edit_page.dart';
+import '../../features/explore/presentation/pages/about_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authStateProvider);
@@ -193,6 +194,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'concerts',
             builder: (context, state) => const ConcertsPage(),
+          ),
+          // About route
+          GoRoute(
+            path: 'about',
+            builder: (context, state) => const AboutPage(),
           ),
         ],
       ),

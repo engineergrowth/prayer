@@ -27,6 +27,11 @@ class AppDrawer extends StatelessWidget {
         'icon': Icons.music_note_outlined,
         'description': 'Worship music',
       },
+      {
+        'title': 'About',
+        'icon': Icons.info_outline,
+        'description': 'News & credits',
+      },
       // COMMENTED OUT FOR MVP - Will be added post-launch
       // {
       //   'title': 'People',
@@ -139,6 +144,9 @@ class AppDrawer extends StatelessWidget {
                           break;
                         case 'Music':
                           context.go('/main/music');
+                          break;
+                        case 'About':
+                          context.go('/main/about');
                           break;
                         default:
                           ScaffoldMessenger.of(context).showSnackBar(
