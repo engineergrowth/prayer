@@ -805,7 +805,7 @@ class _ReflectPageState extends State<ReflectPage> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Reflecting on your path with God',
+                        'These are your past reflections',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: const Color(0xFF6B7280),
                         ),

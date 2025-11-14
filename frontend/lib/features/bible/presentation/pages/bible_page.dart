@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/models/bible.dart';
 import '../../providers/bible_provider.dart';
 
 class BiblePage extends ConsumerStatefulWidget {
@@ -28,121 +29,25 @@ class _BiblePageState extends ConsumerState<BiblePage> {
               orElse: () => {'name': 'New Living Translation'},
             )['name'] ?? 'New Living Translation';
 
-            return ListView.builder(
-              itemCount: books.length + 1, // +1 for header
-              itemBuilder: (context, index) {
-                // Header as first item
-                if (index == 0) {
-                  return Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(24.0, 24.0, 24.0, 20.0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                Text(
-                                  'Holy Bible',
-                                  style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: Theme.of(context).colorScheme.primary,
-                                    letterSpacing: -0.5,
-                                    fontSize: 32,
-                                  ),
-                                ),
-
-                                // Premium translation selector
-                                versionsAsync.when(
-                                  data: (versions) {
-                                    return InkWell(
-                                      onTap: () {
-                                        _showTranslationPicker(context, versions, currentVersion);
-                                      },
-                                      borderRadius: BorderRadius.circular(10),
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                        decoration: BoxDecoration(
-                                          color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-                                          borderRadius: BorderRadius.circular(10),
-                                          border: Border.all(
-                                            color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
-                                            width: 1,
-                                          ),
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Text(
-                                              _formatAbbreviation(currentVersion),
-                                              style: TextStyle(
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w600,
-                                                color: Theme.of(context).colorScheme.primary,
-                                              ),
-                                            ),
-                                            const SizedBox(width: 6),
-                                            Icon(
-                                              Icons.arrow_drop_down,
-                                              color: Theme.of(context).colorScheme.primary,
-                                              size: 20,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                  loading: () => const SizedBox.shrink(),
-                                  error: (_, __) => const SizedBox.shrink(),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      Divider(height: 1, color: const Color(0xFFE5E7EB)),
-                    ],
-                  );
-                }
-
-                // Books list items
-                final book = books[index - 1]; // -1 because of header
-                final isExpanded = _expandedBookId == book.id;
-
-                return Column(
-                  children: [
-                    ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-                      title: Text(
-                        book.name,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      trailing: Icon(
-                        isExpanded ? Icons.expand_less : Icons.expand_more,
-                        size: 24,
-                      ),
-                      onTap: () {
-                        setState(() {
-                          _expandedBookId = isExpanded ? null : book.id;
-                        });
-                      },
+            final sections = _groupBooksByTestament(books);
+            return ListView(
+              children: [
+                _buildHeader(context, versionsAsync, currentVersion, versionName),
+                for (final section in sections) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+                    child: Text(
+                      section.title,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
                     ),
-                    AnimatedCrossFade(
-                      firstChild: const SizedBox.shrink(),
-                      secondChild: _buildChapterGrid(book.id, book.name),
-                      crossFadeState: isExpanded
-                          ? CrossFadeState.showSecond
-                          : CrossFadeState.showFirst,
-                      duration: const Duration(milliseconds: 200),
-                    ),
-                  ],
-                );
-              },
+                  ),
+                  ...section.books.map(_buildBookTile),
+                ],
+                const SizedBox(height: 24),
+              ],
             );
           },
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -424,4 +329,146 @@ class _BiblePageState extends ConsumerState<BiblePage> {
       ),
     );
   }
+
+  Widget _buildHeader(
+    BuildContext context,
+    AsyncValue<List<Map<String, String>>> versionsAsync,
+    String currentVersion,
+    String versionName,
+  ) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24.0, 24.0, 24.0, 20.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Text(
+                    'Holy Bible',
+                    style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.primary,
+                      letterSpacing: -0.5,
+                      fontSize: 32,
+                    ),
+                  ),
+                  versionsAsync.when(
+                    data: (versions) {
+                      return InkWell(
+                        onTap: () {
+                          _showTranslationPicker(context, versions, currentVersion);
+                        },
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                              width: 1,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _formatAbbreviation(currentVersion),
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Icon(
+                                Icons.arrow_drop_down,
+                                color: Theme.of(context).colorScheme.primary,
+                                size: 20,
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                    loading: () => const SizedBox.shrink(),
+                    error: (_, __) => const SizedBox.shrink(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                versionName,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                    ),
+              ),
+            ],
+          ),
+        ),
+        Divider(height: 1, color: const Color(0xFFE5E7EB)),
+      ],
+    );
+  }
+
+  Widget _buildBookTile(BibleBook book) {
+    final isExpanded = _expandedBookId == book.id;
+
+    return Column(
+      children: [
+        ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 6),
+          title: Text(
+            book.name,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          trailing: Icon(
+            isExpanded ? Icons.expand_less : Icons.expand_more,
+            size: 24,
+          ),
+          onTap: () {
+            setState(() {
+              _expandedBookId = isExpanded ? null : book.id;
+            });
+          },
+        ),
+        AnimatedCrossFade(
+          firstChild: const SizedBox.shrink(),
+          secondChild: _buildChapterGrid(book.id, book.name),
+          crossFadeState: isExpanded ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+          duration: const Duration(milliseconds: 200),
+        ),
+      ],
+    );
+  }
+
+  List<_BookSection> _groupBooksByTestament(List<BibleBook> books) {
+    if (books.length < 39) {
+      return [
+        _BookSection(title: 'Books', books: books),
+      ];
+    }
+
+    final ot = books.take(39).toList();
+    final nt = books.skip(39).toList();
+
+    return [
+      _BookSection(title: 'Old Testament', books: ot),
+      _BookSection(title: 'New Testament', books: nt),
+    ];
+  }
+}
+
+class _BookSection {
+  final String title;
+  final List<BibleBook> books;
+
+  _BookSection({required this.title, required this.books});
 }

@@ -183,30 +183,21 @@ class _NavPageState extends ConsumerState<NavPage> {
     );
   }
 
-  List<Map<String, Color>> _getGradientColors() {
-    return [
-      {'start': const Color(0xFFE8F5E9), 'end': const Color(0xFFC8E6C9)}, // Very light mint to soft sage
-      {'start': const Color(0xFFE8F5E9), 'end': const Color(0xFFA5D6A7)}, // Light mint to soft emerald
-      {'start': const Color(0xFFF1F8E9), 'end': const Color(0xFFDCEDC8)}, // Soft lime to light olive
-      {'start': const Color(0xFFE8F5E9), 'end': const Color(0xFF81C784)}, // Pale mint to medium green
-      {'start': const Color(0xFFF1F8E9), 'end': const Color(0xFFC5E1A5)}, // Light pistachio to soft moss
-      {'start': const Color(0xFFF1F8E9), 'end': const Color(0xFFAED581)}, // Light lime to fresh green
-    ];
-  }
-
   Widget _grid(
     BuildContext context, {
     required List<String> items,
     required void Function(String label) onTap,
   }) {
-    final gradients = _getGradientColors();
     final screenWidth = MediaQuery.of(context).size.width;
     final isTablet = screenWidth > 600;
+    final textSize = isTablet ? 17.0 : 15.0;
 
-    // Scale up for tablets
-    final circleSize = isTablet ? 42.0 : 32.0;
-    final letterSize = isTablet ? 20.0 : 16.0;
-    final textSize = isTablet ? 17.0 : 14.0;
+    final gradients = [
+      [const Color(0xFFF0F7F2), const Color(0xFFE0F1E6)],
+      [const Color(0xFFEDF6F0), const Color(0xFFDCEDE3)],
+      [const Color(0xFFF2F9F4), const Color(0xFFE3F2E7)],
+      [const Color(0xFFEEF7F1), const Color(0xFFDDEFE5)],
+    ];
 
     return GridView.builder(
       shrinkWrap: true,
@@ -222,7 +213,6 @@ class _NavPageState extends ConsumerState<NavPage> {
         final label = items[index];
         final theme = Theme.of(context);
         final gradient = gradients[index % gradients.length];
-        final firstLetter = label.isNotEmpty ? label[0].toUpperCase() : '';
 
         return Material(
           color: Colors.transparent,
@@ -231,17 +221,17 @@ class _NavPageState extends ConsumerState<NavPage> {
             borderRadius: BorderRadius.circular(12),
             child: Container(
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [gradient['start']!, gradient['end']!],
+                color: const Color(0xFFE8F2EB),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: const Color(0xFF9FBEAA),
+                  width: 1,
                 ),
-                borderRadius: BorderRadius.circular(12),
                 boxShadow: [
                   BoxShadow(
-                    color: gradient['end']!.withOpacity(0.3),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
+                    color: Colors.black.withOpacity(0.03),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
                   ),
                 ],
               ),
@@ -249,38 +239,17 @@ class _NavPageState extends ConsumerState<NavPage> {
                 padding: const EdgeInsets.all(12),
                 child: Row(
                   children: [
-                    Container(
-                      width: circleSize,
-                      height: circleSize,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primary.withOpacity(0.15),
-                        shape: BoxShape.circle,
-                      ),
+                    Expanded(
                       child: Center(
                         child: Text(
-                          firstLetter,
-                          style: TextStyle(
-                            fontSize: letterSize,
-                            fontWeight: FontWeight.bold,
-                            color: theme.colorScheme.primary,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
                           label,
-                          textAlign: TextAlign.left,
                           maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             fontWeight: FontWeight.w600,
                             color: theme.colorScheme.primary,
                             fontSize: textSize,
-                            height: 1.3,
+                            height: 1.4,
                           ),
                         ),
                       ),
