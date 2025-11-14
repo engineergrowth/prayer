@@ -241,7 +241,7 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'This guide points you to a chapter and explains the flow around it, but it isn’t a substitute for Scripture. Open the passage, move slowly through each verse, and let the Holy Spirit lead your understanding.',
+                              'This guide points you toward a chapter and offers context, but it isn’t meant to replace Scripture. Spend time with the passage itself and invite the Holy Spirit to lead your understanding.',
                               style: theme.textTheme.bodyMedium?.copyWith(
                                     color: const Color(0xFF6B7280),
                                     height: 1.5,

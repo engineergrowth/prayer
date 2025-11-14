@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/api_client.dart';
 import '../../../../core/di/injection.dart';
+import '../../../bible/providers/bible_provider.dart';
 import '../widgets/chapter_guide_bottom_sheet.dart';
 
 class NavPage extends ConsumerStatefulWidget {
@@ -116,6 +117,9 @@ class _NavPageState extends ConsumerState<NavPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final versionsAsync = ref.watch(bibleVersionsProvider);
+    final currentVersionAsync = ref.watch(currentBibleVersionProvider);
+    final currentVersion = currentVersionAsync.value ?? 'NLT';
     return SafeArea(
       child: SingleChildScrollView(
         child: Padding(
@@ -140,6 +144,19 @@ class _NavPageState extends ConsumerState<NavPage> {
                   color: theme.colorScheme.onSurface.withOpacity(0.7),
                   fontSize: 16,
                   height: 1.35,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Align(
+                alignment: Alignment.centerRight,
+                child: versionsAsync.when(
+                  data: (versions) => _buildTranslationSelector(
+                    context,
+                    versions,
+                    currentVersion,
+                  ),
+                  loading: () => const SizedBox.shrink(),
+                  error: (_, __) => const SizedBox.shrink(),
                 ),
               ),
               const SizedBox(height: 24),
@@ -262,5 +279,213 @@ class _NavPageState extends ConsumerState<NavPage> {
         );
       },
     );
+  }
+
+  Widget _buildTranslationSelector(
+    BuildContext context,
+    List<Map<String, String>> versions,
+    String currentVersion,
+  ) {
+    return InkWell(
+      onTap: () => _showTranslationPicker(context, versions, currentVersion),
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+            width: 1,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _formatAbbreviation(currentVersion),
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Icon(
+              Icons.arrow_drop_down,
+              color: Theme.of(context).colorScheme.primary,
+              size: 20,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showTranslationPicker(
+    BuildContext context,
+    List<Map<String, String>> versions,
+    String currentVersion,
+  ) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.85,
+      ),
+      builder: (context) => Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.fromLTRB(24, 20, 20, 16),
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: const Color(0xFFE5E7EB),
+                      width: 1,
+                    ),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        Icons.menu_book,
+                        size: 20,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      'Choose Translation',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.3,
+                          ),
+                    ),
+                    const Spacer(),
+                    IconButton(
+                      icon: const Icon(Icons.close, size: 24),
+                      onPressed: () => Navigator.of(context).pop(),
+                      color: const Color(0xFF9CA3AF),
+                    ),
+                  ],
+                ),
+              ),
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.all(16),
+                  itemCount: versions.length,
+                  itemBuilder: (context, index) {
+                    final version = versions[index];
+                    final isSelected = version['abbreviation']! == currentVersion;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () async {
+                            final service = ref.read(bibleServiceProvider);
+                            await service.updateVersion(version['abbreviation']!);
+                            ref.invalidate(bibleBooksProvider);
+                            ref.invalidate(currentBibleVersionProvider);
+                            if (context.mounted) {
+                              Navigator.of(context).pop();
+                            }
+                          },
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? Theme.of(context).colorScheme.primary.withOpacity(0.08)
+                                  : const Color(0xFFF8FAF9),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: isSelected
+                                    ? Theme.of(context).colorScheme.primary.withOpacity(0.3)
+                                    : const Color(0xFFE5E7EB),
+                                width: isSelected ? 2 : 1,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 24,
+                                  height: 24,
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? Theme.of(context).colorScheme.primary
+                                        : Colors.transparent,
+                                    shape: BoxShape.circle,
+                                    border: isSelected
+                                        ? null
+                                        : Border.all(
+                                            color: const Color(0xFFE5E7EB),
+                                            width: 2,
+                                          ),
+                                  ),
+                                  child: isSelected
+                                      ? const Icon(Icons.check, size: 16, color: Colors.white)
+                                      : null,
+                                ),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        version['abbreviation']!,
+                                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                              color: isSelected
+                                                  ? Theme.of(context).colorScheme.primary
+                                                  : const Color(0xFF1F2937),
+                                            ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        version['name'] ?? '',
+                                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                              color: const Color(0xFF6B7280),
+                                              height: 1.4,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _formatAbbreviation(String abbreviation) {
+    if (abbreviation.length <= 3) return abbreviation.toUpperCase();
+    return abbreviation.substring(0, 3).toUpperCase();
   }
 }

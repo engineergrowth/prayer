@@ -82,6 +82,7 @@ The app uses a **monorepo** structure with:
 - **State Management**: React Query (TanStack Query)
 - **Routing**: React Router
 - **Auth**: Firebase Authentication (admin role required)
+- **Content Pages**: Books, concerts, users, moderation logs, plus App News & App Attributions editors feeding the About page
 
 ---
 
@@ -159,6 +160,18 @@ All models use UUIDs as primary keys and include `createdAt`/`updatedAt` timesta
 
 #### Concert
 - `artist`, `tourName` (optional), `city`, `state` (optional), `country`, `ticketUrl`, `imageUrl` (optional), `date` (date only), `isFeatured`, `featuredOrder` (optional)
+
+#### AppNews
+- `title`, `body`, `ctaLabel` (optional), `ctaUrl` (optional), `sortOrder` (default `0`), `isPublished` (default `true`)
+- Stores “About” page announcements and release notes
+- Managed from the Admin dashboard (`/dashboard/app-news`)
+- Cached on the frontend via `/api/app/news`
+
+#### AppAttribution
+- `label`, `details`, `url` (optional), `sortOrder` (default `0`), `isPublished` (default `true`)
+- Holds Bible translation and partner credits surfaced on the About page
+- Managed from `/dashboard/app-attributions`
+- Public endpoint `/api/app/attributions`
 
 ---
 
@@ -361,6 +374,16 @@ frontend/lib/
   - Loading state during sign out
 - **Removed Sections**: Prayer Activity and Study Tools (no longer displayed)
 
+#### About Page (Explore Tab → More → About)
+- **Quick Links**: Same white cards as the Explore landing page linking to Books, Concerts, Bible 101, Account, and this About screen
+- **App News & Updates**:
+  - Cards pull from `/api/app/news` (backed by the `AppNews` table)
+  - Each entry shows title, date, body, and optional CTA link
+- **Credits & Attributions**:
+  - Cards sourced from `/api/app/attributions`
+  - Used for Bible translation copyright lines and future partner credits
+- **Admin Management**: Non-dev changes made via the dashboard pages `/dashboard/app-news` and `/dashboard/app-attributions`
+
 #### Profile Edit Page
 - **Dual Purpose**:
   - Onboarding mode (`isOnboarding=true`): Welcome message, no back button, "Get Started" button
@@ -388,14 +411,11 @@ frontend/lib/
 - **Count Messages**: Displayed at bottom of Prayer Task Card and Request Prayer Sheet
 
 #### Chapter Guide (Nav Page)
-- **Topics**: Grid of cards (green gradients), clickable topics (no subtitle in bottom sheet)
-- **Moods**: Grid of cards (green gradients), clickable moods (shows subtitle: "When you're feeling [mood], read this chapter")
-- **Bottom Sheet**: `ChapterGuideBottomSheet` with chapter reference + Jump Start background
-- **Read Full Chapter Button**: Navigates to Bible reader at the recommended chapter
-  - Parses chapter reference (e.g., "Romans 8")
-  - Looks up book and chapter via Bible API providers
-  - Uses `context.push('/main/bible/chapter/{chapterId}')` navigation
-- **Icon**: `Icons.menu_book` (top-left)
+- **Translation Selector**: Same dropdown chip as the Bible tab; sits under the header on the right and opens the shared translation picker. Updates user profile so the Bible reader, Guide, and Reflect all stay in sync
+- **Topics**: 6 themed sections (Core Foundations, Growing in Christ, Facing Challenges, Living Together, Understanding God, Daily Living) rendered as a 2-column grid
+  - Cards now use soft mint backgrounds with a darker green border and centered label for a tappable “chip” feel on both phone and tablet
+- **Bottom Sheet**: `ChapterGuideBottomSheet` with literary genre, summary, leading context, themes, study/reflection prompts, and refreshed disclaimer text (“…spend time with the passage itself and invite the Holy Spirit to lead your understanding”)
+- **Read Full Chapter Button**: Navigates to Bible reader at the recommended chapter via `context.push('/main/bible/chapter/{chapterId}')`
 - **Backend Endpoint**: `/api/bible/subject-chapters` (returns 1 chapter with background)
 
 #### Bible Reader
@@ -860,10 +880,9 @@ Content management system for admins to manage:
   - "Living Together": Community, Family, Unity, Encouragement, Justice, Mercy
   - "Understanding God": God's Character, God's Promises, God's Will, Salvation, Redemption, Eternal Life
   - "Daily Living": Forgiveness, Thankfulness, Contentment, Courage, Strength, Rest
-- UI: 2-column grid with pastel gradient cards
-- Card styling: 6 rotating green gradients (mint to sage, lime to olive, etc.) with first-letter circles
-- Responsive sizing: Larger text/circles on tablets (screen width > 600px)
-- Auto-scaling text to prevent overflow on long words
+- UI: 2-column grid of rounded mint cards with centered labels, green border, and subtle drop shadow (consistent with other app cards)
+- Responsive sizing: Larger typography on tablets (screen width > 600px); text auto-scales to avoid clipping for long labels
+- Translation selector displayed beneath the header (right aligned) opens the shared picker, so users can set their version without leaving the Guide tab
 
 **Navigation:**
 - "Read Full Chapter" button parses chapter reference, looks up book/chapter IDs via cached Bible providers
@@ -871,7 +890,7 @@ Content management system for admins to manage:
 - Uses Riverpod bibleBooksProvider and bookChaptersProvider (leverages frontend + backend Redis caching)
 
 **Rate Limits:**
-- 100 subject lookups/day (uses 'bible-subject' rate limit key)
+- 50 subject lookups/day (uses `bible-subject` rate limit key)
 
 ### 5. Bible 101
 
