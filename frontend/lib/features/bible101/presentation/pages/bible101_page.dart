@@ -32,10 +32,20 @@ class _Bible101PageState extends ConsumerState<Bible101Page> {
     final bible101Data = await ref.read(bible101DataProvider.future);
     final progress = ref.read(bible101ProgressProvider);
 
+    // Get initial lesson ID
+    var lessonId = progress.currentLessonId ??
+        ref.read(bible101ProgressProvider.notifier).getNextLesson(bible101Data.sections);
+
+    // If cached lesson doesn't exist anymore, reset to first uncompleted lesson
+    if (lessonId != null && _findLesson(bible101Data.sections, lessonId) == null) {
+      lessonId = ref.read(bible101ProgressProvider.notifier).getNextLesson(bible101Data.sections);
+      if (lessonId != null) {
+        await ref.read(bible101ProgressProvider.notifier).setCurrentLesson(lessonId);
+      }
+    }
+
     setState(() {
-      // Resume at current lesson or get next uncompleted lesson
-      _currentLessonId = progress.currentLessonId ??
-          ref.read(bible101ProgressProvider.notifier).getNextLesson(bible101Data.sections);
+      _currentLessonId = lessonId;
       // Set initial expanded section to the one containing current lesson
       if (_currentLessonId != null) {
         _expandedSectionId = _findSectionForLesson(bible101Data.sections, _currentLessonId!)?.id;

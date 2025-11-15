@@ -181,7 +181,7 @@ router.post('/subject-verses', authenticateToken, async (req, res, next) => {
       throw new ConflictError(`Rate limit exceeded: You can request ${RATE_LIMITS.BIBLE_SUBJECT} subject verse lookups per day`);
     }
 
-    // Get user's recent verse guide history to avoid repetition (last 60 verses)
+    // Get user's recent verse guide history to avoid repetition (last 90 verses)
     const recentVerses = await prisma.verseGuideHistory.findMany({
       where: {
         userId: req.user!.id,
@@ -189,7 +189,7 @@ router.post('/subject-verses', authenticateToken, async (req, res, next) => {
       orderBy: {
         createdAt: 'desc',
       },
-      take: 60,
+      take: 90,
       select: {
         verseRef: true,
       },
@@ -257,7 +257,7 @@ router.post('/subject-chapters', authenticateToken, async (req, res, next) => {
       throw new ConflictError(`Rate limit exceeded: You can request ${RATE_LIMITS.BIBLE_SUBJECT} subject lookups per day`);
     }
 
-    // Get user's recent chapter guide history to avoid repetition (last 60 chapters)
+    // Get user's recent chapter guide history to avoid repetition (last 90 chapters)
     const recentChapters = await prisma.chapterGuideHistory.findMany({
       where: {
         userId: req.user!.id,
@@ -265,7 +265,7 @@ router.post('/subject-chapters', authenticateToken, async (req, res, next) => {
       orderBy: {
         createdAt: 'desc',
       },
-      take: 60,
+      take: 90,
       select: {
         chapterRef: true,
       },
@@ -368,4 +368,3 @@ function buildBookFactsAndCrossRefs(bookName: string) {
     crossRefs: meta.approvedCrossRefs ?? [],
   };
 }
-

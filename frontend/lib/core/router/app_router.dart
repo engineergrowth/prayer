@@ -15,6 +15,7 @@ import '../../features/concerts/presentation/pages/concerts_page.dart';
 import '../../features/account/presentation/pages/account_page.dart';
 import '../../features/account/presentation/pages/support_feedback_page.dart';
 import '../../features/bible101/presentation/pages/bible101_page.dart';
+import '../../features/mini_courses/presentation/pages/mini_courses_page.dart';
 import '../../features/profile/presentation/pages/profile_edit_page.dart';
 import '../../features/explore/presentation/pages/about_page.dart';
 
@@ -188,6 +189,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'bible101',
             builder: (context, state) => const Bible101Page(),
+          ),
+          GoRoute(
+            path: 'mini-courses',
+            builder: (context, state) => const MiniCoursesPage(),
           ),
 
           // Concerts route

@@ -16,6 +16,22 @@ final bible101ProgressProvider = StateNotifierProvider<Bible101ProgressNotifier,
   return Bible101ProgressNotifier();
 });
 
+final bible101CompletedProvider = FutureProvider<bool>((ref) async {
+  final progress = ref.watch(bible101ProgressProvider);
+  final data = await ref.watch(bible101DataProvider.future);
+
+  final totalLessons = data.sections.fold<int>(
+    0,
+    (count, section) => count + section.lessons.length,
+  );
+
+  if (totalLessons == 0) {
+    return false;
+  }
+
+  return progress.completedLessonIds.length >= totalLessons;
+});
+
 class Bible101Progress {
   final Set<String> completedLessonIds;
   final String? currentLessonId;

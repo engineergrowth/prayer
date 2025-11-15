@@ -146,12 +146,12 @@ All models use UUIDs as primary keys and include `createdAt`/`updatedAt` timesta
 
 #### VerseGuideHistory
 - `userId`, `verseRef`, `verseText`, `subject` (topic/mood searched), `type` ("topic" or "mood"), `createdAt`
-- Used to exclude last 60 verses in subject verse lookups (backend endpoint exists, no frontend UI currently)
+- Used to exclude last 90 verses in subject verse lookups (backend endpoint exists, no frontend UI currently)
 - Indexed on `userId, createdAt` and `userId, verseRef`
 
 #### ChapterGuideHistory
 - `userId`, `chapterRef` (e.g., "Romans 8"), `subject` (topic/mood searched), `type` ("topic" or "mood"), `createdAt`
-- Used to exclude last 60 chapters shown to avoid repetition in Chapter Guide
+- Used to exclude last 90 chapters shown to avoid repetition in Chapter Guide
 - Indexed on `userId, createdAt` and `userId, chapterRef`
 - Migration file: `backend/prisma/migrations/add_chapter_guide_history.sql`
 
@@ -243,14 +243,14 @@ AI-generated responses are cached for **30 days** to reduce API calls and improv
 - **Caching**: Not currently cached
 
 #### 3. Subject Verses (`generateSubjectVerses`)
-- **Input**: Subject (topic or mood), type ("topic" or "mood"), user translation, excluded verses (last 60)
+- **Input**: Subject (topic or mood), type ("topic" or "mood"), user translation, excluded verses (last 90)
 - **Output**: JSON with exactly 1 verse: `{ subject, type, verses: [{ ref, text }] }`
 - **Temperature**: 0.5
 - **Requirements**: Protestant canon only, prefer user's translation, avoid excluded verses, no commentary
 - **Note**: Backend endpoint exists (`/api/bible/subject-verses`) but no frontend UI currently implemented
 
 #### 4. Chapter Guide / Subject Chapters (`generateSubjectChapters`)
-- **Input**: Subject (topic or mood), type ("topic" or "mood"), user translation, excluded chapters (last 60)
+- **Input**: Subject (topic or mood), type ("topic" or "mood"), user translation, excluded chapters (last 90)
 - **Output**: JSON with exactly 1 chapter: `{ subject, type, chapters: [{ ref }] }`
 - **Temperature**: 0.5
 - **Requirements**: Protestant canon only, avoid excluded chapters, returns chapter reference only (e.g., "Romans 8")
@@ -861,8 +861,8 @@ Content management system for admins to manage:
 
 **Flow:**
 1. User clicks topic or mood card
-2. Backend fetches last 60 chapters shown (from ChapterGuideHistory)
-3. Calls AI to get 1 relevant chapter (excludes those 60)
+2. Backend fetches last 90 chapters shown (from ChapterGuideHistory)
+3. Calls AI to get 1 relevant chapter (excludes those 90)
 4. Calls `generateChapterBackground` for Jump Start data
    - Literary genre, book structure, textual/historical context
    - 3 combined questions (blend of study and reflection, not separated)
@@ -978,13 +978,13 @@ Content management system for admins to manage:
 - Query: `ORDER BY createdAt DESC LIMIT 15`
 
 **Subject Verses:**
-- Excludes last 60 verses (from VerseGuideHistory table)
-- Query: `ORDER BY createdAt DESC LIMIT 60`
+- Excludes last 90 verses (from VerseGuideHistory table)
+- Query: `ORDER BY createdAt DESC LIMIT 90`
 - Backend endpoint exists but no frontend UI currently
 
 **Chapter Guide:**
-- Excludes last 60 chapters (from ChapterGuideHistory table)
-- Query: `ORDER BY createdAt DESC LIMIT 60`
+- Excludes last 90 chapters (from ChapterGuideHistory table)
+- Query: `ORDER BY createdAt DESC LIMIT 90`
 
 ### 3. User Preferences & Profile
 
@@ -1246,7 +1246,7 @@ Specific codes for moderation errors:
 - Ensures ~1.5 days of unique verses at 10/day limit
 
 **Subject Verses:**
-- Excludes last 60 verses (from VerseGuideHistory)
+- Excludes last 90 verses (from VerseGuideHistory)
 - Ensures variety for topic/mood searches (backend endpoint only, no frontend UI)
 
 ### Literary Genre Derivation
