@@ -18,6 +18,7 @@ import '../../features/bible101/presentation/pages/bible101_page.dart';
 import '../../features/mini_courses/presentation/pages/mini_courses_page.dart';
 import '../../features/profile/presentation/pages/profile_edit_page.dart';
 import '../../features/explore/presentation/pages/about_page.dart';
+import '../../features/reflect/presentation/pages/reflect_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authStateProvider);
@@ -102,6 +103,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
         routes: [
           // Reflect tab routes
+          GoRoute(
+            path: 'reflect',
+            builder: (context, state) => const ReflectPage(),
+          ),
           GoRoute(
             path: 'reflect/create',
             builder: (context, state) => const Scaffold(

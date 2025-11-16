@@ -34,7 +34,7 @@ This document provides comprehensive information about the Christ Growth applica
 - **Daily Reflections**: AI-powered reflections with personalized Bible verse responses
 - **Bible Study**: Full Bible reader with translations, verse notes, and AI-powered study tools
 - **Chapter Guide**: Topic/mood-based chapter recommendations with "Jump Start" backgrounds and direct navigation to Bible reader
-- **Content Discovery**: Books, concerts, and educational content (Bible 101)
+- **Content Discovery**: Books, concerts, and scalable Mini-Courses (Bible 101 and future intros)
 
 The app uses a **monorepo** structure with:
 - **Frontend**: Flutter mobile/web app
@@ -327,9 +327,10 @@ frontend/lib/
 │   ├── auth/             # Firebase authentication
 │   ├── bible/            # Bible reader, chapter content, notes
 │   ├── bible101/         # Bible 101 educational content
+│   ├── mini_courses/     # Mini-Courses hub (list + routing)
 │   ├── books/            # Book listings, details
 │   ├── concerts/          # Concert listings, details
-│   ├── explore/           # Explore menu (account, bible101, books, etc.)
+│   ├── explore/           # Explore menu (books, concerts, mini-courses entry, etc.)
 │   ├── home/             # Landing/home page
 │   ├── main/              # Bottom navigation, tab navigator
 │   ├── nav/               # Chapter Guide (topics/moods)
@@ -348,8 +349,9 @@ frontend/lib/
 
 ### Navigation
 
-- **Bottom Navigation**: 5 tabs (Pray, Reflect, Bible, Nav, Explore)
-  - Tab order: Pray (index 0), Reflect (1), Bible (2), Nav (3), Explore (4)
+- **Bottom Navigation**: 5 tabs (Pray, Verse, Bible, Nav, Explore)
+  - Tab order: Pray (index 0), Verse of the Day (1), Bible (2), Nav (3), Explore (4)
+  - Reflect now lives inside the Explore → More menu so the Verse tab can showcase the new daily artwork
   - ChapterContentPage uses index 2 (Bible tab) to keep highlight correct when reading chapters
 - **GoRouter**: Deep linking, route guards, navigation state
 - **IndexedStack**: Preserves tab state (doesn't rebuild on switch)
@@ -375,7 +377,7 @@ frontend/lib/
 - **Removed Sections**: Prayer Activity and Study Tools (no longer displayed)
 
 #### About Page (Explore Tab → More → About)
-- **Quick Links**: Same white cards as the Explore landing page linking to Books, Concerts, Bible 101, Account, and this About screen
+- **Quick Links**: Same white cards as the Explore landing page linking to Books, Concerts, Mini-Courses, Account, and this About screen
 - **App News & Updates**:
   - Cards pull from `/api/app/news` (backed by the `AppNews` table)
   - Each entry shows title, date, body, and optional CTA link
@@ -383,6 +385,12 @@ frontend/lib/
   - Cards sourced from `/api/app/attributions`
   - Used for Bible translation copyright lines and future partner credits
 - **Admin Management**: Non-dev changes made via the dashboard pages `/dashboard/app-news` and `/dashboard/app-attributions`
+
+#### Mini-Courses Page (Explore Tab → More → Mini-Courses)
+- **Purpose**: Acts as a scalable hub for entry-level lessons; the More tab now links here instead of launching Bible 101 directly.
+- **Layout**: SafeArea + `ListView.separated` with the shared `MoreMenuCard` styling so all course entries match the Explore cards.
+- **Bible 101 Tile**: Described as “An intro to get you started with reading the Bible” and navigates to `/main/bible101`. Shows a green checkmark when `bible101CompletedProvider` reports that all lessons are finished (progress stored via `SharedPreferences`).
+- **Expandability**: Add future courses by appending to `_courses` inside `MiniCoursesPage`; each item can route to its own screen while reusing the same UI.
 
 #### Profile Edit Page
 - **Dual Purpose**:
@@ -417,6 +425,13 @@ frontend/lib/
 - **Bottom Sheet**: `ChapterGuideBottomSheet` with literary genre, summary, leading context, themes, study/reflection prompts, and refreshed disclaimer text (“…spend time with the passage itself and invite the Holy Spirit to lead your understanding”)
 - **Read Full Chapter Button**: Navigates to Bible reader at the recommended chapter via `context.push('/main/bible/chapter/{chapterId}')`
 - **Backend Endpoint**: `/api/bible/subject-chapters` (returns 1 chapter with background)
+
+#### Verse of the Day Tab
+- **Purpose**: Daily landing tab (2nd in bottom navigation) that surfaces the globally selected verse rendered in the user’s preferred translation.
+- **Visuals**: Uses the same curated gallery and Google Fonts as the verse sharing sheet. Each device stores a random background + font per day (refresh with the dice button) so the verse feels fresh without affecting the shared reference.
+- **Content**: Shows the verse reference, text, translation tag, and contextual date copy with a gradient overlay on the artwork card.
+- **Actions**: Pull-to-refresh fetches the latest verse; “Share this verse” opens the existing `VerseSharingSheet` for customization before exporting.
+- **Data Source**: `/api/bible/verse-of-day` (see Backend > Bible endpoints) which locks the verse for the entire community and renders text via the requesting user’s translation setting.
 
 #### Bible Reader
 - **Chapter View**: Formatted verses, superscript numbers, section titles, cross-references

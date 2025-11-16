@@ -6,7 +6,7 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Redirect to Reflect page (tab index 1)
+    // Redirect to Verse of the Day tab (index 1)
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.go('/main?tab=1');
     });

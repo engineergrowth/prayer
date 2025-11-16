@@ -27,6 +27,13 @@ class ExplorePage extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               MoreMenuCard(
+                icon: Icons.auto_awesome_outlined,
+                title: 'Reflect',
+                subtitle: 'Guided responses with scripture',
+                onTap: () => context.go('/main/reflect'),
+              ),
+              const SizedBox(height: 16),
+              MoreMenuCard(
                 icon: Icons.library_books_outlined,
                 title: 'Books',
                 subtitle: 'Recommended reading',

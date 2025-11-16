@@ -1,12 +1,13 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { getBibleBooks, getBookChapters, getChapterContent, getAvailableVersions } from '../lib/bible';
+import { getBibleBooks, getBookChapters, getChapterContent, getAvailableVersions, getVerseText } from '../lib/bible';
 import { authenticateToken } from '../middleware/auth';
 import { getPrismaClient } from '../lib/database';
 import { generateBibleExplore, generateSubjectVerses, generateSubjectChapters, generateChapterBackground } from '../lib/ai';
 import { getBookMetadata } from '../lib/data/bible_metadata';
 import { checkRateLimit, incrementRateLimit, getRedisClient, RATE_LIMITS } from '../lib/redis';
 import { ConflictError } from '../middleware/errorHandler';
+import { getOrCreateVerseOfDay } from '../lib/verseOfDay';
 
 const router = Router();
 
@@ -77,6 +78,26 @@ router.get('/chapters/:chapterId', authenticateToken, async (req, res, next) => 
     const version = await getUserBibleVersion(req.user?.id);
     const content = await getChapterContent(chapterId, version);
     res.json(content);
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * Get the shared Verse of the Day, rendered in the user's preferred translation
+ */
+router.get('/verse-of-day', authenticateToken, async (req, res, next) => {
+  try {
+    const verseOfDay = await getOrCreateVerseOfDay(new Date());
+    const translation = await getUserBibleVersion(req.user?.id);
+    const verseText = await getVerseText(verseOfDay.verseRef, translation);
+
+    res.json({
+      date: verseOfDay.date.toISOString(),
+      verseRef: verseOfDay.verseRef,
+      translation,
+      verseText,
+    });
   } catch (error) {
     next(error);
   }

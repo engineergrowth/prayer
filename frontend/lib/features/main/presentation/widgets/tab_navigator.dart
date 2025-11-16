@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../reflect/presentation/pages/reflect_page.dart';
 import '../../../prayer/presentation/pages/prayer_page.dart';
 import '../../../bible/presentation/pages/bible_page.dart';
 import '../../../nav/presentation/pages/nav_page.dart';
 import '../../../explore/presentation/pages/explore_page.dart';
+import '../../../verse_of_day/presentation/pages/verse_of_day_page.dart';
 
 class TabNavigator extends StatelessWidget {
   final int currentIndex;
@@ -22,7 +22,7 @@ class TabNavigator extends StatelessWidget {
       index: currentIndex,
       children: [
         PrayerPage(isActive: currentIndex == 0), // Pass active state to PrayerPage
-        ReflectPage(),
+        const VerseOfDayPage(),
         BiblePage(),
         NavPage(),
         ExplorePage(),

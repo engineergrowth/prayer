@@ -3,8 +3,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
+
+import 'verse_share_theme.dart';
 
 class VerseSharingSheet extends StatefulWidget {
   final String verseReference;
@@ -25,96 +26,17 @@ class VerseSharingSheet extends StatefulWidget {
 class _VerseSharingSheetState extends State<VerseSharingSheet> {
   final GlobalKey _previewKey = GlobalKey();
 
-  // Available background images (matching the cropped images in assets)
-  final List<String> _backgroundImages = [
-    'assets/images/1_Cropped.jpg',
-    'assets/images/2_Cropped.jpg',
-    'assets/images/3_Cropped.jpg',
-    'assets/images/5_Cropped.jpg',
-    'assets/images/7_Cropped.jpg',
-    'assets/images/9_Cropped.jpg',
-    'assets/images/10_Cropped.jpg',
-    'assets/images/11_Cropped.jpg',
-    'assets/images/12_Cropped.jpg',
-    'assets/images/15_Cropped.jpg',
-    'assets/images/16_Cropped.jpg',
-    'assets/images/18_Cropped.jpg',
-    'assets/images/19_Cropped.jpg',
-    'assets/images/20_Cropped.jpg',
-  ];
-
-  // Font options
-  final List<String> _fontNames = [
-    'Literata', // Already used in app
-    'Cormorant Garamond', // Elegant serif
-    'Crimson Text', // Classic readable
-    'Playfair Display', // High-contrast elegant
-    'Montserrat', // Modern sans-serif
-  ];
-
   int _selectedBackgroundIndex = 0;
   int _selectedFontIndex = 0;
   bool _isSharing = false;
 
   TextStyle _getSelectedFont(double fontSize, {FontWeight? fontWeight, Color? color}) {
-    final textShadows = [
-      Shadow(
-        color: Colors.black.withOpacity(0.3),
-        blurRadius: 6,
-        offset: Offset.zero,
-      ),
-    ];
-
-    switch (_selectedFontIndex) {
-      case 0:
-        return GoogleFonts.literata(
-          fontSize: fontSize,
-          fontWeight: fontWeight ?? FontWeight.w600,
-          color: color ?? Colors.white,
-          height: 1.5,
-          shadows: textShadows,
-        );
-      case 1:
-        return GoogleFonts.cormorantGaramond(
-          fontSize: fontSize,
-          fontWeight: fontWeight ?? FontWeight.w600,
-          color: color ?? Colors.white,
-          height: 1.5,
-          shadows: textShadows,
-        );
-      case 2:
-        return GoogleFonts.crimsonText(
-          fontSize: fontSize,
-          fontWeight: fontWeight ?? FontWeight.w600,
-          color: color ?? Colors.white,
-          height: 1.5,
-          shadows: textShadows,
-        );
-      case 3:
-        return GoogleFonts.playfairDisplay(
-          fontSize: fontSize,
-          fontWeight: fontWeight ?? FontWeight.w600,
-          color: color ?? Colors.white,
-          height: 1.5,
-          shadows: textShadows,
-        );
-      case 4:
-        return GoogleFonts.montserrat(
-          fontSize: fontSize,
-          fontWeight: fontWeight ?? FontWeight.w600,
-          color: color ?? Colors.white,
-          height: 1.5,
-          shadows: textShadows,
-        );
-      default:
-        return GoogleFonts.literata(
-          fontSize: fontSize,
-          fontWeight: fontWeight ?? FontWeight.w600,
-          color: color ?? Colors.white,
-          height: 1.5,
-          shadows: textShadows,
-        );
-    }
+    return VerseShareTheme.textStyleForIndex(
+      _selectedFontIndex,
+      fontSize,
+      fontWeight: fontWeight,
+      color: color,
+    );
   }
 
   Future<void> _shareVerse() async {
@@ -258,7 +180,7 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
                                   children: [
                                     // Background image
                                     Image.asset(
-                                      _backgroundImages[_selectedBackgroundIndex],
+                                VerseShareTheme.backgroundImages[_selectedBackgroundIndex],
                                       fit: BoxFit.cover,
                                     ),
 
@@ -334,7 +256,7 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
                       height: 80,
                       child: ListView.builder(
                         scrollDirection: Axis.horizontal,
-                        itemCount: _backgroundImages.length,
+                        itemCount: VerseShareTheme.backgroundImages.length,
                         itemBuilder: (context, index) {
                           final isSelected = index == _selectedBackgroundIndex;
                           return GestureDetector(
@@ -370,7 +292,7 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
                               child: ClipRRect(
                                 borderRadius: BorderRadius.circular(10),
                                 child: Image.asset(
-                                  _backgroundImages[index],
+                                VerseShareTheme.backgroundImages[index],
                                   fit: BoxFit.cover,
                                 ),
                               ),
@@ -395,7 +317,7 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children: List.generate(_fontNames.length, (index) {
+                      children: List.generate(VerseShareTheme.fontNames.length, (index) {
                         final isSelected = index == _selectedFontIndex;
                         return GestureDetector(
                           onTap: () {
@@ -421,7 +343,7 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
                               ),
                             ),
                             child: Text(
-                              _fontNames[index],
+                              VerseShareTheme.fontNames[index],
                               style: _getSelectedFont(
                                 14,
                                 fontWeight: FontWeight.w600,

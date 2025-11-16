@@ -65,7 +65,7 @@ class BottomNavigation extends StatelessWidget {
                   padding: EdgeInsets.only(bottom: 4),
                   child: Icon(Icons.auto_awesome, size: 24),
                 ),
-                label: 'Reflect',
+                label: 'Verse',
               ),
               BottomNavigationBarItem(
                 icon: Padding(

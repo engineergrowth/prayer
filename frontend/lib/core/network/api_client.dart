@@ -307,6 +307,10 @@ class ApiClient {
     });
   }
 
+  Future<Response> getVerseOfDay() async {
+    return _dio.get('/bible/verse-of-day');
+  }
+
   // Concerts endpoints
   Future<Response> getConcerts() async {
     return _dio.get('/concerts');

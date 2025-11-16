@@ -350,6 +350,14 @@ model VerseGuideHistory {
   @@index([userId, verseRef])
 }
 
+model VerseOfDay {
+  id        String   @id @default(uuid())
+  date      DateTime @unique
+  verseRef  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 model ChapterGuideHistory {
   id            String   @id @default(uuid())
   userId        String
