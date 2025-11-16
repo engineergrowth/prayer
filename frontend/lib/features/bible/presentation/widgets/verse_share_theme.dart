@@ -1,6 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+class VerseShareStyle {
+  final String label;
+  final MainAxisAlignment mainAxisAlignment;
+  final CrossAxisAlignment crossAxisAlignment;
+  final TextAlign verseTextAlign;
+  final TextAlign referenceTextAlign;
+  final bool referenceBelowVerse;
+  final EdgeInsets padding;
+  final double verseFontScale;
+  final double referenceFontScale;
+  final double spacing;
+
+  const VerseShareStyle({
+    required this.label,
+    required this.mainAxisAlignment,
+    required this.crossAxisAlignment,
+    required this.verseTextAlign,
+    required this.referenceTextAlign,
+    required this.referenceBelowVerse,
+    required this.padding,
+    this.verseFontScale = 1.0,
+    this.referenceFontScale = 1.0,
+    this.spacing = 16,
+  });
+}
+
 class VerseShareTheme {
   static const backgroundImages = [
     'assets/images/1_Cropped.jpg',
@@ -25,6 +51,48 @@ class VerseShareTheme {
     'Crimson Text',
     'Playfair Display',
     'Montserrat',
+  ];
+
+  static const styles = [
+    VerseShareStyle(
+      label: '1',
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      verseTextAlign: TextAlign.left,
+      referenceTextAlign: TextAlign.left,
+      referenceBelowVerse: false,
+      padding: EdgeInsets.all(32),
+    ),
+    VerseShareStyle(
+      label: '2',
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      verseTextAlign: TextAlign.center,
+      referenceTextAlign: TextAlign.center,
+      referenceBelowVerse: true,
+      padding: EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+      verseFontScale: 1.1,
+    ),
+    VerseShareStyle(
+      label: '3',
+      mainAxisAlignment: MainAxisAlignment.end,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      verseTextAlign: TextAlign.right,
+      referenceTextAlign: TextAlign.right,
+      referenceBelowVerse: false,
+      padding: EdgeInsets.fromLTRB(32, 32, 32, 40),
+    ),
+    VerseShareStyle(
+      label: '4',
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      verseTextAlign: TextAlign.left,
+      referenceTextAlign: TextAlign.left,
+      referenceBelowVerse: true,
+      padding: EdgeInsets.symmetric(horizontal: 28, vertical: 36),
+      verseFontScale: 1.2,
+      spacing: 20,
+    ),
   ];
 
   static TextStyle textStyleForIndex(

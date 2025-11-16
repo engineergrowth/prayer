@@ -1,9 +1,13 @@
+import 'dart:io';
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/models/verse_of_day.dart';
@@ -21,16 +25,29 @@ class VerseOfDayPage extends ConsumerStatefulWidget {
 class _VerseOfDayPageState extends ConsumerState<VerseOfDayPage> {
   static const _prefsKeyPrefix = 'verse_of_day_visual_';
   final Random _random = Random();
+  final GlobalKey _cardKey = GlobalKey();
 
   String? _appearanceKey;
   int _backgroundIndex = 0;
   int _fontIndex = 0;
+  int _styleIndex = 0;
   bool _appearanceReady = false;
+  bool _isSharingQuick = false;
 
   SharedPreferences get _prefs => getIt<SharedPreferences>();
 
-  Future<void> _ensureAppearance(DateTime date) async {
-    final key = _dateKey(date);
+  String _appearanceStorageKey(VerseOfDay verse) => verse.verseRef;
+
+  int _randomStyleIndex() {
+    final total = VerseShareTheme.styles.length;
+    if (total <= 1) {
+      return 0;
+    }
+    return _random.nextInt(total);
+  }
+
+  Future<void> _ensureAppearance(VerseOfDay verse) async {
+    final key = _appearanceStorageKey(verse);
     if (_appearanceKey == key && _appearanceReady) {
       return;
     }
@@ -38,15 +55,30 @@ class _VerseOfDayPageState extends ConsumerState<VerseOfDayPage> {
     final stored = _prefs.getString('$_prefsKeyPrefix$key');
     int backgroundIndex;
     int fontIndex;
+    int styleIndex;
 
     if (stored != null) {
       final parts = stored.split('|');
       backgroundIndex = int.tryParse(parts.isNotEmpty ? parts[0] : '') ?? 0;
       fontIndex = int.tryParse(parts.length > 1 ? parts[1] : '') ?? 0;
+      styleIndex = parts.length > 2
+          ? int.tryParse(parts[2]) ?? _randomStyleIndex()
+          : _randomStyleIndex();
+      if (parts.length <= 2) {
+        await _prefs.setString(
+          '$_prefsKeyPrefix$key',
+          '$backgroundIndex|$fontIndex|$styleIndex',
+        );
+      }
     } else {
-      backgroundIndex = _random.nextInt(VerseShareTheme.backgroundImages.length);
+      backgroundIndex =
+          _random.nextInt(VerseShareTheme.backgroundImages.length);
       fontIndex = _random.nextInt(VerseShareTheme.fontNames.length);
-      await _prefs.setString('$_prefsKeyPrefix$key', '$backgroundIndex|$fontIndex');
+      styleIndex = _randomStyleIndex();
+      await _prefs.setString(
+        '$_prefsKeyPrefix$key',
+        '$backgroundIndex|$fontIndex|$styleIndex',
+      );
     }
 
     if (!mounted) return;
@@ -54,41 +86,154 @@ class _VerseOfDayPageState extends ConsumerState<VerseOfDayPage> {
       _appearanceKey = key;
       _backgroundIndex = backgroundIndex;
       _fontIndex = fontIndex;
+      _styleIndex = styleIndex;
       _appearanceReady = true;
     });
   }
 
-  Future<void> _shuffleAppearance(DateTime date) async {
-    final key = _dateKey(date);
-    final backgroundIndex = _random.nextInt(VerseShareTheme.backgroundImages.length);
-    final fontIndex = _random.nextInt(VerseShareTheme.fontNames.length);
-    await _prefs.setString('$_prefsKeyPrefix$key', '$backgroundIndex|$fontIndex');
+  List<Widget> _buildStyledChildren(
+    VerseShareStyle style,
+    VerseOfDay verse,
+    TextStyle baseTextStyle,
+  ) {
+    Alignment _alignmentFromTextAlign(TextAlign align) {
+      switch (align) {
+        case TextAlign.center:
+          return Alignment.center;
+        case TextAlign.right:
+          return Alignment.centerRight;
+        case TextAlign.left:
+        default:
+          return Alignment.centerLeft;
+      }
+    }
 
-    if (!mounted) return;
-    setState(() {
-      _appearanceKey = key;
-      _backgroundIndex = backgroundIndex;
-      _fontIndex = fontIndex;
-      _appearanceReady = true;
-    });
+    Widget _alignText({
+      required String text,
+      required TextStyle styleOverride,
+      required TextAlign align,
+    }) {
+      return Align(
+        alignment: _alignmentFromTextAlign(align),
+        child: Text(
+          text,
+          style: styleOverride,
+          textAlign: align,
+        ),
+      );
+    }
+
+    final reference = _alignText(
+      text: verse.verseRef,
+      align: style.referenceTextAlign,
+      styleOverride: baseTextStyle.copyWith(
+        fontSize: 18 * style.referenceFontScale,
+        color: Colors.white.withOpacity(0.9),
+      ),
+    );
+
+    final verseWidget = _alignText(
+      text: verse.verseText,
+      align: style.verseTextAlign,
+      styleOverride: baseTextStyle.copyWith(
+        fontSize: 26 * style.verseFontScale,
+        height: 1.45,
+      ),
+    );
+
+    final verseBlock = Flexible(child: verseWidget);
+
+    final translation = _alignText(
+      text: verse.translation,
+      align: style.referenceTextAlign,
+      styleOverride: baseTextStyle.copyWith(
+        fontSize: 15,
+        letterSpacing: 1.5,
+        color: Colors.white70,
+      ),
+    );
+
+    final List<Widget> children = [];
+
+    if (style.referenceBelowVerse) {
+      children.addAll([
+        verseBlock,
+        SizedBox(height: style.spacing),
+        reference,
+      ]);
+    } else {
+      children.addAll([
+        reference,
+        SizedBox(height: style.spacing),
+        verseBlock,
+      ]);
+    }
+
+    children.addAll([
+      SizedBox(height: style.spacing),
+      translation,
+    ]);
+
+    return children;
   }
 
-  void _scheduleAppearance(DateTime date) {
-    final key = _dateKey(date);
+  void _primeAppearance(VerseOfDay verse) {
+    final key = _appearanceStorageKey(verse);
     if (_appearanceKey == key && _appearanceReady) {
       return;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _ensureAppearance(date);
+      _ensureAppearance(verse);
     });
   }
 
-  String _dateKey(DateTime date) {
-    final local = date.toLocal();
-    return '${local.year}-${local.month}-${local.day}';
+  Future<void> _shareCurrentCard(VerseOfDay verse) async {
+    if (_isSharingQuick) return;
+    final boundary =
+        _cardKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+    if (boundary == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Preview not ready yet.')),
+      );
+      return;
+    }
+
+    setState(() {
+      _isSharingQuick = true;
+    });
+
+    try {
+      final image = await boundary.toImage(pixelRatio: 2.0);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (byteData == null) {
+        throw Exception('Unable to capture verse card.');
+      }
+
+      final pngBytes = byteData.buffer.asUint8List();
+      final tempDir = await getTemporaryDirectory();
+      final file = File(
+        '${tempDir.path}/verse-of-day-${DateTime.now().millisecondsSinceEpoch}.png',
+      );
+      await file.writeAsBytes(pngBytes);
+
+      await Share.shareXFiles(
+        [XFile(file.path)],
+        text: '${verse.verseRef} · ${verse.translation}',
+      );
+    } catch (error) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Unable to share verse: $error')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSharingQuick = false;
+        });
+      }
+    }
   }
 
-  void _showShareSheet(VerseOfDay verse) {
+  void _showCustomizeSheet(VerseOfDay verse) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -99,6 +244,9 @@ class _VerseOfDayPageState extends ConsumerState<VerseOfDayPage> {
           verseReference: verse.verseRef,
           verseText: verse.verseText,
           bibleVersion: verse.translation,
+          initialBackgroundIndex: _backgroundIndex,
+          initialFontIndex: _fontIndex,
+          initialStyleIndex: _styleIndex,
         ),
       ),
     );
@@ -106,6 +254,8 @@ class _VerseOfDayPageState extends ConsumerState<VerseOfDayPage> {
 
   Widget _buildVerseCard(VerseOfDay verse) {
     final backgroundAsset = VerseShareTheme.backgroundImages[_backgroundIndex];
+    final style =
+        VerseShareTheme.styles[_styleIndex % VerseShareTheme.styles.length];
     final textStyle = VerseShareTheme.textStyleForIndex(
       _fontIndex,
       24,
@@ -114,19 +264,18 @@ class _VerseOfDayPageState extends ConsumerState<VerseOfDayPage> {
 
     return AspectRatio(
       aspectRatio: 3 / 4,
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(32),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.15),
-              blurRadius: 30,
-              offset: const Offset(0, 20),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(32),
+      child: RepaintBoundary(
+        key: _cardKey,
+        child: Container(
+          decoration: BoxDecoration(
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.15),
+                blurRadius: 30,
+                offset: const Offset(0, 20),
+              ),
+            ],
+          ),
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -147,35 +296,15 @@ class _VerseOfDayPageState extends ConsumerState<VerseOfDayPage> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.all(32.0),
+                padding: style.padding,
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      verse.verseRef,
-                      style: textStyle.copyWith(
-                        fontSize: 20,
-                        color: Colors.white.withOpacity(0.9),
-                      ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      verse.verseText,
-                      style: textStyle.copyWith(
-                        fontSize: 26,
-                        height: 1.5,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      verse.translation,
-                      style: textStyle.copyWith(
-                        fontSize: 16,
-                        letterSpacing: 1.5,
-                        color: Colors.white70,
-                      ),
-                    ),
-                  ],
+                  mainAxisAlignment: style.mainAxisAlignment,
+                  crossAxisAlignment: style.crossAxisAlignment,
+                  children: _buildStyledChildren(
+                    style,
+                    verse,
+                    textStyle,
+                  ),
                 ),
               ),
             ],
@@ -185,9 +314,70 @@ class _VerseOfDayPageState extends ConsumerState<VerseOfDayPage> {
     );
   }
 
-  Widget _buildContent(VerseOfDay verse) {
-    final formattedDate = DateFormat('MMMM d, yyyy').format(verse.date.toLocal());
+  Widget _buildActionButton({
+    required String label,
+    required IconData icon,
+    required VoidCallback? onPressed,
+    bool loading = false,
+  }) {
+    final primary = Theme.of(context).colorScheme.primary;
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            primary,
+            primary.withOpacity(0.85),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: primary.withOpacity(0.3),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: ElevatedButton(
+        onPressed: loading ? null : onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          shadowColor: Colors.transparent,
+          padding: const EdgeInsets.symmetric(vertical: 20),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
+        ),
+        child: loading
+            ? const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: Colors.white,
+                ),
+              )
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, color: Colors.white),
+                  const SizedBox(width: 12),
+                  Text(
+                    label,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
 
+  Widget _buildContent(VerseOfDay verse) {
     return RefreshIndicator(
       onRefresh: () async {
         ref.invalidate(verseOfDayProvider);
@@ -205,65 +395,20 @@ class _VerseOfDayPageState extends ConsumerState<VerseOfDayPage> {
                   color: Theme.of(context).colorScheme.primary,
                 ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Same verse for our community, shown in your preferred translation.',
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: const Color(0xFF4B5563),
-                ),
-          ),
           const SizedBox(height: 24),
           _buildVerseCard(verse),
           const SizedBox(height: 24),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    formattedDate,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: const Color(0xFF6B7280),
-                        ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Background • ${VerseShareTheme.fontNames[_fontIndex]}',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: const Color(0xFF9CA3AF),
-                        ),
-                  ),
-                ],
-              ),
-              IconButton(
-                onPressed: () => _shuffleAppearance(verse.date),
-                style: IconButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-                ),
-                icon: Icon(
-                  Icons.casino,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                tooltip: 'Shuffle look',
-              ),
-            ],
+          _buildActionButton(
+            label: _isSharingQuick ? 'Sharing...' : 'Share',
+            icon: Icons.ios_share,
+            onPressed: () => _shareCurrentCard(verse),
+            loading: _isSharingQuick,
           ),
-          const SizedBox(height: 24),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: () => _showShareSheet(verse),
-              icon: const Icon(Icons.share),
-              label: const Text('Share this verse'),
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 18),
-                textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
-            ),
+          const SizedBox(height: 16),
+          _buildActionButton(
+            label: 'Customize & Share',
+            icon: Icons.tune,
+            onPressed: () => _showCustomizeSheet(verse),
           ),
         ],
       ),
@@ -277,7 +422,7 @@ class _VerseOfDayPageState extends ConsumerState<VerseOfDayPage> {
     return SafeArea(
       child: verseAsync.when(
         data: (verse) {
-          _scheduleAppearance(verse.date);
+          _primeAppearance(verse);
           if (!_appearanceReady) {
             return const Center(child: CircularProgressIndicator());
           }
@@ -299,7 +444,10 @@ class _VerseOfDayPageState extends ConsumerState<VerseOfDayPage> {
               const SizedBox(height: 8),
               Text(
                 '$error',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.grey),
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(color: Colors.grey),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),

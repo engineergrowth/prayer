@@ -11,12 +11,18 @@ class VerseSharingSheet extends StatefulWidget {
   final String verseReference;
   final String verseText;
   final String? bibleVersion;
+  final int? initialBackgroundIndex;
+  final int? initialFontIndex;
+  final int? initialStyleIndex;
 
   const VerseSharingSheet({
     super.key,
     required this.verseReference,
     required this.verseText,
     this.bibleVersion,
+    this.initialBackgroundIndex,
+    this.initialFontIndex,
+    this.initialStyleIndex,
   });
 
   @override
@@ -28,15 +34,128 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
 
   int _selectedBackgroundIndex = 0;
   int _selectedFontIndex = 0;
+  int _selectedStyleIndex = 0;
   bool _isSharing = false;
 
-  TextStyle _getSelectedFont(double fontSize, {FontWeight? fontWeight, Color? color}) {
+  @override
+  void initState() {
+    super.initState();
+    _selectedBackgroundIndex = widget.initialBackgroundIndex ?? 0;
+    _selectedFontIndex = widget.initialFontIndex ?? 0;
+    _selectedStyleIndex = widget.initialStyleIndex ?? 0;
+  }
+
+  TextStyle _getSelectedFont(double fontSize,
+      {FontWeight? fontWeight, Color? color}) {
     return VerseShareTheme.textStyleForIndex(
       _selectedFontIndex,
       fontSize,
       fontWeight: fontWeight,
       color: color,
     );
+  }
+
+  VerseShareStyle get _currentStyle {
+    final styles = VerseShareTheme.styles;
+    if (styles.isEmpty) {
+      return const VerseShareStyle(
+        label: 'Default',
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        verseTextAlign: TextAlign.center,
+        referenceTextAlign: TextAlign.center,
+        referenceBelowVerse: true,
+        padding: EdgeInsets.all(24),
+      );
+    }
+    return styles[_selectedStyleIndex % styles.length];
+  }
+
+  Alignment _alignmentFromTextAlign(TextAlign align) {
+    switch (align) {
+      case TextAlign.center:
+        return Alignment.center;
+      case TextAlign.right:
+        return Alignment.centerRight;
+      case TextAlign.left:
+      default:
+        return Alignment.centerLeft;
+    }
+  }
+
+  List<Widget> _buildStyledChildren() {
+    final style = _currentStyle;
+    final baseTextStyle = _getSelectedFont(24, fontWeight: FontWeight.w600);
+
+    Widget _styledText({
+      required String text,
+      required TextStyle textStyle,
+      required TextAlign align,
+    }) {
+      return Align(
+        alignment: _alignmentFromTextAlign(align),
+        child: Text(
+          text,
+          style: textStyle,
+          textAlign: align,
+        ),
+      );
+    }
+
+    final reference = _styledText(
+      text: widget.bibleVersion != null
+          ? '${widget.verseReference} (${widget.bibleVersion})'
+          : widget.verseReference,
+      textStyle: baseTextStyle.copyWith(
+        fontSize: 18 * style.referenceFontScale,
+        color: Colors.white.withOpacity(0.9),
+      ),
+      align: style.referenceTextAlign,
+    );
+
+    final verseWidget = _styledText(
+      text: '"${widget.verseText}"',
+      textStyle: baseTextStyle.copyWith(
+        fontSize: 26 * style.verseFontScale,
+        height: 1.45,
+      ),
+      align: style.verseTextAlign,
+    );
+
+    final verseBlock = Flexible(child: verseWidget);
+
+    final brand = _styledText(
+      text: 'Christ Growth App',
+      textStyle: baseTextStyle.copyWith(
+        fontSize: 13,
+        color: Colors.white70,
+        letterSpacing: 1.2,
+      ),
+      align: style.referenceTextAlign,
+    );
+
+    final List<Widget> children = [];
+
+    if (style.referenceBelowVerse) {
+      children.addAll([
+        verseBlock,
+        SizedBox(height: style.spacing),
+        reference,
+      ]);
+    } else {
+      children.addAll([
+        reference,
+        SizedBox(height: style.spacing),
+        verseBlock,
+      ]);
+    }
+
+    children.addAll([
+      SizedBox(height: style.spacing),
+      brand,
+    ]);
+
+    return children;
   }
 
   Future<void> _shareVerse() async {
@@ -55,7 +174,8 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
       final Uint8List pngBytes = byteData!.buffer.asUint8List();
 
       // Check file size for debugging
-      print('Image size: ${(pngBytes.length / 1024 / 1024).toStringAsFixed(2)} MB');
+      print(
+          'Image size: ${(pngBytes.length / 1024 / 1024).toStringAsFixed(2)} MB');
 
       // Create XFile from bytes (works on all platforms including web)
       final xFile = XFile.fromData(
@@ -67,7 +187,8 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
       // Share the file
       await Share.shareXFiles(
         [xFile],
-        text: '${widget.verseReference}\n\n"${widget.verseText}"\n\nShared via Christ Growth',
+        text:
+            '${widget.verseReference}\n\n"${widget.verseText}"\n\nShared via Christ Growth',
       );
     } catch (e) {
       print('Error sharing verse: $e');
@@ -122,7 +243,10 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                            color: Theme.of(context)
+                                .colorScheme
+                                .primary
+                                .withOpacity(0.1),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Icon(
@@ -135,10 +259,13 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
                         Expanded(
                           child: Text(
                             'Share Verse',
-                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleLarge
+                                ?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
                           ),
                         ),
                       ],
@@ -149,19 +276,21 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
                     Text(
                       'Preview',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: const Color(0xFF111827),
-                      ),
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF111827),
+                          ),
                     ),
                     const SizedBox(height: 12),
 
                     Center(
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 400, maxHeight: 500),
+                        constraints:
+                            const BoxConstraints(maxWidth: 400, maxHeight: 500),
                         child: RepaintBoundary(
                           key: _previewKey,
                           child: AspectRatio(
-                            aspectRatio: 4 / 5, // Instagram portrait ratio (0.8)
+                            aspectRatio:
+                                4 / 5, // Instagram portrait ratio (0.8)
                             child: Container(
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(16),
@@ -180,7 +309,8 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
                                   children: [
                                     // Background image
                                     Image.asset(
-                                VerseShareTheme.backgroundImages[_selectedBackgroundIndex],
+                                      VerseShareTheme.backgroundImages[
+                                          _selectedBackgroundIndex],
                                       fit: BoxFit.cover,
                                     ),
 
@@ -200,35 +330,13 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
 
                                     // Verse text
                                     Padding(
-                                      padding: const EdgeInsets.all(20.0),
+                                      padding: _currentStyle.padding,
                                       child: Column(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        crossAxisAlignment: CrossAxisAlignment.center,
-                                        children: [
-                                          Flexible(
-                                            child: Text(
-                                              '"${widget.verseText}"',
-                                              style: _getSelectedFont(16),
-                                              textAlign: TextAlign.center,
-                                              maxLines: 8,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 12),
-                                          Text(
-                                            widget.bibleVersion != null
-                                                ? '${widget.verseReference} (${widget.bibleVersion})'
-                                                : widget.verseReference,
-                                            style: _getSelectedFont(14, fontWeight: FontWeight.w700),
-                                            textAlign: TextAlign.center,
-                                          ),
-                                          const SizedBox(height: 8),
-                                          Text(
-                                            'Christ Growth App',
-                                            style: _getSelectedFont(11, fontWeight: FontWeight.w500),
-                                            textAlign: TextAlign.center,
-                                          ),
-                                        ],
+                                        mainAxisAlignment:
+                                            _currentStyle.mainAxisAlignment,
+                                        crossAxisAlignment:
+                                            _currentStyle.crossAxisAlignment,
+                                        children: _buildStyledChildren(),
                                       ),
                                     ),
                                   ],
@@ -246,9 +354,9 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
                     Text(
                       'Choose Background',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: const Color(0xFF111827),
-                      ),
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF111827),
+                          ),
                     ),
                     const SizedBox(height: 12),
 
@@ -292,7 +400,7 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
                               child: ClipRRect(
                                 borderRadius: BorderRadius.circular(10),
                                 child: Image.asset(
-                                VerseShareTheme.backgroundImages[index],
+                                  VerseShareTheme.backgroundImages[index],
                                   fit: BoxFit.cover,
                                 ),
                               ),
@@ -308,16 +416,17 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
                     Text(
                       'Choose Font',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: const Color(0xFF111827),
-                      ),
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF111827),
+                          ),
                     ),
                     const SizedBox(height: 12),
 
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children: List.generate(VerseShareTheme.fontNames.length, (index) {
+                      children: List.generate(VerseShareTheme.fontNames.length,
+                          (index) {
                         final isSelected = index == _selectedFontIndex;
                         return GestureDetector(
                           onTap: () {
@@ -359,6 +468,75 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
 
                     const SizedBox(height: 32),
 
+                    Text(
+                      'Layout Style',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF111827),
+                          ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
+                      children:
+                          List.generate(VerseShareTheme.styles.length, (index) {
+                        final style = VerseShareTheme.styles[index];
+                        final isSelected = index == _selectedStyleIndex;
+                        return GestureDetector(
+                          onTap: () {
+                            setState(() {
+                              _selectedStyleIndex = index;
+                            });
+                          },
+                          child: Container(
+                            width: 72,
+                            height: 72,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Colors.white,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: isSelected
+                                    ? Theme.of(context).colorScheme.primary
+                                    : const Color(0xFFE5E7EB),
+                                width: 2,
+                              ),
+                              boxShadow: isSelected
+                                  ? [
+                                      BoxShadow(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .primary
+                                            .withOpacity(0.25),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                            child: Text(
+                              style.label,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleLarge
+                                  ?.copyWith(
+                                    color: isSelected
+                                        ? Colors.white
+                                        : const Color(0xFF111827),
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+
+                    const SizedBox(height: 32),
+
                     // Share button
                     SizedBox(
                       width: double.infinity,
@@ -369,13 +547,19 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
                             end: Alignment.bottomRight,
                             colors: [
                               Theme.of(context).colorScheme.primary,
-                              Theme.of(context).colorScheme.primary.withOpacity(0.85),
+                              Theme.of(context)
+                                  .colorScheme
+                                  .primary
+                                  .withOpacity(0.85),
                             ],
                           ),
                           borderRadius: BorderRadius.circular(16),
                           boxShadow: [
                             BoxShadow(
-                              color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .primary
+                                  .withOpacity(0.3),
                               blurRadius: 12,
                               offset: const Offset(0, 4),
                             ),
@@ -408,10 +592,13 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
                                     const SizedBox(width: 12),
                                     Text(
                                       'Share Verse',
-                                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium
+                                          ?.copyWith(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.w600,
+                                          ),
                                     ),
                                   ],
                                 ),

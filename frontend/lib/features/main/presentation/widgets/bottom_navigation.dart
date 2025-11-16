@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class BottomNavigation extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
-  
+
   const BottomNavigation({
     super.key,
     required this.currentIndex,

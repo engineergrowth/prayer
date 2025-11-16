@@ -23,7 +23,7 @@ class ExplorePage extends StatelessWidget {
                       color: Theme.of(context).colorScheme.primary,
                       letterSpacing: -0.5,
                       fontSize: 32,
-                ),
+                    ),
               ),
               const SizedBox(height: 24),
               MoreMenuCard(

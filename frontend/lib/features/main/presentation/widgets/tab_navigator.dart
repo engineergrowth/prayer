@@ -21,7 +21,8 @@ class TabNavigator extends StatelessWidget {
     return IndexedStack(
       index: currentIndex,
       children: [
-        PrayerPage(isActive: currentIndex == 0), // Pass active state to PrayerPage
+        PrayerPage(
+            isActive: currentIndex == 0), // Pass active state to PrayerPage
         const VerseOfDayPage(),
         BiblePage(),
         NavPage(),

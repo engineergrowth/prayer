@@ -93,7 +93,6 @@ router.get('/verse-of-day', authenticateToken, async (req, res, next) => {
     const verseText = await getVerseText(verseOfDay.verseRef, translation);
 
     res.json({
-      date: verseOfDay.date.toISOString(),
       verseRef: verseOfDay.verseRef,
       translation,
       verseText,

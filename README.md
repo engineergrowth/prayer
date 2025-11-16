@@ -149,6 +149,10 @@ All models use UUIDs as primary keys and include `createdAt`/`updatedAt` timesta
 - Used to exclude last 90 verses in subject verse lookups (backend endpoint exists, no frontend UI currently)
 - Indexed on `userId, createdAt` and `userId, verseRef`
 
+#### VerseOfDay
+- `date` (UTC date, unique), `verseRef` (e.g., "John 3:16"), `createdAt`, `updatedAt`
+- Stores exactly one authoritative verse reference per calendar day so all clients display the same passage while still rendering text in the user’s saved translation.
+
 #### ChapterGuideHistory
 - `userId`, `chapterRef` (e.g., "Romans 8"), `subject` (topic/mood searched), `type` ("topic" or "mood"), `createdAt`
 - Used to exclude last 90 chapters shown to avoid repetition in Chapter Guide
@@ -333,6 +337,7 @@ frontend/lib/
 │   ├── explore/           # Explore menu (books, concerts, mini-courses entry, etc.)
 │   ├── home/             # Landing/home page
 │   ├── main/              # Bottom navigation, tab navigator
+�   +-- verse_of_day/     # Verse of the Day tab (providers, UI)
 │   ├── nav/               # Chapter Guide (topics/moods)
 │   ├── prayer/            # Prayer requests, prayer tasks
 │   └── reflect/           # Reflections, AI responses
@@ -386,6 +391,10 @@ frontend/lib/
   - Used for Bible translation copyright lines and future partner credits
 - **Admin Management**: Non-dev changes made via the dashboard pages `/dashboard/app-news` and `/dashboard/app-attributions`
 
+#### More Menu (Explore Tab)
+- **Entry List**: Reflect, Books, Concerts, Mini-Courses, Account, and About are rendered with the shared `MoreMenuCard`.
+- **Reflect Shortcut**: The first card routes to `/main/reflect`, ensuring reflections remain discoverable after removing the dedicated bottom tab.
+
 #### Mini-Courses Page (Explore Tab → More → Mini-Courses)
 - **Purpose**: Acts as a scalable hub for entry-level lessons; the More tab now links here instead of launching Bible 101 directly.
 - **Layout**: SafeArea + `ListView.separated` with the shared `MoreMenuCard` styling so all course entries match the Explore cards.
@@ -428,9 +437,9 @@ frontend/lib/
 
 #### Verse of the Day Tab
 - **Purpose**: Daily landing tab (2nd in bottom navigation) that surfaces the globally selected verse rendered in the user’s preferred translation.
-- **Visuals**: Uses the same curated gallery and Google Fonts as the verse sharing sheet. Each device stores a random background + font per day (refresh with the dice button) so the verse feels fresh without affecting the shared reference.
-- **Content**: Shows the verse reference, text, translation tag, and contextual date copy with a gradient overlay on the artwork card.
-- **Actions**: Pull-to-refresh fetches the latest verse; “Share this verse” opens the existing `VerseSharingSheet` for customization before exporting.
+- **Visuals**: Uses the same curated gallery, fonts, and the new layout style presets as the verse sharing sheet. Each device stores a random background/font/style combo per verse so everyone sees the same scripture while their presentation feels personal.
+- **Content**: Shows the verse reference, text, and translation tag on top of the supplied background (no date stamp to avoid timezone confusion).
+- **Actions**: Pull-to-refresh fetches the latest verse; `Share as shown` exports the on-screen layout instantly, while `Customize & Share` opens the `VerseSharingSheet` with the same background/font/style preselected for optional tweaks.
 - **Data Source**: `/api/bible/verse-of-day` (see Backend > Bible endpoints) which locks the verse for the entire community and renders text via the requesting user’s translation setting.
 
 #### Bible Reader

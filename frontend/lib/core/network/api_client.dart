@@ -2,20 +2,20 @@ import 'package:dio/dio.dart';
 
 class ApiClient {
   final Dio _dio;
-  
+
   ApiClient(this._dio);
-  
+
   // Auth endpoints
   Future<Response> syncFirebaseUser({String? displayName}) async {
     return _dio.post('/auth/sync', data: {
       if (displayName != null) 'displayName': displayName,
     });
   }
-  
+
   Future<Response> logout() async {
     return _dio.post('/auth/logout');
   }
-  
+
   // User endpoints
   Future<Response> getMe() async {
     return _dio.get('/me');
@@ -40,21 +40,21 @@ class ApiClient {
       if (country != null) 'country': country,
     });
   }
-  
+
   // Reflection endpoints
   Future<Response> createReflection(String text) async {
     return _dio.post('/reflect/entries', data: {
       'text': text,
     });
   }
-  
+
   Future<Response> getReflections({int page = 1, int limit = 20}) async {
     return _dio.get('/reflect/entries', queryParameters: {
       'page': page,
       'limit': limit,
     });
   }
-  
+
   Future<Response> deleteReflection(String id) async {
     return _dio.delete('/reflect/entries/$id');
   }
@@ -63,19 +63,20 @@ class ApiClient {
     return _dio.get('/reflect/stats');
   }
 
-
   // Prayer endpoints
   Future<Response> getNextPrayerTask() async {
     return _dio.get('/prayer/tasks/next');
   }
-  
-  Future<Response> completePrayerMatch(String matchId, {String? message}) async {
+
+  Future<Response> completePrayerMatch(String matchId,
+      {String? message}) async {
     return _dio.post('/prayer/matches/$matchId/complete', data: {
       if (message != null && message.isNotEmpty) 'message': message,
     });
   }
-  
-  Future<Response> createPrayerRequest({required String details, String? title}) async {
+
+  Future<Response> createPrayerRequest(
+      {required String details, String? title}) async {
     final payload = <String, dynamic>{
       'details': details,
     };
@@ -86,7 +87,7 @@ class ApiClient {
 
     return _dio.post('/prayer/requests', data: payload);
   }
-  
+
   Future<Response> getPrayerMessages() async {
     return _dio.get('/prayer/requests/messages');
   }
@@ -95,7 +96,8 @@ class ApiClient {
     return _dio.post('/prayer/messages/$matchId/seen');
   }
 
-  Future<Response> getPrayerRequests({int page = 1, int limit = 20, bool mine = false}) async {
+  Future<Response> getPrayerRequests(
+      {int page = 1, int limit = 20, bool mine = false}) async {
     return _dio.get('/prayer/requests', queryParameters: {
       'page': page,
       'limit': limit,
@@ -103,15 +105,16 @@ class ApiClient {
       '_t': DateTime.now().millisecondsSinceEpoch, // Cache busting
     });
   }
-  
+
   Future<Response> getMyPrayerMatches({int page = 1, int limit = 20}) async {
     return _dio.get('/prayer/matches/mine', queryParameters: {
       'page': page,
       'limit': limit,
     });
   }
-  
-  Future<Response> reportPrayerRequest(String requestId, String reason, {String? description}) async {
+
+  Future<Response> reportPrayerRequest(String requestId, String reason,
+      {String? description}) async {
     return _dio.post('/prayer/report', data: {
       'requestId': requestId,
       'reason': reason,
@@ -119,13 +122,14 @@ class ApiClient {
     });
   }
 
-  Future<Response> reportPrayerMessage(String matchId, String reason, {String? description}) async {
+  Future<Response> reportPrayerMessage(String matchId, String reason,
+      {String? description}) async {
     return _dio.post('/prayer/messages/$matchId/report', data: {
       'reason': reason,
       if (description != null) 'description': description,
     });
   }
-  
+
   Future<Response> getPrayerTestimonys() async {
     return _dio.get('/prayer/requests/testimonys', queryParameters: {
       '_t': DateTime.now().millisecondsSinceEpoch, // Cache busting
@@ -154,7 +158,7 @@ class ApiClient {
       'bibleTranslation': version,
     });
   }
-  
+
   // Skip prayer request
   Future<Response> skipPrayerRequest(String requestId) async {
     return _dio.post('/prayer/skip', data: {
@@ -201,7 +205,7 @@ class ApiClient {
       if (email != null && email.isNotEmpty) 'email': email,
     });
   }
-  
+
   // Books endpoints
   Future<Response> getBooks() async {
     return _dio.get('/books');
@@ -215,7 +219,8 @@ class ApiClient {
 
   // Verse Notes endpoints
   Future<Response> getVerseNotes({String? chapterId}) async {
-    return _dio.get('/verse-notes', queryParameters: chapterId != null ? {'chapterId': chapterId} : null);
+    return _dio.get('/verse-notes',
+        queryParameters: chapterId != null ? {'chapterId': chapterId} : null);
   }
 
   Future<Response> createVerseNote({
