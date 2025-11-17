@@ -160,4 +160,36 @@ class VerseShareTheme {
         );
     }
   }
+
+  static double calculateVerseFontSize(
+    String text,
+    double baseSize, {
+    double styleScale = 1.0,
+  }) {
+    final length = text.length;
+    double multiplier = 1.0;
+
+    if (length > 420) {
+      multiplier = 0.6;
+    } else if (length > 360) {
+      multiplier = 0.68;
+    } else if (length > 320) {
+      multiplier = 0.75;
+    } else if (length > 260) {
+      multiplier = 0.82;
+    } else if (length > 210) {
+      multiplier = 0.9;
+    }
+
+    return baseSize * styleScale * multiplier;
+  }
+
+  static int maxLinesForText(String text) {
+    final length = text.length;
+    if (length > 440) return 12;
+    if (length > 380) return 11;
+    if (length > 320) return 10;
+    if (length > 260) return 9;
+    return 8;
+  }
 }

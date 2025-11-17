@@ -10,7 +10,7 @@ class MoreMenuCard extends StatelessWidget {
     this.trailing,
   });
 
-  final IconData icon;
+  final Widget icon;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
@@ -39,10 +39,12 @@ class MoreMenuCard extends StatelessWidget {
                 color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(
-                icon,
-                color: Theme.of(context).colorScheme.primary,
-                size: 28,
+              child: IconTheme(
+                data: IconThemeData(
+                  color: Theme.of(context).colorScheme.primary,
+                  size: 26,
+                ),
+                child: icon,
               ),
             ),
             const SizedBox(width: 16),

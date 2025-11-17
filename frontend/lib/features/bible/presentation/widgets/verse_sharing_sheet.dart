@@ -1,4 +1,5 @@
 import 'dart:ui' as ui;
+import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -91,6 +92,7 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
       required String text,
       required TextStyle textStyle,
       required TextAlign align,
+      int? maxLines,
     }) {
       return Align(
         alignment: _alignmentFromTextAlign(align),
@@ -98,6 +100,8 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
           text,
           style: textStyle,
           textAlign: align,
+          maxLines: maxLines,
+          overflow: maxLines != null ? TextOverflow.ellipsis : null,
         ),
       );
     }
@@ -113,16 +117,36 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
       align: style.referenceTextAlign,
     );
 
-    final verseWidget = _styledText(
-      text: '"${widget.verseText}"',
-      textStyle: baseTextStyle.copyWith(
-        fontSize: 26 * style.verseFontScale,
-        height: 1.45,
-      ),
-      align: style.verseTextAlign,
+    final verseFontSize = VerseShareTheme.calculateVerseFontSize(
+      widget.verseText,
+      26,
+      styleScale: style.verseFontScale,
     );
 
-    final verseBlock = Flexible(child: verseWidget);
+    final verseWidget = Align(
+      alignment: _alignmentFromTextAlign(style.verseTextAlign),
+      child: AutoSizeText(
+        '"${widget.verseText}"',
+        style: baseTextStyle.copyWith(
+          fontSize: verseFontSize,
+          height: 1.35,
+        ),
+        textAlign: style.verseTextAlign,
+        maxLines: VerseShareTheme.maxLinesForText(widget.verseText) + 1,
+        minFontSize: 12,
+        overflowReplacement: AutoSizeText(
+          '"${widget.verseText}"',
+          style: baseTextStyle.copyWith(
+            fontSize: 12,
+            height: 1.35,
+          ),
+          textAlign: style.verseTextAlign,
+          maxLines: 12,
+        ),
+      ),
+    );
+
+    final verseBlock = Expanded(child: verseWidget);
 
     final brand = _styledText(
       text: 'Christ Growth App',

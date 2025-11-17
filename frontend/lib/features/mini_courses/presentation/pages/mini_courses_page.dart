@@ -58,7 +58,7 @@ class MiniCoursesPage extends ConsumerWidget {
                 : false;
 
             return MoreMenuCard(
-              icon: course.icon,
+              icon: Icon(course.icon),
               title: course.title,
               subtitle: course.subtitle,
               onTap: () => context.go(course.route),

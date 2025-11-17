@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 class BottomNavigation extends StatelessWidget {
   final int currentIndex;
@@ -44,48 +45,48 @@ class BottomNavigation extends StatelessWidget {
               fontWeight: FontWeight.w500,
               height: 1.5,
             ),
-            items: const [
+            items: [
               BottomNavigationBarItem(
                 icon: Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(Icons.favorite_outline, size: 24),
+                  child: FaIcon(FontAwesomeIcons.handHoldingHeart, size: 22),
                 ),
                 activeIcon: Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(Icons.favorite, size: 24),
+                  child: FaIcon(FontAwesomeIcons.handHoldingHeart, size: 22),
                 ),
                 label: 'Pray',
               ),
               BottomNavigationBarItem(
                 icon: Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(Icons.auto_awesome_outlined, size: 24),
+                  child: FaIcon(FontAwesomeIcons.cross, size: 22),
                 ),
                 activeIcon: Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(Icons.auto_awesome, size: 24),
+                  child: FaIcon(FontAwesomeIcons.cross, size: 22),
                 ),
                 label: 'Verse',
               ),
               BottomNavigationBarItem(
                 icon: Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(Icons.menu_book_outlined, size: 24),
+                  child: FaIcon(FontAwesomeIcons.bookBible, size: 22),
                 ),
                 activeIcon: Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(Icons.menu_book, size: 24),
+                  child: FaIcon(FontAwesomeIcons.bookBible, size: 22),
                 ),
                 label: 'Bible',
               ),
               BottomNavigationBarItem(
                 icon: Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(Icons.explore_outlined, size: 24),
+                  child: FaIcon(FontAwesomeIcons.compass, size: 22),
                 ),
                 activeIcon: Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(Icons.explore, size: 24),
+                  child: FaIcon(FontAwesomeIcons.solidCompass, size: 22),
                 ),
                 label: 'Guide',
               ),

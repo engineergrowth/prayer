@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 
 import '../widgets/more_menu_card.dart';
@@ -27,42 +28,42 @@ class ExplorePage extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               MoreMenuCard(
-                icon: Icons.auto_awesome_outlined,
+                icon: const FaIcon(FontAwesomeIcons.wandMagicSparkles),
                 title: 'Reflect',
                 subtitle: 'Guided responses with scripture',
                 onTap: () => context.go('/main/reflect'),
               ),
               const SizedBox(height: 16),
               MoreMenuCard(
-                icon: Icons.library_books_outlined,
+                icon: const FaIcon(FontAwesomeIcons.book),
                 title: 'Books',
                 subtitle: 'Recommended reading',
                 onTap: () => context.go('/main/books'),
               ),
               const SizedBox(height: 16),
               MoreMenuCard(
-                icon: Icons.calendar_today_outlined,
+                icon: const FaIcon(FontAwesomeIcons.guitar),
                 title: 'Concerts',
                 subtitle: 'Live concert information',
                 onTap: () => context.go('/main/concerts'),
               ),
               const SizedBox(height: 16),
               MoreMenuCard(
-                icon: Icons.menu_book_outlined,
+                icon: const FaIcon(FontAwesomeIcons.chalkboardUser),
                 title: 'Mini-Courses',
                 subtitle: 'Intro lessons for beginners',
                 onTap: () => context.go('/main/mini-courses'),
               ),
               const SizedBox(height: 16),
               MoreMenuCard(
-                icon: Icons.person_outline,
+                icon: const FaIcon(FontAwesomeIcons.user),
                 title: 'Account',
                 subtitle: 'Manage your profile',
                 onTap: () => context.go('/main/account'),
               ),
               const SizedBox(height: 16),
               MoreMenuCard(
-                icon: Icons.info_outline,
+                icon: const FaIcon(FontAwesomeIcons.circleInfo),
                 title: 'About',
                 subtitle: 'App news and credits',
                 onTap: () => context.go('/main/about'),

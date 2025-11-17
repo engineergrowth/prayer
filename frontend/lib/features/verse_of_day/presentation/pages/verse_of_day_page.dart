@@ -1,11 +1,10 @@
-import 'dart:io';
 import 'dart:math';
 import 'dart:ui' as ui;
 
+import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -112,6 +111,7 @@ class _VerseOfDayPageState extends ConsumerState<VerseOfDayPage> {
       required String text,
       required TextStyle styleOverride,
       required TextAlign align,
+      int? maxLines,
     }) {
       return Align(
         alignment: _alignmentFromTextAlign(align),
@@ -119,6 +119,8 @@ class _VerseOfDayPageState extends ConsumerState<VerseOfDayPage> {
           text,
           style: styleOverride,
           textAlign: align,
+          maxLines: maxLines,
+          overflow: maxLines != null ? TextOverflow.ellipsis : null,
         ),
       );
     }
@@ -132,16 +134,36 @@ class _VerseOfDayPageState extends ConsumerState<VerseOfDayPage> {
       ),
     );
 
-    final verseWidget = _alignText(
-      text: verse.verseText,
-      align: style.verseTextAlign,
-      styleOverride: baseTextStyle.copyWith(
-        fontSize: 26 * style.verseFontScale,
-        height: 1.45,
+    final verseFontSize = VerseShareTheme.calculateVerseFontSize(
+      verse.verseText,
+      26,
+      styleScale: style.verseFontScale,
+    );
+
+    final verseWidget = Align(
+      alignment: _alignmentFromTextAlign(style.verseTextAlign),
+      child: AutoSizeText(
+        verse.verseText,
+        style: baseTextStyle.copyWith(
+          fontSize: verseFontSize,
+          height: 1.35,
+        ),
+        textAlign: style.verseTextAlign,
+        maxLines: VerseShareTheme.maxLinesForText(verse.verseText),
+        minFontSize: 12,
+        overflowReplacement: AutoSizeText(
+          verse.verseText,
+          style: baseTextStyle.copyWith(
+            fontSize: 12,
+            height: 1.35,
+          ),
+          textAlign: style.verseTextAlign,
+          maxLines: 12,
+        ),
       ),
     );
 
-    final verseBlock = Flexible(child: verseWidget);
+    final verseBlock = Expanded(child: verseWidget);
 
     final translation = _alignText(
       text: verse.translation,
@@ -210,14 +232,14 @@ class _VerseOfDayPageState extends ConsumerState<VerseOfDayPage> {
       }
 
       final pngBytes = byteData.buffer.asUint8List();
-      final tempDir = await getTemporaryDirectory();
-      final file = File(
-        '${tempDir.path}/verse-of-day-${DateTime.now().millisecondsSinceEpoch}.png',
+      final xFile = XFile.fromData(
+        pngBytes,
+        name: 'verse-of-day-${DateTime.now().millisecondsSinceEpoch}.png',
+        mimeType: 'image/png',
       );
-      await file.writeAsBytes(pngBytes);
 
       await Share.shareXFiles(
-        [XFile(file.path)],
+        [xFile],
         text: '${verse.verseRef} · ${verse.translation}',
       );
     } catch (error) {
