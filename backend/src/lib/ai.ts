@@ -423,7 +423,8 @@ function extractOpenAIText(response: OpenAI.Responses.Response): string {
     return outputText.trim();
   }
 
-  const firstContent = response.output?.[0]?.content?.[0];
+  const firstOutput = (response.output?.[0] ?? null) as any;
+  const firstContent = firstOutput?.content?.[0];
   if (firstContent && firstContent.type === 'output_text' && typeof firstContent.text === 'string') {
     return firstContent.text.trim();
   }

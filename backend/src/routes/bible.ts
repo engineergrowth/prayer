@@ -4,7 +4,7 @@ import { getBibleBooks, getBookChapters, getChapterContent, getAvailableVersions
 import { authenticateToken } from '../middleware/auth';
 import { getPrismaClient } from '../lib/database';
 import { generateBibleExplore, generateSubjectVerses } from '../lib/ai';
-import { checkRateLimit, incrementRateLimit, RATE_LIMITS } from '../lib/redis';
+import { checkRateLimit, getRedisClient, incrementRateLimit, RATE_LIMITS } from '../lib/redis';
 import { ConflictError } from '../middleware/errorHandler';
 import { getOrCreateVerseOfDay } from '../lib/verseOfDay';
 
@@ -259,4 +259,3 @@ router.post('/subject-verses', authenticateToken, async (req, res, next) => {
     next(error);
   }
 });
-

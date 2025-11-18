@@ -86,20 +86,22 @@ router.post('/tag-chapters', authenticateToken, async (req, res, next) => {
 
       if (totalChaptersForTag === 0) {
         // Tag doesn't exist at all
-        return res.status(404).json({
+        res.status(404).json({
           success: false,
           error: `No chapters found with tag "${tag}"`,
         });
+        return;
       }
 
       // Tag completed! Celebration time
-      return res.status(200).json({
+      res.status(200).json({
         success: false,
         completed: true,
         message: `You've completed all ${totalChaptersForTag} chapters for "${tag}"! 🎉`,
         chaptersCompleted: totalChaptersForTag,
         tag: tag,
       });
+      return;
     }
 
     // Pick random chapter from available (excluding recent history)
@@ -168,10 +170,11 @@ router.get('/tags/:category', authenticateToken, async (req, res, next) => {
 
     // Validate category
     if (!['topics', 'feelings', 'challenges', 'lifeStages'].includes(category)) {
-      return res.status(400).json({
+      res.status(400).json({
         success: false,
         error: 'Invalid category. Must be: topics, feelings, challenges, or lifeStages',
       });
+      return;
     }
 
     const prisma = getPrismaClient();
