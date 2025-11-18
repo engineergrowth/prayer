@@ -2,7 +2,7 @@ import { Prisma } from '@prisma/client';
 import { verseOfDayList } from './data/verse_of_day_list';
 import { getPrismaClient } from './database';
 
-const RECENT_VERSE_WINDOW = 30;
+const RECENT_VERSE_WINDOW = 180; // 6 months - with 1144 verses, ensures variety
 
 function normalizeDate(date: Date): Date {
   const normalized = new Date(date);

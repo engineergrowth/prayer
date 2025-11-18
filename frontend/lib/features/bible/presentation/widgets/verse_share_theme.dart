@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class VerseShareStyle {
@@ -28,22 +31,99 @@ class VerseShareStyle {
 }
 
 class VerseShareTheme {
-  static const backgroundImages = [
-    'assets/images/1_Cropped.jpg',
-    'assets/images/2_Cropped.jpg',
-    'assets/images/3_Cropped.jpg',
-    'assets/images/5_Cropped.jpg',
-    'assets/images/7_Cropped.jpg',
-    'assets/images/9_Cropped.jpg',
-    'assets/images/10_Cropped.jpg',
-    'assets/images/11_Cropped.jpg',
-    'assets/images/12_Cropped.jpg',
-    'assets/images/15_Cropped.jpg',
-    'assets/images/16_Cropped.jpg',
-    'assets/images/18_Cropped.jpg',
-    'assets/images/19_Cropped.jpg',
-    'assets/images/20_Cropped.jpg',
+  static const _backgroundFolder = 'assets/images/background';
+  static const _fallbackBackgrounds = [
+    'assets/images/transparentnowords.jpg',
+    'assets/images/whitenowords.jpg',
   ];
+
+  /// Maps translation codes to display-friendly names
+  static String getDisplayName(String translation) {
+    const displayNames = {
+      'NASB1995': 'NASB',
+      // Add more mappings here as needed
+    };
+    return displayNames[translation] ?? translation;
+  }
+
+  static List<String>? _backgroundCache;
+  static Future<List<String>>? _backgroundFuture;
+
+  static List<String> get backgroundImages =>
+      _backgroundCache ?? _fallbackBackgrounds;
+
+  static Future<List<String>> ensureBackgroundsLoaded() {
+    if (_backgroundCache != null) {
+      return Future.value(_backgroundCache);
+    }
+
+    _backgroundFuture ??= _loadBackgroundsFromManifest();
+    return _backgroundFuture!;
+  }
+
+  static Future<List<String>> _loadBackgroundsFromManifest() async {
+    final Set<String> backgrounds = {};
+
+    bool isBackgroundPath(String path) {
+      return path.startsWith('$_backgroundFolder/') &&
+          (path.toLowerCase().endsWith('.png') ||
+              path.toLowerCase().endsWith('.jpg') ||
+              path.toLowerCase().endsWith('.jpeg') ||
+              path.toLowerCase().endsWith('.webp'));
+    }
+
+    Future<void> loadFromBinaryManifest() async {
+      try {
+        final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+        for (final asset in manifest.listAssets()) {
+          if (isBackgroundPath(asset)) {
+            backgrounds.add(asset);
+          }
+        }
+      } catch (error) {
+        debugPrint('Verse share: failed to load AssetManifest binary: $error');
+      }
+    }
+
+    Future<void> loadFromJsonManifest() async {
+      try {
+        final manifestContent = await rootBundle.loadString('AssetManifest.json');
+        final Map<String, dynamic> manifestMap = json.decode(manifestContent);
+
+        for (final entry in manifestMap.entries) {
+          final key = entry.key;
+          if (isBackgroundPath(key)) {
+            backgrounds.add(key);
+          }
+
+          final value = entry.value;
+          if (value is List) {
+            for (final variant in value) {
+              if (variant is String && isBackgroundPath(variant)) {
+                backgrounds.add(variant);
+              }
+            }
+          }
+        }
+      } catch (error) {
+        debugPrint('Verse share: failed to load AssetManifest.json: $error');
+      }
+    }
+
+    await loadFromBinaryManifest();
+
+    if (backgrounds.isEmpty) {
+      await loadFromJsonManifest();
+    }
+
+    if (backgrounds.isNotEmpty) {
+      _backgroundCache = backgrounds.toList()..sort();
+    } else {
+      _backgroundCache = _fallbackBackgrounds;
+    }
+
+    return _backgroundCache!;
+  }
 
   static const fontNames = [
     'Literata',

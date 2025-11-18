@@ -38,12 +38,37 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
   int _selectedStyleIndex = 0;
   bool _isSharing = false;
 
+  List<String> get _backgrounds => VerseShareTheme.backgroundImages;
+
+  String? get _currentBackgroundAsset {
+    final backgrounds = _backgrounds;
+    if (backgrounds.isEmpty) {
+      return null;
+    }
+    return backgrounds[_selectedBackgroundIndex % backgrounds.length];
+  }
+
   @override
   void initState() {
     super.initState();
     _selectedBackgroundIndex = widget.initialBackgroundIndex ?? 0;
     _selectedFontIndex = widget.initialFontIndex ?? 0;
     _selectedStyleIndex = widget.initialStyleIndex ?? 0;
+    _loadBackgroundAssets();
+  }
+
+  void _loadBackgroundAssets() {
+    VerseShareTheme.ensureBackgroundsLoaded().then((_) {
+      if (!mounted) return;
+      final backgrounds = _backgrounds;
+      setState(() {
+        if (backgrounds.isEmpty) {
+          _selectedBackgroundIndex = 0;
+        } else {
+          _selectedBackgroundIndex %= backgrounds.length;
+        }
+      });
+    });
   }
 
   TextStyle _getSelectedFont(double fontSize,
@@ -108,7 +133,7 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
 
     final reference = _styledText(
       text: widget.bibleVersion != null
-          ? '${widget.verseReference} (${widget.bibleVersion})'
+          ? '${widget.verseReference} (${VerseShareTheme.getDisplayName(widget.bibleVersion!)})'
           : widget.verseReference,
       textStyle: baseTextStyle.copyWith(
         fontSize: 18 * style.referenceFontScale,
@@ -235,6 +260,9 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final backgrounds = _backgrounds;
+    final backgroundAsset = _currentBackgroundAsset;
+
     return Container(
       decoration: const BoxDecoration(
         color: Colors.white,
@@ -332,11 +360,13 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
                                   fit: StackFit.expand,
                                   children: [
                                     // Background image
-                                    Image.asset(
-                                      VerseShareTheme.backgroundImages[
-                                          _selectedBackgroundIndex],
-                                      fit: BoxFit.cover,
-                                    ),
+                                    if (backgroundAsset != null)
+                                      Image.asset(
+                                        backgroundAsset,
+                                        fit: BoxFit.cover,
+                                      )
+                                    else
+                                      Container(color: Colors.black),
 
                                     // Dark overlay for text readability
                                     Container(
@@ -453,55 +483,76 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
                     ),
                     const SizedBox(height: 12),
 
-                    SizedBox(
-                      height: 80,
-                      child: ListView.builder(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: VerseShareTheme.backgroundImages.length,
-                        itemBuilder: (context, index) {
-                          final isSelected = index == _selectedBackgroundIndex;
-                          return GestureDetector(
-                            onTap: () {
-                              setState(() {
-                                _selectedBackgroundIndex = index;
-                              });
-                            },
-                            child: Container(
-                              width: 80,
-                              margin: const EdgeInsets.only(right: 12),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: isSelected
-                                      ? Theme.of(context).colorScheme.primary
-                                      : const Color(0xFFE5E7EB),
-                                  width: isSelected ? 3 : 2,
+                    if (backgrounds.isEmpty)
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF3F4F6),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFE5E7EB)),
+                        ),
+                        child: const Text(
+                          'Add images to assets/images/background to see them here.',
+                          style: TextStyle(
+                            color: Color(0xFF6B7280),
+                            fontSize: 14,
+                          ),
+                        ),
+                      )
+                    else
+                      SizedBox(
+                        height: 80,
+                        child: ListView.builder(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: backgrounds.length,
+                          itemBuilder: (context, index) {
+                            final isSelected =
+                                index ==
+                                    _selectedBackgroundIndex %
+                                        backgrounds.length;
+                            return GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  _selectedBackgroundIndex = index;
+                                });
+                              },
+                              child: Container(
+                                width: 80,
+                                margin: const EdgeInsets.only(right: 12),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? Theme.of(context).colorScheme.primary
+                                        : const Color(0xFFE5E7EB),
+                                    width: isSelected ? 3 : 2,
+                                  ),
+                                  boxShadow: isSelected
+                                      ? [
+                                          BoxShadow(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .primary
+                                                .withOpacity(0.3),
+                                            blurRadius: 8,
+                                            offset: const Offset(0, 2),
+                                          ),
+                                        ]
+                                      : null,
                                 ),
-                                boxShadow: isSelected
-                                    ? [
-                                        BoxShadow(
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .primary
-                                              .withOpacity(0.3),
-                                          blurRadius: 8,
-                                          offset: const Offset(0, 2),
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(10),
-                                child: Image.asset(
-                                  VerseShareTheme.backgroundImages[index],
-                                  fit: BoxFit.cover,
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: Image.asset(
+                                    backgrounds[index],
+                                    fit: BoxFit.cover,
+                                  ),
                                 ),
                               ),
-                            ),
-                          );
-                        },
+                            );
+                          },
+                        ),
                       ),
-                    ),
 
                     const SizedBox(height: 28),
 

@@ -214,9 +214,9 @@ export default function ReviewStation() {
               <CardTitle className="text-xl">
                 {currentLog.user.displayName}
               </CardTitle>
-              <CardDescription className="space-y-1">
-                <div>{currentLog.user.email}</div>
-                <div className="flex items-center gap-2">
+              <div className="space-y-1">
+                <CardDescription>{currentLog.user.email}</CardDescription>
+                <CardDescription className="flex items-center gap-2">
                   <span>Warnings: {currentLog.user.moderationWarningCount}</span>
                   {currentLog.user.isBanned && (
                     <Badge variant="destructive" className="gap-1">
@@ -224,8 +224,8 @@ export default function ReviewStation() {
                       Currently Banned
                     </Badge>
                   )}
-                </div>
-              </CardDescription>
+                </CardDescription>
+              </div>
             </div>
             <div className="text-sm text-muted-foreground">
               {new Date(currentLog.createdAt).toLocaleString()}

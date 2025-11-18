@@ -32,7 +32,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Search, Eye, Loader2, AlertTriangle, CheckCircle2, UserX } from 'lucide-react';
+import { Search, Eye, Loader2, AlertTriangle, CheckCircle2, UserX, Flag } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';

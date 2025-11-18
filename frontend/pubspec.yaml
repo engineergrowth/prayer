@@ -82,6 +82,7 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/images/background/
     - assets/icons/
     - assets/bible101.json
     - assets/config.env

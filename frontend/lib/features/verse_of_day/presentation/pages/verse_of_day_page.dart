@@ -45,11 +45,25 @@ class _VerseOfDayPageState extends ConsumerState<VerseOfDayPage> {
     return _random.nextInt(total);
   }
 
+  @override
+  void initState() {
+    super.initState();
+    VerseShareTheme.ensureBackgroundsLoaded().then((_) {
+      if (mounted) {
+        setState(() {});
+      }
+    });
+  }
+
   Future<void> _ensureAppearance(VerseOfDay verse) async {
     final key = _appearanceStorageKey(verse);
     if (_appearanceKey == key && _appearanceReady) {
       return;
     }
+
+    await VerseShareTheme.ensureBackgroundsLoaded();
+    final backgrounds = VerseShareTheme.backgroundImages;
+    final hasBackgrounds = backgrounds.isNotEmpty;
 
     final stored = _prefs.getString('$_prefsKeyPrefix$key');
     int backgroundIndex;
@@ -69,15 +83,33 @@ class _VerseOfDayPageState extends ConsumerState<VerseOfDayPage> {
           '$backgroundIndex|$fontIndex|$styleIndex',
         );
       }
+
+      if (hasBackgrounds) {
+        backgroundIndex = backgroundIndex % backgrounds.length;
+      } else if (!hasBackgrounds) {
+        backgroundIndex = 0;
+      }
     } else {
       backgroundIndex =
-          _random.nextInt(VerseShareTheme.backgroundImages.length);
+          hasBackgrounds ? _random.nextInt(backgrounds.length) : 0;
       fontIndex = _random.nextInt(VerseShareTheme.fontNames.length);
       styleIndex = _randomStyleIndex();
       await _prefs.setString(
         '$_prefsKeyPrefix$key',
         '$backgroundIndex|$fontIndex|$styleIndex',
       );
+    }
+
+    final fontCount = VerseShareTheme.fontNames.length;
+    if (fontCount > 0) {
+      fontIndex = fontIndex % fontCount;
+    } else {
+      fontIndex = 0;
+    }
+
+    final styleCount = VerseShareTheme.styles.length;
+    if (styleCount > 0) {
+      styleIndex = styleIndex % styleCount;
     }
 
     if (!mounted) return;
@@ -166,7 +198,7 @@ class _VerseOfDayPageState extends ConsumerState<VerseOfDayPage> {
     final verseBlock = Expanded(child: verseWidget);
 
     final translation = _alignText(
-      text: verse.translation,
+      text: VerseShareTheme.getDisplayName(verse.translation),
       align: style.referenceTextAlign,
       styleOverride: baseTextStyle.copyWith(
         fontSize: 15,
@@ -240,7 +272,7 @@ class _VerseOfDayPageState extends ConsumerState<VerseOfDayPage> {
 
       await Share.shareXFiles(
         [xFile],
-        text: '${verse.verseRef} · ${verse.translation}',
+        text: '${verse.verseRef} · ${VerseShareTheme.getDisplayName(verse.translation)}',
       );
     } catch (error) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -275,9 +307,23 @@ class _VerseOfDayPageState extends ConsumerState<VerseOfDayPage> {
   }
 
   Widget _buildVerseCard(VerseOfDay verse) {
-    final backgroundAsset = VerseShareTheme.backgroundImages[_backgroundIndex];
-    final style =
-        VerseShareTheme.styles[_styleIndex % VerseShareTheme.styles.length];
+    final backgrounds = VerseShareTheme.backgroundImages;
+    final backgroundAsset = backgrounds.isNotEmpty
+        ? backgrounds[_backgroundIndex % backgrounds.length]
+        : null;
+
+    final styles = VerseShareTheme.styles;
+    final VerseShareStyle style = styles.isNotEmpty
+        ? styles[_styleIndex % styles.length]
+        : const VerseShareStyle(
+            label: 'Default',
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            verseTextAlign: TextAlign.center,
+            referenceTextAlign: TextAlign.center,
+            referenceBelowVerse: true,
+            padding: EdgeInsets.all(24),
+          );
     final textStyle = VerseShareTheme.textStyleForIndex(
       _fontIndex,
       24,
@@ -301,10 +347,13 @@ class _VerseOfDayPageState extends ConsumerState<VerseOfDayPage> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Image.asset(
-                backgroundAsset,
-                fit: BoxFit.cover,
-              ),
+              if (backgroundAsset != null)
+                Image.asset(
+                  backgroundAsset,
+                  fit: BoxFit.cover,
+                )
+              else
+                Container(color: Colors.black),
               Container(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
