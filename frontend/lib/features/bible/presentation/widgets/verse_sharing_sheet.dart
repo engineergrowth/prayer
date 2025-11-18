@@ -374,6 +374,75 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
 
                     const SizedBox(height: 28),
 
+                    Text(
+                      'Layout Style',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF111827),
+                          ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
+                      children:
+                          List.generate(VerseShareTheme.styles.length, (index) {
+                        final style = VerseShareTheme.styles[index];
+                        final isSelected = index == _selectedStyleIndex;
+                        return GestureDetector(
+                          onTap: () {
+                            setState(() {
+                              _selectedStyleIndex = index;
+                            });
+                          },
+                          child: Container(
+                            width: 72,
+                            height: 72,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Colors.white,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: isSelected
+                                    ? Theme.of(context).colorScheme.primary
+                                    : const Color(0xFFE5E7EB),
+                                width: 2,
+                              ),
+                              boxShadow: isSelected
+                                  ? [
+                                      BoxShadow(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .primary
+                                            .withOpacity(0.25),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                            child: Text(
+                              style.label,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleLarge
+                                  ?.copyWith(
+                                    color: isSelected
+                                        ? Colors.white
+                                        : const Color(0xFF111827),
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+
+                    const SizedBox(height: 28),
+
                     // Background selector
                     Text(
                       'Choose Background',
@@ -477,82 +546,14 @@ class _VerseSharingSheetState extends State<VerseSharingSheet> {
                             ),
                             child: Text(
                               VerseShareTheme.fontNames[index],
-                              style: _getSelectedFont(
+                              style: VerseShareTheme.textStyleForIndex(
+                                index,
                                 14,
                                 fontWeight: FontWeight.w600,
                                 color: isSelected
                                     ? Colors.white
                                     : const Color(0xFF111827),
                               ),
-                            ),
-                          ),
-                        );
-                      }),
-                    ),
-
-                    const SizedBox(height: 32),
-
-                    Text(
-                      'Layout Style',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFF111827),
-                          ),
-                    ),
-                    const SizedBox(height: 12),
-
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 12,
-                      children:
-                          List.generate(VerseShareTheme.styles.length, (index) {
-                        final style = VerseShareTheme.styles[index];
-                        final isSelected = index == _selectedStyleIndex;
-                        return GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              _selectedStyleIndex = index;
-                            });
-                          },
-                          child: Container(
-                            width: 72,
-                            height: 72,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? Theme.of(context).colorScheme.primary
-                                  : Colors.white,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: isSelected
-                                    ? Theme.of(context).colorScheme.primary
-                                    : const Color(0xFFE5E7EB),
-                                width: 2,
-                              ),
-                              boxShadow: isSelected
-                                  ? [
-                                      BoxShadow(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .primary
-                                            .withOpacity(0.25),
-                                        blurRadius: 10,
-                                        offset: const Offset(0, 4),
-                                      ),
-                                    ]
-                                  : null,
-                            ),
-                            child: Text(
-                              style.label,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleLarge
-                                  ?.copyWith(
-                                    color: isSelected
-                                        ? Colors.white
-                                        : const Color(0xFF111827),
-                                    fontWeight: FontWeight.w700,
-                                  ),
                             ),
                           ),
                         );

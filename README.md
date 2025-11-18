@@ -540,6 +540,8 @@ Christ Growth uses **SendGrid** for transactional email communication with users
 - `SENDGRID_FROM_EMAIL` - Sender email address (default: `team@christgrowth.com`)
 - `SENDGRID_FROM_NAME` - Sender display name (default: `Christ Growth`)
 - `SENDGRID_WELCOME_TEMPLATE_ID` - Template ID for welcome emails
+- `OPENAI_API_KEY` - Used for prayer request/message moderation (GPT-5 Nano)
+- `OPENAI_MODERATION_MODEL` (optional) - Override the default `gpt-5-nano` moderation model
 
 **Current Template:**
 - **Welcome Email Template ID**: `d-41edd67d17484622b30ef340d63b4bc1`

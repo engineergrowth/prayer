@@ -372,3 +372,51 @@ model ChapterGuideHistory {
 }
 
 // Removed Testimonies, TestimonyLike, and Comment models
+
+// --- Chapter Guide Models ---
+
+model ChapterTag {
+  id        String   @id @default(uuid())
+  chapter   String   // e.g., "Romans 8", "Psalm 23"
+  category  String   // "topics", "feelings", "challenges", "lifeStages"
+  tag       String   // e.g., "Anxiety", "Hope", "Sobriety"
+  createdAt DateTime @default(now())
+
+  @@index([tag])        // Fast lookups by tag (find all chapters with "Anxiety")
+  @@index([chapter])    // Fast lookups by chapter (find all tags for "Romans 8")
+  @@index([category])   // Fast lookups by category
+}
+
+model ChapterContent {
+  id             String   @id @default(uuid())
+  chapter        String   @unique // e.g., "Romans 8", "Psalm 23"
+  summary        String   @db.Text // 3-4 sentence summary of what happens in this chapter
+  leadingContext String   @db.Text // Summary of everything that led up to this chapter
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([chapter])
+}
+
+model ChapterQuestion {
+  id        String   @id @default(uuid())
+  chapter   String   @unique // e.g., "Romans 8", "Psalm 23"
+  questions Json     // Array of 3 reflection questions: ["q1", "q2", "q3"]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([chapter])
+}
+
+model TagChapterQuestion {
+  id        String   @id @default(uuid())
+  chapter   String   // e.g., "Romans 8", "Psalm 23"
+  tag       String   // e.g., "Anxiety", "Hope", "Sobriety"
+  questions Json     // Array of 3 tag-specific questions: ["q1", "q2", "q3"]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tag, chapter]) // Compound index for fast tag+chapter lookups
+  @@index([chapter])      // Also index chapter alone for queries
+  @@index([tag])          // Also index tag alone for queries
+}

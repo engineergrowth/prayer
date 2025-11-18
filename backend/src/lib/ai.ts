@@ -1,4 +1,11 @@
 import { getPrismaClient } from './database';
+import OpenAI from 'openai';
+
+const openAIClient = process.env.OPENAI_API_KEY
+  ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+  : null;
+
+const OPENAI_MODERATION_MODEL = process.env.OPENAI_MODERATION_MODEL || 'gpt-5-nano';
 
 export interface AIResponse {
   scriptureRef: string;
@@ -318,23 +325,6 @@ export async function generateBibleExplore(
   });
 }
 
-// Chapter background response (used by Chapter Guide)
-export interface BibleBackgroundResponse {
-  literaryGenre: string;
-  // Chapter-specific fields
-  chapterSummary?: string;
-  leadingUpToThis?: string;
-  keyThemes?: string[];
-  // Shared fields
-  crossReferences?: string[];
-  studyQuestions?: string[];
-  reflectionQuestions?: string[];
-  debatedPoints?: Array<{ topic: string; summary: string }>;
-  // Deprecated fields (no longer used, kept for backwards compatibility)
-  bookStructure?: string;
-  textualContext?: string;
-  historicalContext?: string;
-}
 /**
  * Generate 1 verse for a given subject (topic or mood)
  * Uses user's preferred translation when possible
@@ -421,101 +411,68 @@ export async function generateSubjectVerses(
   });
 }
 
-/**
- * Generate 1 chapter for a given subject (topic or mood)
- * Returns chapter reference only (no full chapter text - too long)
- * Excludes recently shown chapters to avoid repetition
- */
-export interface SubjectChaptersResponse {
-  subject: string;
-  type: 'topic' | 'mood';
-  chapters: Array<{ ref: string }>;
-}
-
-export async function generateSubjectChapters(
-  subject: string,
-  type: 'topic' | 'mood',
-  userTranslation: string,
-  excludedChapters: string[] = []
-): Promise<SubjectChaptersResponse> {
-  const projectId = 'gen-lang-client-0817718377';
-  const location = 'us-central1';
-  const model = 'gemini-2.5-flash-lite';
-
-  const excludedList = excludedChapters.length > 0
-    ? ` (avoid these recently used: ${excludedChapters.join(', ')})`
-    : '';
-
-  const prompt = `
-    You are a Bible chapter guide. Provide exactly 1 Bible CHAPTER relevant to this ${type}:
-    Subject: ${subject}${excludedList}
-
-    Requirements:
-    - Return exactly ONE distinct chapter from the Protestant canon (no apocrypha)
-    - Must include a canonical chapter reference like "Romans 8" or "John 3" (chapter only, no verse numbers)
-    - Choose a chapter that best matches the ${type} and provides full context for this topic/mood
-    - The chapter should be different from any excluded chapters
-    - Return ONLY the chapter reference (e.g., "Romans 8"), NOT the full text (chapters are too long)
-    - No commentary, no greetings, no extra prose
-
-    CRITICAL: Return ONLY valid JSON in this exact format and nothing else:
-    {
-      "subject": "${subject}",
-      "type": "${type}",
-      "chapters": [
-        { "ref": "Book Chapter" }
-      ]
-    }
-
-    Examples of valid chapter references:
-    - "Romans 8"
-    - "John 3"
-    - "Psalm 23"
-    - "Genesis 1"
-  `;
-
-  const url = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent?key=${process.env.VERTEX_AI_API_KEY}`;
-
-  return retryAICall(async () => {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.5, topK: 40, topP: 0.95, maxOutputTokens: 512 },
-      }),
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`Vertex AI API error: ${response.status} ${errorText}`);
-    }
-
-    const data = (await response.json()) as any;
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!text) throw new Error('No response text from Vertex AI');
-
-    try {
-      const jsonMatch = text.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) throw new Error('No JSON found in response');
-      const parsed = JSON.parse(jsonMatch[0]);
-      // Only take the first chapter (should be exactly 1)
-      const chapters = Array.isArray(parsed.chapters) ? parsed.chapters.slice(0, 1) : [];
-      return {
-        subject: parsed.subject || subject,
-        type: (parsed.type === 'mood' ? 'mood' : 'topic'),
-        chapters: chapters.map((c: any) => ({ ref: String(c.ref || '') })),
-      };
-    } catch (error) {
-      console.error('Failed to parse SubjectChapters response:', error);
-      throw new Error('Invalid response format from Vertex AI');
-    }
-  });
-}
 
 export interface PrayerModerationResponse {
   tier: 1 | 2 | 3; // 1=approved, 2=flagged, 3=rejected
   reasoning: string; // Brief explanation for logging/admin review
+}
+
+function extractOpenAIText(response: OpenAI.Responses.Response): string {
+  const outputText = (response as any).output_text as string | undefined;
+  if (outputText && outputText.trim()) {
+    return outputText.trim();
+  }
+
+  const firstContent = response.output?.[0]?.content?.[0];
+  if (firstContent && firstContent.type === 'output_text' && typeof firstContent.text === 'string') {
+    return firstContent.text.trim();
+  }
+
+  return '';
+}
+
+async function runOpenAIModerationPrompt(prompt: string): Promise<PrayerModerationResponse> {
+  if (!openAIClient) {
+    throw new Error('OpenAI client not configured');
+  }
+
+  const response = await openAIClient.responses.create({
+    model: OPENAI_MODERATION_MODEL,
+    input: prompt,
+  });
+
+  const text = extractOpenAIText(response);
+  if (!text) {
+    throw new Error('No response text from OpenAI moderation');
+  }
+
+  console.log('OpenAI moderation response:', text);
+
+  try {
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error('No JSON found in moderation response');
+    const parsed = JSON.parse(jsonMatch[0]);
+    const tier = typeof parsed.tier === 'number' ? parsed.tier : parseInt(parsed.tier, 10);
+
+    if (![1, 2, 3].includes(tier)) {
+      console.error('Invalid tier received from OpenAI moderation:', parsed.tier);
+      return {
+        tier: 2,
+        reasoning: 'Invalid moderation response - flagged for manual review',
+      };
+    }
+
+    return {
+      tier: tier as 1 | 2 | 3,
+      reasoning: String(parsed.reasoning || 'No reasoning provided'),
+    };
+  } catch (error) {
+    console.error('Failed to parse OpenAI moderation response:', error);
+    return {
+      tier: 2,
+      reasoning: 'Failed to parse moderation response - flagged for manual review',
+    };
+  }
 }
 
 /**
@@ -523,10 +480,6 @@ export interface PrayerModerationResponse {
  * Returns tier 1 (approved), 2 (flagged - ask user to revise), or 3 (rejected - severe violation)
  */
 export async function moderatePrayerRequest(requestText: string): Promise<PrayerModerationResponse> {
-  const projectId = 'gen-lang-client-0817718377';
-  const location = 'us-central1';
-  const model = 'gemini-2.5-flash-lite';
-
   const prompt = `
 You are a content moderator for a Christian prayer app. Your job is to classify prayer requests into 3 tiers:
 
@@ -568,63 +521,23 @@ Be conservative with Tier 3 - only use it for clearly malicious content.
 Most borderline cases should be Tier 2 (flagged for revision).
   `.trim();
 
-  const url = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent?key=${process.env.VERTEX_AI_API_KEY}`;
+  if (!openAIClient) {
+    console.warn('OpenAI API key missing - auto-approving prayer moderation');
+    return {
+      tier: 1,
+      reasoning: 'Moderation unavailable - request auto-approved',
+    };
+  }
 
-  return retryAICall(async () => {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.3, // Lower temperature for more consistent moderation
-          topK: 20,
-          topP: 0.9,
-          maxOutputTokens: 256,
-        },
-      }),
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`Vertex AI API error: ${response.status} ${errorText}`);
-    }
-
-    const data = (await response.json()) as any;
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!text) throw new Error('No response text from Vertex AI');
-
-    console.log('Prayer moderation response:', text);
-
-    try {
-      const jsonMatch = text.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) throw new Error('No JSON found in moderation response');
-      const parsed = JSON.parse(jsonMatch[0]);
-
-      const tier = typeof parsed.tier === 'number' ? parsed.tier : parseInt(parsed.tier, 10);
-
-      if (![1, 2, 3].includes(tier)) {
-        console.error('Invalid tier received:', parsed.tier);
-        // Default to Tier 2 (flagged) if we get an invalid response
-        return {
-          tier: 2,
-          reasoning: 'Invalid moderation response - flagged for manual review',
-        };
-      }
-
-      return {
-        tier: tier as 1 | 2 | 3,
-        reasoning: String(parsed.reasoning || 'No reasoning provided'),
-      };
-    } catch (error) {
-      console.error('Failed to parse moderation response:', error);
-      // If parsing fails, default to Tier 2 (safer than approving or rejecting)
-      return {
-        tier: 2,
-        reasoning: 'Failed to parse moderation response - flagged for manual review',
-      };
-    }
-  });
+  try {
+    return await retryAICall(() => runOpenAIModerationPrompt(prompt), 3, () => true);
+  } catch (error) {
+    console.error('OpenAI moderation failed, auto-approving prayer request:', error);
+    return {
+      tier: 1,
+      reasoning: 'Moderation unavailable - request auto-approved',
+    };
+  }
 }
 
 /**
@@ -636,10 +549,6 @@ export async function moderatePrayerMessage(
   prayerRequestText: string,
   encouragementMessage: string
 ): Promise<PrayerModerationResponse> {
-  const projectId = 'gen-lang-client-0817718377';
-  const location = 'us-central1';
-  const model = 'gemini-2.5-flash-lite';
-
   const prompt = `
 You are a content moderator for a Christian prayer app. A user just prayed for someone else's prayer request and wants to leave an encouragement message. Your job is to classify the message into 3 tiers:
 
@@ -690,211 +599,21 @@ Most borderline cases should be Tier 2 (flagged for revision).
 Generic encouragement like "Prayed!" or "God bless you" should be Tier 1 (approved).
   `.trim();
 
-  const url = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent?key=${process.env.VERTEX_AI_API_KEY}`;
+  if (!openAIClient) {
+    console.warn('OpenAI API key missing - auto-approving prayer message moderation');
+    return {
+      tier: 1,
+      reasoning: 'Moderation unavailable - message auto-approved',
+    };
+  }
 
-  return retryAICall(async () => {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.3, // Lower temperature for more consistent moderation
-          topK: 20,
-          topP: 0.9,
-          maxOutputTokens: 256,
-        },
-      }),
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`Vertex AI API error: ${response.status} ${errorText}`);
-    }
-
-    const data = (await response.json()) as any;
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!text) throw new Error('No response text from Vertex AI');
-
-    console.log('Prayer message moderation response:', text);
-
-    try {
-      const jsonMatch = text.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) throw new Error('No JSON found in moderation response');
-      const parsed = JSON.parse(jsonMatch[0]);
-
-      const tier = typeof parsed.tier === 'number' ? parsed.tier : parseInt(parsed.tier, 10);
-
-      if (![1, 2, 3].includes(tier)) {
-        console.error('Invalid tier received:', parsed.tier);
-        // Default to Tier 2 (flagged) if we get an invalid response
-        return {
-          tier: 2,
-          reasoning: 'Invalid moderation response - flagged for manual review',
-        };
-      }
-
-      return {
-        tier: tier as 1 | 2 | 3,
-        reasoning: String(parsed.reasoning || 'No reasoning provided'),
-      };
-    } catch (error) {
-      console.error('Failed to parse message moderation response:', error);
-      // If parsing fails, default to Tier 2 (safer than approving or rejecting)
-      return {
-        tier: 2,
-        reasoning: 'Failed to parse moderation response - flagged for manual review',
-      };
-    }
-  });
-}
-
-/**
- * Generate Bible background for a chapter (not a verse)
- * Similar to generateBibleBackground but scoped to entire chapter
- */
-export async function generateChapterBackground(
-  chapterRef: string,
-  bookFacts: Record<string, any>,
-  allowedCrossRefs: string[]
-): Promise<BibleBackgroundResponse> {
-  const projectId = 'gen-lang-client-0817718377';
-  const location = 'us-central1';
-  const model = 'gemini-2.5-flash-lite';
-
-  const prompt = `
-You are a warm, caring pastor helping someone understand a chapter of the Bible. Write in a genuine, pastoral tone - like sitting down with someone to explain Scripture. Be warm and sincere, but not overly sweet or casual.
-
-THEOLOGICAL PERSPECTIVE:
-- Trinitarian evangelical Protestant (non-denominational)
-- Use "God," "Jesus," "Christ," "Holy Spirit"
-- Avoid denominational-specific language
-- Present what the text says without imposing narrow interpretations
-
-TONE GUIDELINES:
-- Warm and pastoral, like a caring teacher explaining Scripture
-- Be genuine and sincere - avoid overly sweet phrases or buddy-buddy casualness
-- NO slang ("hey", "dude", "cool", "awesome", "basically")
-- NO modern analogies ("hall of fame", "it's like...", "think of it as...")
-- Describe what happens and what's taught - don't impose interpretation
-- Sound like a pastor sitting down to help someone understand the Bible
-
-Chapter: ${chapterRef}
-
-Return ONLY valid JSON in this format (no code fences, no markdown):
-{
-  "chapterSummary": "3-4 warm, clear sentences explaining what happens in this chapter. Focus on the events, teachings, or content. Be descriptive and helpful, like a pastor explaining the passage. Example: 'In this chapter, Jesus teaches His disciples about prayer. He gives them what we often call the Lord's Prayer as a model, showing them how to approach God. He encourages them to ask God for what they need, reminding them that God cares about their concerns and is ready to answer.'",
-
-  "leadingUpToThis": "2-3 sentences about what happened in the book BEFORE this chapter - help them see the story's flow. IMPORTANT: If this is chapter 1 or an early chapter where prior context isn't needed, return an empty string. Only include if meaningful context exists from earlier. Be warm and descriptive about what led to this point in the story.",
-
-  "keyThemes": ["2-4 simple theme labels from this chapter: 'Prayer', 'Faith', 'God's Provision', 'Forgiveness', etc. Just the theme names."],
-
-  "questions": ["Exactly 3 warm, thoughtful questions that blend understanding and personal reflection. Mix questions about what the chapter teaches with how it applies to life. Examples: 'What does this chapter teach about God's character?', 'How might this chapter encourage you in what you're facing?', 'What truth here stands out to you?' Keep them genuine and inviting, not generic."]
-}
-
-GUIDELINES:
-- Be warm and pastoral, not cold or academic
-- Describe what happens and what's taught - don't preach or interpret beyond the text
-- chapterSummary can be 3-4 sentences (slightly longer for warmth and clarity)
-- leadingUpToThis: Return "" if chapter 1 or no meaningful prior context
-- Be helpful and genuine - sound like a caring pastor explaining Scripture
-- Avoid overly sweet language and modern slang/analogies
-- questions: Exactly 3, blending understanding + personal application
-
-Book Facts: ${JSON.stringify(bookFacts)}
-`;
-
-  const url = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent?key=${process.env.VERTEX_AI_API_KEY}`;
-
-  return retryAICall(async () => {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.1,
-          topK: 1,
-          topP: 0.9,
-          maxOutputTokens: 1024,
-        },
-      }),
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`Vertex AI API error: ${response.status} ${errorText}`);
-    }
-
-    const data = (await response.json()) as any;
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!text) throw new Error('No response text from Vertex AI');
-
-    try {
-      const jsonMatch = text.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) throw new Error('No JSON found in response');
-      const parsed = JSON.parse(jsonMatch[0]);
-
-      // Derive literary genre directly from book name (factual, no AI needed)
-      const bookMatch = chapterRef.match(/^[^0-9:]+/);
-      const bookName = (bookMatch ? bookMatch[0] : chapterRef).trim();
-
-      const bookToGenre: Record<string, string> = {
-        // Law/Torah
-        'Genesis': 'Law/Torah', 'Exodus': 'Law/Torah', 'Leviticus': 'Law/Torah',
-        'Numbers': 'Law/Torah', 'Deuteronomy': 'Law/Torah',
-        // Historical Narrative
-        'Joshua': 'Historical Narrative', 'Judges': 'Historical Narrative', 'Ruth': 'Historical Narrative',
-        '1 Samuel': 'Historical Narrative', '2 Samuel': 'Historical Narrative',
-        '1 Kings': 'Historical Narrative', '2 Kings': 'Historical Narrative',
-        '1 Chronicles': 'Historical Narrative', '2 Chronicles': 'Historical Narrative',
-        'Ezra': 'Historical Narrative', 'Nehemiah': 'Historical Narrative', 'Esther': 'Historical Narrative',
-        // Poetry
-        'Psalms': 'Poetry', 'Psalm': 'Poetry', 'Song of Songs': 'Poetry', 'Song of Solomon': 'Poetry',
-        // Wisdom Literature
-        'Proverbs': 'Wisdom Literature', 'Ecclesiastes': 'Wisdom Literature', 'Job': 'Wisdom Literature',
-        // Prophecy
-        'Isaiah': 'Prophecy', 'Jeremiah': 'Prophecy', 'Lamentations': 'Prophecy', 'Ezekiel': 'Prophecy',
-        'Daniel': 'Prophecy', 'Hosea': 'Prophecy', 'Joel': 'Prophecy', 'Amos': 'Prophecy',
-        'Obadiah': 'Prophecy', 'Jonah': 'Prophecy', 'Micah': 'Prophecy', 'Nahum': 'Prophecy',
-        'Habakkuk': 'Prophecy', 'Zephaniah': 'Prophecy', 'Haggai': 'Prophecy', 'Zechariah': 'Prophecy', 'Malachi': 'Prophecy',
-        // Gospel
-        'Matthew': 'Gospel', 'Mark': 'Gospel', 'Luke': 'Gospel', 'John': 'Gospel',
-        // Epistolary (Letter)
-        'Romans': 'Epistolary (Letter)', '1 Corinthians': 'Epistolary (Letter)', '2 Corinthians': 'Epistolary (Letter)',
-        'Galatians': 'Epistolary (Letter)', 'Ephesians': 'Epistolary (Letter)', 'Philippians': 'Epistolary (Letter)',
-        'Colossians': 'Epistolary (Letter)', '1 Thessalonians': 'Epistolary (Letter)', '2 Thessalonians': 'Epistolary (Letter)',
-        '1 Timothy': 'Epistolary (Letter)', '2 Timothy': 'Epistolary (Letter)', 'Titus': 'Epistolary (Letter)',
-        'Philemon': 'Epistolary (Letter)', 'Hebrews': 'Epistolary (Letter)', 'James': 'Epistolary (Letter)',
-        '1 Peter': 'Epistolary (Letter)', '2 Peter': 'Epistolary (Letter)', '1 John': 'Epistolary (Letter)',
-        '2 John': 'Epistolary (Letter)', '3 John': 'Epistolary (Letter)', 'Jude': 'Epistolary (Letter)',
-        // Apocalyptic
-        'Revelation': 'Apocalyptic'
-      };
-
-      // Get genre directly from book name (100% consistent, no AI variance)
-      const genre = bookToGenre[bookName] || 'Historical Narrative'; // Default to most common
-
-      const resp: BibleBackgroundResponse = {
-        literaryGenre: genre,
-        chapterSummary: String(parsed.chapterSummary || ''),
-        leadingUpToThis: String(parsed.leadingUpToThis || ''),
-      };
-
-      // Key themes
-      if (Array.isArray(parsed.keyThemes) && parsed.keyThemes.length > 0) {
-        resp.keyThemes = parsed.keyThemes.slice(0, 4).map((t: any) => String(t));
-      }
-
-      // Questions (exactly 3 - blend of understanding + reflection)
-      if (Array.isArray(parsed.questions) && parsed.questions.length > 0) {
-        resp.studyQuestions = parsed.questions.slice(0, 3).map((q: any) => String(q));
-      }
-
-      return resp;
-    } catch (e) {
-      console.error('Failed to parse Chapter Background response:', e);
-      throw new Error('Invalid response format from Vertex AI');
-    }
-  });
+  try {
+    return await retryAICall(() => runOpenAIModerationPrompt(prompt), 3, () => true);
+  } catch (error) {
+    console.error('OpenAI moderation failed, auto-approving prayer message:', error);
+    return {
+      tier: 1,
+      reasoning: 'Moderation unavailable - message auto-approved',
+    };
+  }
 }

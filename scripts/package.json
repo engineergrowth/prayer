@@ -1,0 +1,19 @@
+{
+  "name": "chapter-generation-scripts",
+  "version": "1.0.0",
+  "description": "Scripts to generate Bible chapter metadata using Gemini AI",
+  "scripts": {
+    "generate:tags": "ts-node generate_tags.ts",
+    "generate:questions": "ts-node generate_questions.ts",
+    "generate:summaries": "ts-node generate_summaries.ts",
+    "generate:tag-questions": "ts-node generate_tag_questions.ts",
+    "generate:all": "npm run generate:tags && npm run generate:questions && npm run generate:summaries && npm run generate:tag-questions",
+    "import:database": "ts-node import_to_database.ts"
+  },
+  "dependencies": {
+    "dotenv": "^16.0.3",
+    "ts-node": "^10.9.1",
+    "typescript": "^5.0.0",
+    "@types/node": "^20.0.0"
+  }
+}

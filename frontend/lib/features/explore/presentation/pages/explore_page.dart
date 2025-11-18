@@ -28,7 +28,7 @@ class ExplorePage extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               MoreMenuCard(
-                icon: const FaIcon(FontAwesomeIcons.wandMagicSparkles),
+                icon: const FaIcon(FontAwesomeIcons.featherPointed),
                 title: 'Reflect',
                 subtitle: 'Guided responses with scripture',
                 onTap: () => context.go('/main/reflect'),

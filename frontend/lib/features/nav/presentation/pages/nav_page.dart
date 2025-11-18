@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/di/injection.dart';
 import '../../../bible/providers/bible_provider.dart';
+import '../../../bible/presentation/widgets/translation_picker_sheet.dart';
 import '../widgets/chapter_guide_bottom_sheet.dart';
 
 class NavPage extends ConsumerStatefulWidget {
@@ -16,61 +17,81 @@ class NavPage extends ConsumerStatefulWidget {
 class _NavPageState extends ConsumerState<NavPage> {
   bool _loading = false;
 
-
   // Comprehensive Topics - essential biblical themes for learning
   // Each section has 6 items for visual balance in 2-column grid
   final List<Map<String, dynamic>> _topicSections = const [
     {
       'title': 'Core Foundations',
-      'items': [
-        'Faith', 'Grace', 'The Gospel', 'Love',
-        'Prayer', 'Worship'
-      ],
+      'items': ['Faith', 'Grace', 'The Gospel', 'Love', 'Prayer', 'Worship'],
     },
     {
       'title': 'Growing in Christ',
       'items': [
-        'Obedience', 'Holiness', 'Humility', 'Service',
-        'Wisdom', 'Patience'
+        'Obedience',
+        'Holiness',
+        'Humility',
+        'Service',
+        'Wisdom',
+        'Patience'
       ],
     },
     {
       'title': 'Facing Challenges',
       'items': [
-        'Peace', 'Hope', 'Comfort', 'Perseverance',
-        'Suffering', 'Guidance'
+        'Peace',
+        'Hope',
+        'Comfort',
+        'Perseverance',
+        'Suffering',
+        'Guidance'
       ],
     },
     {
       'title': 'Living Together',
       'items': [
-        'Community', 'Family', 'Unity', 'Encouragement',
-        'Justice', 'Mercy'
+        'Community',
+        'Family',
+        'Unity',
+        'Encouragement',
+        'Justice',
+        'Mercy'
       ],
     },
     {
       'title': 'Understanding God',
       'items': [
-        'God\'s Character', 'God\'s Promises', 'God\'s Will',
-        'Salvation', 'Redemption', 'Eternal Life'
+        'God\'s Character',
+        'God\'s Promises',
+        'God\'s Will',
+        'Salvation',
+        'Redemption',
+        'Eternal Life'
       ],
     },
     {
       'title': 'Daily Living',
       'items': [
-        'Forgiveness', 'Thankfulness', 'Contentment',
-        'Courage', 'Strength', 'Rest'
+        'Forgiveness',
+        'Thankfulness',
+        'Contentment',
+        'Courage',
+        'Strength',
+        'Rest'
       ],
     },
   ];
 
-  Future<void> _openSubjectVerses(BuildContext context, String subject, String type) async {
+  Future<void> _openSubjectVerses(
+      BuildContext context, String subject, String type) async {
     if (_loading) return;
-    setState(() { _loading = true; });
+    setState(() {
+      _loading = true;
+    });
     try {
       final api = getIt<ApiClient>();
       final resp = await api.getSubjectChapters(subject: subject, type: type);
-      if (resp.statusCode == 200 && (resp.data as Map<String, dynamic>)['success'] == true) {
+      if (resp.statusCode == 200 &&
+          (resp.data as Map<String, dynamic>)['success'] == true) {
         final data = resp.data as Map<String, dynamic>;
 
         // New format: 1 chapter with background
@@ -95,13 +116,15 @@ class _NavPageState extends ConsumerState<NavPage> {
         } else {
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Unable to fetch chapter. Please try again.')),
+            const SnackBar(
+                content: Text('Unable to fetch chapter. Please try again.')),
           );
         }
       } else {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Unable to fetch chapter. Please try again.')),
+          const SnackBar(
+              content: Text('Unable to fetch chapter. Please try again.')),
         );
       }
     } catch (e) {
@@ -110,7 +133,10 @@ class _NavPageState extends ConsumerState<NavPage> {
         SnackBar(content: Text('Error: $e')),
       );
     } finally {
-      if (mounted) setState(() { _loading = false; });
+      if (mounted)
+        setState(() {
+          _loading = false;
+        });
     }
   }
 
@@ -168,7 +194,8 @@ class _NavPageState extends ConsumerState<NavPage> {
                       _grid(
                         context,
                         items: (s['items'] as List<dynamic>).cast<String>(),
-                        onTap: (label) => _openSubjectVerses(context, label, 'topic'),
+                        onTap: (label) =>
+                            _openSubjectVerses(context, label, 'topic'),
                       ),
                       const SizedBox(height: 18),
                     ],
@@ -191,7 +218,8 @@ class _NavPageState extends ConsumerState<NavPage> {
               color: theme.colorScheme.primary,
               letterSpacing: 0.1,
               fontSize: 20,
-            ) ?? const TextStyle(
+            ) ??
+            const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w700,
               color: Color(0xFF1B5E20),
@@ -327,160 +355,16 @@ class _NavPageState extends ConsumerState<NavPage> {
     List<Map<String, String>> versions,
     String currentVersion,
   ) {
-    showModalBottomSheet(
+    showTranslationPickerSheet(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.85,
-      ),
-      builder: (context) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.fromLTRB(24, 20, 20, 16),
-                decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(
-                      color: const Color(0xFFE5E7EB),
-                      width: 1,
-                    ),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(
-                        Icons.menu_book,
-                        size: 20,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Text(
-                      'Choose Translation',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.3,
-                          ),
-                    ),
-                    const Spacer(),
-                    IconButton(
-                      icon: const Icon(Icons.close, size: 24),
-                      onPressed: () => Navigator.of(context).pop(),
-                      color: const Color(0xFF9CA3AF),
-                    ),
-                  ],
-                ),
-              ),
-              Flexible(
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  padding: const EdgeInsets.all(16),
-                  itemCount: versions.length,
-                  itemBuilder: (context, index) {
-                    final version = versions[index];
-                    final isSelected = version['abbreviation']! == currentVersion;
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: () async {
-                            final service = ref.read(bibleServiceProvider);
-                            await service.updateVersion(version['abbreviation']!);
-                            ref.invalidate(bibleBooksProvider);
-                            ref.invalidate(currentBibleVersionProvider);
-                            if (context.mounted) {
-                              Navigator.of(context).pop();
-                            }
-                          },
-                          borderRadius: BorderRadius.circular(12),
-                          child: Container(
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? Theme.of(context).colorScheme.primary.withOpacity(0.08)
-                                  : const Color(0xFFF8FAF9),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: isSelected
-                                    ? Theme.of(context).colorScheme.primary.withOpacity(0.3)
-                                    : const Color(0xFFE5E7EB),
-                                width: isSelected ? 2 : 1,
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 24,
-                                  height: 24,
-                                  decoration: BoxDecoration(
-                                    color: isSelected
-                                        ? Theme.of(context).colorScheme.primary
-                                        : Colors.transparent,
-                                    shape: BoxShape.circle,
-                                    border: isSelected
-                                        ? null
-                                        : Border.all(
-                                            color: const Color(0xFFE5E7EB),
-                                            width: 2,
-                                          ),
-                                  ),
-                                  child: isSelected
-                                      ? const Icon(Icons.check, size: 16, color: Colors.white)
-                                      : null,
-                                ),
-                                const SizedBox(width: 16),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        version['abbreviation']!,
-                                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                              fontWeight: FontWeight.w700,
-                                              color: isSelected
-                                                  ? Theme.of(context).colorScheme.primary
-                                                  : const Color(0xFF1F2937),
-                                            ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        version['name'] ?? '',
-                                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                              color: const Color(0xFF6B7280),
-                                              height: 1.4,
-                                            ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: 16),
-            ],
-          ),
-        ),
-      ),
+      versions: versions,
+      currentVersion: currentVersion,
+      onVersionSelected: (abbreviation) async {
+        final service = ref.read(bibleServiceProvider);
+        await service.updateVersion(abbreviation);
+        ref.invalidate(bibleBooksProvider);
+        ref.invalidate(currentBibleVersionProvider);
+      },
     );
   }
 
