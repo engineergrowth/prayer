@@ -317,11 +317,34 @@ class ApiClient {
   }
 
   // Concerts endpoints
-  Future<Response> getConcerts() async {
-    return _dio.get('/concerts');
+  Future<Response> getConcerts({
+    String? country,
+    String? state,
+    int page = 1,
+    int pageSize = 20,
+  }) async {
+    final params = <String, dynamic>{
+      'page': page,
+      'pageSize': pageSize,
+    };
+    if (country != null && country.isNotEmpty) {
+      params['country'] = country;
+    }
+    if (state != null && state.isNotEmpty) {
+      params['state'] = state;
+    }
+    return _dio.get('/concerts', queryParameters: params);
+  }
+
+  Future<Response> getConcertFilters({String? country}) async {
+    final params = <String, dynamic>{};
+    if (country != null && country.isNotEmpty) {
+      params['country'] = country;
+    }
+    return _dio.get('/concerts/filters', queryParameters: params);
   }
 
   Future<Response> getFeaturedConcerts() async {
-    return _dio.get('/concerts/featured');
+    return _dio.get('/concerts', queryParameters: {'featured': true});
   }
 }

@@ -5,7 +5,7 @@ const openAIClient = process.env.OPENAI_API_KEY
   ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
   : null;
 
-const OPENAI_MODERATION_MODEL = process.env.OPENAI_MODERATION_MODEL || 'gpt-5-nano';
+const OPENAI_MODERATION_MODEL = process.env.OPENAI_MODERATION_MODEL || 'gpt-4o-mini';
 
 export interface AIResponse {
   scriptureRef: string;

@@ -40,23 +40,103 @@ const updateConcertSchema = createConcertSchema.partial();
  *       200:
  *         description: Concerts retrieved successfully
  */
+const DEFAULT_PAGE_SIZE = 20;
+const MAX_PAGE_SIZE = 50;
+
 router.get('/', async (req, res, next) => {
   try {
-    const { featured } = req.query;
     const prisma = getPrismaClient();
+    const { featured, country, state } = req.query;
 
-    const where = featured === 'true' ? { isFeatured: true } : {};
+    const page = Math.max(parseInt((req.query.page as string) || '1', 10) || 1, 1);
+    const pageSizeRaw = parseInt((req.query.pageSize as string) || (req.query.limit as string) || `${DEFAULT_PAGE_SIZE}`, 10) || DEFAULT_PAGE_SIZE;
+    const pageSize = Math.min(Math.max(pageSizeRaw, 1), MAX_PAGE_SIZE);
+    const skip = (page - 1) * pageSize;
 
-    const concerts = await prisma.concert.findMany({
-      where,
-      orderBy: [
-        { isFeatured: 'desc' },
-        { date: 'asc' },
-        { createdAt: 'desc' }
-      ],
+    const normalizedCountry = typeof country === 'string' && country.trim().length > 0 && country.toLowerCase() !== 'all'
+      ? country.trim().toUpperCase()
+      : undefined;
+    const normalizedState = typeof state === 'string' && state.trim().length > 0 && state.toLowerCase() !== 'all'
+      ? state.trim().toUpperCase()
+      : undefined;
+
+    const where: any = {};
+    if (featured === 'true') {
+      where.isFeatured = true;
+    }
+    if (normalizedCountry) {
+      where.country = normalizedCountry;
+    }
+    if (normalizedState) {
+      where.state = normalizedState;
+    }
+
+    const [concerts, total] = await prisma.$transaction([
+      prisma.concert.findMany({
+        where,
+        orderBy: [
+          { isFeatured: 'desc' },
+          { date: 'asc' },
+          { createdAt: 'desc' }
+        ],
+        skip,
+        take: pageSize,
+      }),
+      prisma.concert.count({ where }),
+    ]);
+
+    const totalPages = pageSize ? Math.ceil(total / pageSize) : 0;
+
+    res.json({
+      concerts,
+      pagination: {
+        page,
+        pageSize,
+        total,
+        totalPages,
+        hasMore: skip + concerts.length < total,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get('/filters', async (req, res, next) => {
+  try {
+    const prisma = getPrismaClient();
+    const selectedCountry = typeof req.query.country === 'string'
+      ? req.query.country.trim().toUpperCase()
+      : undefined;
+
+    const countries = await prisma.concert.findMany({
+      distinct: ['country'],
+      select: { country: true },
+      orderBy: { country: 'asc' },
     });
 
-    res.json({ concerts });
+    let states: string[] = [];
+    if (selectedCountry === 'US') {
+      const distinctStates = await prisma.concert.findMany({
+        where: {
+          country: 'US',
+          state: { not: null },
+        },
+        distinct: ['state'],
+        select: { state: true },
+        orderBy: { state: 'asc' },
+      });
+      states = distinctStates
+        .map(row => row.state)
+        .filter((value): value is string => Boolean(value));
+    }
+
+    res.json({
+      countries: countries
+        .map(row => row.country)
+        .filter((value): value is string => Boolean(value)),
+      states,
+    });
   } catch (error) {
     next(error);
   }

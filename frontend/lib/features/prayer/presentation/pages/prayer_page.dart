@@ -635,6 +635,13 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
   }
 
   void _showPrayerTaskModal() {
+    // Capture task at the start to avoid race conditions with setState
+    final task = _currentTask;
+    if (task == null) {
+      print('ERROR: Attempted to show prayer modal with null task');
+      return;
+    }
+
     final sheetFuture = showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -645,15 +652,13 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
       builder: (context) => WillPopScope(
         onWillPop: () async {
           // Handle back button - cancel the match
-          if (_currentTask != null) {
-            final apiClient = ref.read(apiClientProvider);
-            apiClient.cancelPrayerMatch(_currentTask!.id).catchError((e) {
-              print('Error cancelling prayer match: $e');
-            });
-            setState(() {
-              _currentTask = null;
-            });
-          }
+          final apiClient = ref.read(apiClientProvider);
+          apiClient.cancelPrayerMatch(task.id).catchError((e) {
+            print('Error cancelling prayer match: $e');
+          });
+          setState(() {
+            _currentTask = null;
+          });
           return true;
         },
         child: FractionallySizedBox(
@@ -664,18 +669,10 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
               borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
             ),
             child: PrayerTaskCard(
-              task: _currentTask!,
+              task: task,
               prayersRemaining: _prayersRemaining,
               onCompleted: () {
-                // Pass the task object directly - like React props!
-                final task = _currentTask;
-
-                if (task == null) {
-                  print('ERROR: Task is null when completing');
-                  Navigator.of(context).pop();
-                  return;
-                }
-
+                // Use captured task variable to avoid race conditions
                 // Clear task BEFORE dismissing to prevent modal cleanup from cancelling
                 setState(() {
                   _currentTask = null;
@@ -685,8 +682,8 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                 _onTaskCompleted(task);
               },
               onSkipped: () {
-                final taskId = _currentTask?.id;
-                final requestId = _currentTask?.request.id;
+                final taskId = task.id;
+                final requestId = task.request.id;
                 setState(() {
                   _currentTask = null;
                 });
@@ -694,8 +691,8 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                 _onTaskSkipped(taskId, requestId);
               },
               onReported: (requestDetails) {
-                final taskId = _currentTask?.id;
-                final requestId = _currentTask?.request.id;
+                final taskId = task.id;
+                final requestId = task.request.id;
                 setState(() {
                   _currentTask = null;
                 });
