@@ -10,10 +10,12 @@
  * Usage: npx ts-node scripts/import_to_database.ts
  */
 
-import { PrismaClient } from '@prisma/client';
 import * as fs from 'fs';
 import * as path from 'path';
 
+// Import Prisma client from backend
+// @ts-ignore
+const { PrismaClient } = require('../backend/node_modules/@prisma/client');
 const prisma = new PrismaClient();
 
 interface ChapterTags {

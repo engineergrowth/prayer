@@ -278,7 +278,7 @@ class _PrayerRequestSheetState extends State<PrayerRequestSheet> {
               child: SafeArea(
                 top: false,
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(12, 8, 12, 12 + MediaQuery.of(context).viewInsets.bottom),
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -49,11 +49,11 @@ class BottomNavigation extends StatelessWidget {
               BottomNavigationBarItem(
                 icon: Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: FaIcon(FontAwesomeIcons.handHoldingHeart, size: 22),
+                  child: Icon(Icons.favorite_border, size: 24),
                 ),
                 activeIcon: Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: FaIcon(FontAwesomeIcons.handHoldingHeart, size: 22),
+                  child: Icon(Icons.favorite, size: 24),
                 ),
                 label: 'Pray',
               ),

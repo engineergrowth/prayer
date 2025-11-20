@@ -987,7 +987,9 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
 
                 if (mounted) {
                   // Show inline error instead of snackbar for Tier 2 and keep the sheet open
-                  inlineError.value = errorInfo.message;
+                  inlineError
+                    ..value = null
+                    ..value = errorInfo.message;
                 }
                 return false;
               }
@@ -1274,7 +1276,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Thank you for sharing your prayer needs!',
+              "You've shared all $_requestsLimit prayer requests for today.",
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w600,
                 color: Theme.of(context).colorScheme.primary,
@@ -1283,7 +1285,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
             ),
             const SizedBox(height: 12),
             Text(
-              'Thank you for supporting our community! Your prayers mean so much to others. Please come back tomorrow to share more prayer needs.',
+              'Thank you for trusting the community with your needs. Please come back tomorrow to share new requests.',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 height: 1.4,
                 color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
@@ -1318,17 +1320,17 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
 
   String _getPrayerMessage() {
     if (_prayersRemaining <= 0) {
-      return 'You have reached your daily limit of $_prayersLimit prayers for others.';
+      return "Wow—you prayed for $_prayersLimit people today. Thank you for praying for our community!";
     } else if (_prayersRemaining == 1) {
-      return 'You can pray for someone else 1 more time today.';
+      return 'You can pray for 1 more person today.';
     } else {
-      return 'You can pray for someone else $_prayersRemaining more times today.';
+      return 'You can pray for $_prayersRemaining more people today.';
     }
   }
 
   String _getRequestMessage() {
     if (_requestsRemaining <= 0) {
-      return 'You have reached your daily limit of $_requestsLimit prayer requests.';
+      return "You've shared all $_requestsLimit of your prayer requests for today. New prayer requests will be available tomorrow.";
     } else if (_requestsRemaining == 1) {
       return 'You can request prayer 1 more time today.';
     } else {
@@ -1340,9 +1342,10 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
     // If user is out of both pray-for-others and request limits,
     // show a single, warm message instead of the default prompt.
     if (_prayersRemaining <= 0 && _requestsRemaining <= 0) {
-      return "Thank you for being part of our prayer community today. You've completed your $_prayersLimit prayers for others and your $_requestsLimit prayer requests.";
+      return "Thank you for being part of our prayer community today. You've prayed for $_prayersLimit people and shared your $_requestsLimit requests. Come back tomorrow for more opportunities.";
     }
-    return 'Welcome, would you like to start with prayer today?';
+
+    return 'Welcome! Do you need prayer today, or would you like to pray for someone else?';
   }
 
   String _getStatusText() {
@@ -1618,8 +1621,8 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                       if (!(_prayersRemaining <= 0 && _requestsRemaining <= 0))
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: Text(
-                            'You\'ve completed your $_requestsLimit prayer requests for today. We limit requests so everyone in the community has a chance to be supported. You can request again tomorrow.',
+                        child: Text(
+                          'You\'ve shared all $_requestsLimit of your prayer requests for today. Thank you for being a blessing to our community.',
                             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                   color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
                                   height: 1.5,
@@ -1689,8 +1692,10 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                         const SizedBox(height: 8),
                         Text(
                           _availableCount >= 25
-                              ? '25+ prayer requests available'
-                              : '${_availableCount} prayer requests available',
+                              ? '25+ people are waiting for prayer.'
+                              : _availableCount == 1
+                                  ? '1 person is waiting for prayer.'
+                                  : '$_availableCount people are waiting for prayer.',
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                 color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
                               ),
@@ -1701,7 +1706,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         child: Text(
-                          'You\'ve completed your $_prayersLimit prayers for others today. Thank you for praying!',
+                          'You\'ve reached your $_prayersLimit prayers for others today. Thank you for praying so faithfully!',
                           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                 color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
                                 height: 1.5,
@@ -1713,7 +1718,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         child: Text(
-                          'No prayer requests available right now. Please check back shortly.',
+                          'Everyone in our community has been prayed for. Please check back soon.',
                           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                 color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
                                 height: 1.5,

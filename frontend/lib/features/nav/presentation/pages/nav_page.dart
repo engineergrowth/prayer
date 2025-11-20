@@ -16,6 +16,9 @@ class NavPage extends ConsumerStatefulWidget {
 
 class _NavPageState extends ConsumerState<NavPage> {
   bool _loading = false;
+  String _selectedFeelingsTag = '';
+  String _selectedChallengesTag = '';
+  String _selectedLifeStagesTag = '';
 
   // Comprehensive Topics - essential biblical themes for learning
   // Each section has 6 items for visual balance in 2-column grid
@@ -79,6 +82,30 @@ class _NavPageState extends ConsumerState<NavPage> {
         'Rest'
       ],
     },
+  ];
+
+  // Feelings - Tags with 4+ chapters (excluding Numb: 2 chapters)
+  final List<String> _feelings = const [
+    'Joyful', 'Peaceful', 'Grateful', 'Hopeful', 'Encouraged', 'Content',
+    'Anxious', 'Sad', 'Angry', 'Frustrated', 'Overwhelmed', 'Discouraged',
+    'Confused', 'Lonely', 'Afraid', 'Restless', 'Uncertain'
+  ];
+
+  // Challenges - Tags with 4+ chapters (excluding: Cravings: 1, Job Loss: 1, Relapse: 2, Loneliness: 3)
+  final List<String> _challenges = const [
+    'Sobriety', 'Addiction', 'Recovery', 'Temptation',
+    'Depression', 'Anxiety', 'Trauma', 'Grief', 'Loss',
+    'Conflict', 'Divorce', 'Betrayal', 'Heartbreak',
+    'Financial Stress', 'Health Issues', 'Major Decisions',
+    'Doubt', 'Spiritual Dryness', 'Unanswered Prayer'
+  ];
+
+  // Life Stages - Tags with 4+ chapters (excluding: Midlife: 1, Retirement: 2)
+  final List<String> _lifeStages = const [
+    'New Believer', 'Seeking', 'Questioning Faith',
+    'Dating', 'Engaged', 'Newlywed', 'Marriage', 'Parenting', 'Empty Nest',
+    'Career', 'Illness', 'Aging',
+    'Moving', 'Loss of Loved One', 'New Job', 'Crisis'
   ];
 
   Future<void> _openSubjectVerses(
@@ -200,6 +227,81 @@ class _NavPageState extends ConsumerState<NavPage> {
                       const SizedBox(height: 18),
                     ],
                   )),
+              const SizedBox(height: 24),
+
+              // Feelings Section with chips
+              _subsectionTitle(context, 'Feelings'),
+              const SizedBox(height: 8),
+              Text(
+                'Find chapters that speak to how you\'re feeling right now',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurface.withOpacity(0.6),
+                  fontSize: 14,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              _buildChipSection(
+                context,
+                items: _feelings,
+                selectedTag: _selectedFeelingsTag,
+                onTap: (tag) {
+                  setState(() {
+                    _selectedFeelingsTag = tag;
+                  });
+                  _openSubjectVerses(context, tag, 'mood');
+                },
+              ),
+              const SizedBox(height: 28),
+
+              // Challenges Section with chips
+              _subsectionTitle(context, 'Challenges'),
+              const SizedBox(height: 8),
+              Text(
+                'Discover wisdom for the struggles you\'re facing',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurface.withOpacity(0.6),
+                  fontSize: 14,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              _buildChipSection(
+                context,
+                items: _challenges,
+                selectedTag: _selectedChallengesTag,
+                onTap: (tag) {
+                  setState(() {
+                    _selectedChallengesTag = tag;
+                  });
+                  _openSubjectVerses(context, tag, 'challenge');
+                },
+              ),
+              const SizedBox(height: 28),
+
+              // Life Stages Section with chips
+              _subsectionTitle(context, 'Life Stages'),
+              const SizedBox(height: 8),
+              Text(
+                'Find guidance for your current season of life',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurface.withOpacity(0.6),
+                  fontSize: 14,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              _buildChipSection(
+                context,
+                items: _lifeStages,
+                selectedTag: _selectedLifeStagesTag,
+                onTap: (tag) {
+                  setState(() {
+                    _selectedLifeStagesTag = tag;
+                  });
+                  _openSubjectVerses(context, tag, 'lifeStage');
+                },
+              ),
               const SizedBox(height: 24),
             ],
           ),
@@ -371,5 +473,51 @@ class _NavPageState extends ConsumerState<NavPage> {
   String _formatAbbreviation(String abbreviation) {
     if (abbreviation.length <= 3) return abbreviation.toUpperCase();
     return abbreviation.substring(0, 3).toUpperCase();
+  }
+
+  Widget _buildChipSection(
+    BuildContext context, {
+    required List<String> items,
+    required String selectedTag,
+    required void Function(String tag) onTap,
+  }) {
+    final theme = Theme.of(context);
+
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      alignment: WrapAlignment.center,
+      children: items.map((tag) {
+        final isSelected = tag == selectedTag;
+        return GestureDetector(
+          onTap: _loading ? null : () => onTap(tag),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? theme.colorScheme.primary
+                  : Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: isSelected
+                    ? theme.colorScheme.primary
+                    : const Color(0xFFE5E7EB),
+                width: 1,
+              ),
+            ),
+            child: Text(
+              tag,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: isSelected
+                    ? Colors.white
+                    : const Color(0xFF6B7280),
+                fontWeight: FontWeight.w600,
+                fontSize: 13,
+              ),
+            ),
+          ),
+        );
+      }).toList(),
+    );
   }
 }

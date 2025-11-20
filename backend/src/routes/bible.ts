@@ -177,6 +177,132 @@ router.post('/explore', authenticateToken, async (req, res, next) => {
   }
 });
 
+/**
+ * Subject Chapters - Get 1 chapter for a topic/tag with pre-generated context and questions
+ * Uses database tags instead of AI generation
+ * Excludes last 90 chapters shown to user to avoid repetition
+ * Rate limited to 50 per day (shared with other Bible lookups)
+ */
+const subjectChaptersSchema = z.object({
+  subject: z.string().min(1, 'Subject is required').max(40, 'Subject too long'),
+  type: z.enum(['topic', 'mood', 'challenge', 'lifeStage']).optional().default('topic'),
+});
+
+router.post('/subject-chapters', authenticateToken, async (req, res, next) => {
+  try {
+    const { subject, type } = subjectChaptersSchema.parse(req.body);
+    const prisma = getPrismaClient();
+
+    // Rate limit: per day for subject lookup
+    const allowed = await checkRateLimit(req.user!.id, 'bible-subject');
+    if (!allowed) {
+      throw new ConflictError(`Rate limit exceeded: You can request ${RATE_LIMITS.BIBLE_SUBJECT} subject lookups per day`);
+    }
+
+    // Get user's recent chapter guide history to avoid repetition (last 90 chapters)
+    const recentChapters = await prisma.chapterGuideHistory.findMany({
+      where: {
+        userId: req.user!.id,
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+      take: 90,
+      select: {
+        chapterRef: true,
+      },
+    });
+
+    const excludedChapterRefs = recentChapters.map(r => r.chapterRef);
+
+    // Map type to category for database query
+    const categoryMap: { [key: string]: string } = {
+      'topic': 'topics',
+      'mood': 'feelings',
+      'challenge': 'challenges',
+      'lifeStage': 'lifeStages',
+    };
+
+    const category = categoryMap[type || 'topic'];
+
+    // Find all chapters with this tag, excluding recently shown chapters
+    const chapterTags = await prisma.chapterTag.findMany({
+      where: {
+        tag: subject,
+        category: category,
+        chapter: {
+          notIn: excludedChapterRefs,
+        },
+      },
+      select: {
+        chapter: true,
+      },
+    });
+
+    if (chapterTags.length === 0) {
+      // No chapters found for this tag (or all have been shown recently)
+      return res.json({
+        success: false,
+        error: 'No chapters available for this topic at the moment. Please try again later or choose a different topic.',
+      });
+    }
+
+    // Randomly select one chapter
+    const randomIndex = Math.floor(Math.random() * chapterTags.length);
+    const selectedChapterRef = chapterTags[randomIndex].chapter;
+
+    // Fetch chapter content (summary + leading context)
+    const chapterContent = await prisma.chapterContent.findUnique({
+      where: {
+        chapter: selectedChapterRef,
+      },
+    });
+
+    // Fetch tag-specific questions
+    const tagQuestions = await prisma.tagChapterQuestion.findFirst({
+      where: {
+        chapter: selectedChapterRef,
+        tag: subject,
+      },
+    });
+
+    if (!chapterContent) {
+      throw new Error(`Chapter content not found for ${selectedChapterRef}`);
+    }
+
+    // Save to history
+    await prisma.chapterGuideHistory.create({
+      data: {
+        userId: req.user!.id,
+        chapterRef: selectedChapterRef,
+        subject: subject,
+        type: type || 'topic',
+      },
+    });
+
+    await incrementRateLimit(req.user!.id, 'bible-subject');
+
+    // Return chapter with all context
+    return res.json({
+      success: true,
+      chapter: {
+        ref: selectedChapterRef,
+      },
+      background: {
+        chapterSummary: chapterContent.summary,
+        leadingUpToThis: chapterContent.leadingContext,
+        studyQuestions: tagQuestions?.questions || [],
+      },
+    });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      res.status(400).json({ success: false, error: 'Invalid request', details: error.errors });
+      return;
+    }
+    return next(error);
+  }
+});
+
 export { router as bibleRoutes };
 
 /**
