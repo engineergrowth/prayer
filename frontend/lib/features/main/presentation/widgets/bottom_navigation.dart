@@ -88,7 +88,7 @@ class BottomNavigation extends StatelessWidget {
                   padding: EdgeInsets.only(bottom: 4),
                   child: FaIcon(FontAwesomeIcons.solidCompass, size: 22),
                 ),
-                label: 'Guide',
+                label: 'Compass',
               ),
               BottomNavigationBarItem(
                 icon: Padding(
