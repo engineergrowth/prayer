@@ -84,10 +84,10 @@ class _ReflectPageState extends State<ReflectPage> {
       final res = await apiClient.getMe();
       final profile = res.data['profile'] as Map<String, dynamic>?;
       final enabled = profile?['encouragementAiEnabled'];
+      final noted = profile?['encouragementAiNoted'] == true;
       final prefs = getIt<SharedPreferences>();
-      // If the user has an explicit setting, consider the notice acknowledged.
-      final explicitChoice = enabled is bool;
-      final seenNotice = explicitChoice ? true : (prefs.getBool('reflect_ai_notice_seen') ?? false);
+      // Show notice until they explicitly acknowledge (via noted flag or local dismissal).
+      final seenNotice = noted || (prefs.getBool('reflect_ai_notice_seen') ?? false);
       if (mounted) {
         setState(() {
           _aiEnabled = enabled is bool ? enabled : true;
