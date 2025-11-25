@@ -108,6 +108,8 @@ model UserProfile {
   bibleTranslation   String   @default("NLT")
   bibleFontSize      Float    @default(18.0)
   includeApocrypha   Boolean  @default(false)
+  encouragementAiEnabled Boolean @default(true)
+  encouragementAiNoted   Boolean @default(false)
 
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt

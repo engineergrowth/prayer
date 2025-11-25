@@ -5,6 +5,10 @@ WORKDIR /app
 # Install OpenSSL and other required dependencies for Prisma
 RUN apk add --no-cache openssl openssl-dev
 
+# Database URL passed at build time for Prisma db push
+ARG DATABASE_URL
+ENV DATABASE_URL=${DATABASE_URL}
+
 # Copy package files
 COPY package*.json ./
 COPY tsconfig.json ./
@@ -15,6 +19,9 @@ RUN npm install
 # Copy source code
 COPY src/ ./src/
 COPY prisma/ ./prisma/
+
+# Keep schema in sync with the database
+RUN npx prisma db push
 
 # Generate Prisma client
 RUN npx prisma generate
