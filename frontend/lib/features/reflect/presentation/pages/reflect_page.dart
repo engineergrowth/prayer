@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/models/reflection.dart';
 import '../../../../core/network/api_client.dart';
@@ -27,10 +28,13 @@ class _ReflectPageState extends State<ReflectPage> {
   bool _hasMoreReflections = true;
   bool _isLoadingMore = false;
   int _remainingReflections = 10;
+  bool? _aiEnabled;
+  bool _hasSeenAiNotice = false;
 
   @override
   void initState() {
     super.initState();
+    _loadAiPreference();
     _loadReflections();
     _loadReflectionStats();
   }
@@ -72,6 +76,69 @@ class _ReflectPageState extends State<ReflectPage> {
   void dispose() {
     _reflectionController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadAiPreference() async {
+    try {
+      final apiClient = getIt<ApiClient>();
+      final res = await apiClient.getMe();
+      final profile = res.data['profile'] as Map<String, dynamic>?;
+      final enabled = profile?['encouragementAiEnabled'];
+      final prefs = getIt<SharedPreferences>();
+      // If the user has an explicit setting, consider the notice acknowledged.
+      final explicitChoice = enabled is bool;
+      final seenNotice = explicitChoice ? true : (prefs.getBool('reflect_ai_notice_seen') ?? false);
+      if (mounted) {
+        setState(() {
+          _aiEnabled = enabled is bool ? enabled : true;
+          _hasSeenAiNotice = seenNotice;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _aiEnabled = true; // default to on if we cannot read the setting
+          _hasSeenAiNotice = false;
+        });
+      }
+    }
+  }
+  Future<void> _dismissAiNotice() async {
+    final prefs = getIt<SharedPreferences>();
+    await prefs.setBool('reflect_ai_notice_seen', true);
+    if (mounted) {
+      setState(() {
+        _hasSeenAiNotice = true;
+      });
+    }
+  }
+
+
+  Future<void> _setAiPreference(bool enable) async {
+    try {
+      final apiClient = getIt<ApiClient>();
+      await apiClient.updatePreferences({
+        'encouragementAiEnabled': enable,
+        'encouragementAiNoted': true,
+      });
+      final prefs = getIt<SharedPreferences>();
+      await prefs.setBool('reflect_ai_notice_seen', true);
+      if (mounted) {
+        setState(() {
+          _aiEnabled = enable;
+          _hasSeenAiNotice = true;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to update preference: $e'),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _loadReflectionStats() async {
@@ -224,6 +291,56 @@ class _ReflectPageState extends State<ReflectPage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+
+    if (_aiEnabled == false) {
+      return Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Icon(Icons.auto_awesome, size: 42, color: theme.colorScheme.primary),
+                  const SizedBox(height: 12),
+                  Text(
+                    'AI encouragement is turned off',
+                    style: textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: theme.colorScheme.primary,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'You can re-enable it anytime from your Account settings.',
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurface.withOpacity(0.7),
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 20),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: theme.colorScheme.primary,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    onPressed: () => context.go('/main/account'),
+                    child: const Text('Go to Account'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -299,7 +416,7 @@ class _ReflectPageState extends State<ReflectPage> {
         children: [
           _buildFeatureHeader(
             title: 'Daily Encouragement',
-            subtitle: 'Share what\'s on your heart and receive Scripture-filled hope.',
+            subtitle: 'Reflect on your day and receive Scripture-based encouragement.',
           ),
           Expanded(
             child: Stack(
@@ -454,6 +571,82 @@ class _ReflectPageState extends State<ReflectPage> {
                                   ),
                                 ),
                               ),
+                              if (!_hasSeenAiNotice && (_aiEnabled != false)) ...[
+                                const SizedBox(height: 14),
+                                Container(
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: const Color(0xFFE5E7EB)),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withOpacity(0.04),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Icon(Icons.auto_awesome, color: Theme.of(context).colorScheme.primary),
+                                          const SizedBox(width: 10),
+                                          Text(
+                                            'AI-powered encouragement',
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                              color: Theme.of(context).colorScheme.primary,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 8),
+                                      const Text(
+                                        'This feature uses artificial intelligence. You can opt in or out below.',
+                                        style: TextStyle(
+                                          color: Color(0xFF374151),
+                                          height: 1.4,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: OutlinedButton(
+                                              onPressed: () => _setAiPreference(true),
+                                              style: OutlinedButton.styleFrom(
+                                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                                side: BorderSide(color: Theme.of(context).colorScheme.primary),
+                                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                              ),
+                                              child: Text(
+                                                'Keep AI',
+                                                style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700),
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: ElevatedButton(
+                                              onPressed: () => _setAiPreference(false),
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor: Theme.of(context).colorScheme.primary,
+                                                foregroundColor: Colors.white,
+                                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                              ),
+                                              child: const Text('Turn Off'),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                               if (_remainingReflections <= 0) ...[
                                 const SizedBox(height: 16),
                                 Container(

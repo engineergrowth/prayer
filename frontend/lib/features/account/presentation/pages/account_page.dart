@@ -116,7 +116,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'A gentle assist that helps craft encouragement when you reflect. You can switch this anytime.',
+                                'You can manage our AI-powered encouragement feature here. If you turn it off, it will be removed from your app.',
                                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                       color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
                                       height: 1.4,
@@ -291,48 +291,42 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                           width: double.infinity,
                           padding: const EdgeInsets.all(18),
                           decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                theme.colorScheme.primary,
-                                theme.colorScheme.primary.withOpacity(0.88),
-                              ],
-                            ),
+                            color: Colors.white,
                             borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: const Color(0xFFE5E7EB)),
                             boxShadow: [
                               BoxShadow(
-                                color: theme.colorScheme.primary.withOpacity(0.28),
-                                blurRadius: 16,
-                                offset: const Offset(0, 6),
+                                color: Colors.black.withOpacity(0.03),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
                               ),
                             ],
                           ),
                           child: Row(
                             children: [
-                              const Icon(Icons.person_outline, color: Colors.white),
+                              Icon(Icons.person_outline, color: theme.colorScheme.primary),
                               const SizedBox(width: 14),
-                              const Expanded(
+                              Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
                                       'Edit Profile',
                                       style: TextStyle(
-                                        color: Colors.white,
+                                        color: theme.colorScheme.primary,
                                         fontSize: 16,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
-                                    SizedBox(height: 4),
-                                    Text(
+                                    const SizedBox(height: 4),
+                                    const Text(
                                       'Update your personal details',
-                                      style: TextStyle(color: Colors.white70, fontSize: 13),
+                                      style: TextStyle(color: Color(0xFF6B7280), fontSize: 13),
                                     ),
                                   ],
                                 ),
                               ),
-                              const Icon(Icons.chevron_right, color: Colors.white70),
+                              Icon(Icons.chevron_right, color: theme.colorScheme.onSurface.withOpacity(0.4)),
                             ],
                           ),
                         ),
@@ -389,48 +383,42 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                           width: double.infinity,
                           padding: const EdgeInsets.all(18),
                           decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                theme.colorScheme.primary,
-                                theme.colorScheme.primary.withOpacity(0.88),
-                              ],
-                            ),
+                            color: Colors.white,
                             borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: const Color(0xFFE5E7EB)),
                             boxShadow: [
                               BoxShadow(
-                                color: theme.colorScheme.primary.withOpacity(0.28),
-                                blurRadius: 16,
-                                offset: const Offset(0, 6),
+                                color: Colors.black.withOpacity(0.03),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
                               ),
                             ],
                           ),
                           child: Row(
                             children: [
-                              const Icon(Icons.auto_awesome, color: Colors.white),
+                              Icon(Icons.auto_awesome, color: theme.colorScheme.primary),
                               const SizedBox(width: 14),
-                              const Expanded(
+                              Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
                                       'AI Preferences',
                                       style: TextStyle(
-                                        color: Colors.white,
+                                        color: theme.colorScheme.primary,
                                         fontSize: 16,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
-                                    SizedBox(height: 4),
-                                    Text(
+                                    const SizedBox(height: 4),
+                                    const Text(
                                       'Turn encouragement AI on or off',
-                                      style: TextStyle(color: Colors.white70, fontSize: 13),
+                                      style: TextStyle(color: Color(0xFF6B7280), fontSize: 13),
                                     ),
                                   ],
                                 ),
                               ),
-                              const Icon(Icons.chevron_right, color: Colors.white70),
+                              Icon(Icons.chevron_right, color: theme.colorScheme.onSurface.withOpacity(0.4)),
                             ],
                           ),
                         ),

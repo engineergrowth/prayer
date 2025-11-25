@@ -89,7 +89,7 @@ router.post('/sync', signupRateLimiter, async (req, res, next) => {
 
     const prisma = getPrismaClient();
 
-    // Check if user exists in database
+    // Check if user exists in database by firebase UID
     let user = await prisma.user.findUnique({
       where: { firebaseUid: decodedToken.uid },
       select: {
@@ -101,62 +101,80 @@ router.post('/sync', signupRateLimiter, async (req, res, next) => {
       },
     });
 
-    if (user) {
-      // User exists, return their info
-      res.json({
-        user: {
-          ...user,
-          displayName: formatDisplayName(user.displayName),
+    if (!user) {
+      const displayName = req.body.displayName || decodedToken.name || decodedToken.email?.split('@')[0] || 'User';
+      const email = decodedToken.email;
+
+      if (!email) {
+        res.status(400).json({ error: 'Email not found in Firebase token' });
+        return;
+      }
+
+      // If a user already exists with this email (e.g., created via another auth flow), attach the Firebase UID
+      const existingByEmail = await prisma.user.findUnique({
+        where: { email },
+        select: {
+          id: true,
+          email: true,
+          displayName: true,
+          role: true,
+          createdAt: true,
+          firebaseUid: true,
         },
       });
-      return;
+
+      if (existingByEmail) {
+        user = await prisma.user.update({
+          where: { id: existingByEmail.id },
+          data: { firebaseUid: decodedToken.uid },
+          select: {
+            id: true,
+            email: true,
+            displayName: true,
+            role: true,
+            createdAt: true,
+          },
+        });
+      } else {
+        // Create user
+        user = await prisma.user.create({
+          data: {
+            email,
+            firebaseUid: decodedToken.uid,
+            displayName,
+            role: 'USER',
+          },
+          select: {
+            id: true,
+            email: true,
+            displayName: true,
+            role: true,
+            createdAt: true,
+          },
+        });
+
+        // Create user profile
+        await prisma.userProfile.create({
+          data: {
+            userId: user.id,
+            bibleTranslation: 'NLT',
+          },
+        });
+
+        // Send welcome email (fire-and-forget, don't block response)
+        const firstName = displayName.split(' ')[0] || 'Friend';
+        sendWelcomeEmail(email, firstName).catch((error) => {
+          console.error('Failed to send welcome email:', error);
+          // Don't fail the request if email fails
+        });
+      }
     }
 
-    // User doesn't exist, create them
-    const displayName = req.body.displayName || decodedToken.name || decodedToken.email?.split('@')[0] || 'User';
-    const email = decodedToken.email;
-
-    if (!email) {
-      res.status(400).json({ error: 'Email not found in Firebase token' });
-      return;
-    }
-
-    // Create user
-    user = await prisma.user.create({
-      data: {
-        email,
-        firebaseUid: decodedToken.uid,
-        displayName,
-        role: 'USER',
-      },
-      select: {
-        id: true,
-        email: true,
-        displayName: true,
-        role: true,
-        createdAt: true,
-      },
-    });
-
-    // Create user profile
-    await prisma.userProfile.create({
-      data: {
-        userId: user.id,
-        bibleTranslation: 'NLT',
-      },
-    });
-
-    // Send welcome email (fire-and-forget, don't block response)
-    const firstName = displayName.split(' ')[0] || 'Friend';
-    sendWelcomeEmail(email, firstName).catch((error) => {
-      console.error('Failed to send welcome email:', error);
-      // Don't fail the request if email fails
-    });
-
-    res.status(201).json({
+    // User exists (either found or linked), return their info
+    res.status(200).json({
       user: {
-        ...user,
-        displayName: formatDisplayName(user.displayName),
+        ...user!,
+        displayName: formatDisplayName(user!.displayName),
       },
     });
   } catch (error: any) {

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/di/injection.dart';
+import '../../../../core/network/api_client.dart';
 import '../widgets/more_menu_card.dart';
 
 class ExplorePage extends StatelessWidget {
@@ -27,13 +29,30 @@ class ExplorePage extends StatelessWidget {
                     ),
               ),
               const SizedBox(height: 24),
-              MoreMenuCard(
-                icon: const FaIcon(FontAwesomeIcons.featherPointed),
-                title: 'Encouragement',
-                subtitle: 'Daily encouragement with Scripture',
-                onTap: () => context.go('/main/reflect'),
+              FutureBuilder(
+                future: getIt<ApiClient>().getMe(),
+                builder: (context, snapshot) {
+                  final enabled = snapshot.hasData
+                      ? ((snapshot.data!.data['profile']?['encouragementAiEnabled'] ?? true) != false)
+                      : true;
+
+                  if (snapshot.connectionState == ConnectionState.done && !enabled) {
+                    return const SizedBox.shrink();
+                  }
+
+                  return Column(
+                    children: [
+                      MoreMenuCard(
+                        icon: const FaIcon(FontAwesomeIcons.featherPointed),
+                        title: 'Encouragement',
+                        subtitle: 'Daily encouragement with Scripture',
+                        onTap: () => context.go('/main/reflect'),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                  );
+                },
               ),
-              const SizedBox(height: 16),
               MoreMenuCard(
                 icon: const FaIcon(FontAwesomeIcons.book),
                 title: 'Books',
