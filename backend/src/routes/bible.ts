@@ -275,7 +275,7 @@ router.post('/subject-chapters', authenticateToken, async (req, res, next) => {
       data: {
         userId: req.user!.id,
         chapterRef: selectedChapterRef,
-        subject: subject,
+        subject: subject ?? "General",
         type: type || 'topic',
       },
     });
@@ -372,7 +372,8 @@ router.post('/subject-verses', authenticateToken, async (req, res, next) => {
     const userTranslation = await getUserBibleVersion(req.user!.id);
     
     // Generate 1 verse (instead of 3)
-    const result = await generateSubjectVerses(subject, type, userTranslation, excludedVerses);
+    const fallbackSubject = subject ?? "General";
+    const result = await generateSubjectVerses(fallbackSubject, type, userTranslation, excludedVerses);
 
     // Should have exactly 1 verse
     if (!result.verses || result.verses.length === 0) {
@@ -387,7 +388,7 @@ router.post('/subject-verses', authenticateToken, async (req, res, next) => {
         userId: req.user!.id,
         verseRef: verse.ref,
         verseText: verse.text,
-        subject: subject,
+        subject: fallbackSubject,
         type: type || 'topic',
       },
     });
