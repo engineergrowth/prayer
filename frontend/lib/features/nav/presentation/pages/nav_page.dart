@@ -247,24 +247,17 @@ class _NavPageState extends ConsumerState<NavPage> {
             children: [
               const SizedBox(height: 12),
               // Version picker in top-right corner
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  IconButton(
-                    tooltip: 'History',
-                    icon: Icon(Icons.history, color: theme.colorScheme.primary),
-                    onPressed: () => _openHistory(context),
+              Align(
+                alignment: Alignment.centerRight,
+                child: versionsAsync.when(
+                  data: (versions) => _buildTranslationSelector(
+                    context,
+                    versions,
+                    currentVersion,
                   ),
-                  versionsAsync.when(
-                    data: (versions) => _buildTranslationSelector(
-                      context,
-                      versions,
-                      currentVersion,
-                    ),
-                    loading: () => const SizedBox.shrink(),
-                    error: (_, __) => const SizedBox.shrink(),
-                  ),
-                ],
+                  loading: () => const SizedBox.shrink(),
+                  error: (_, __) => const SizedBox.shrink(),
+                ),
               ),
               const SizedBox(height: 16),
               Center(
@@ -295,6 +288,24 @@ class _NavPageState extends ConsumerState<NavPage> {
                 context,
                 items: activeItems,
                 onTap: (tag) => _openSubjectVerses(context, tag, activeType),
+              ),
+              const SizedBox(height: 24),
+              Center(
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.history, size: 18),
+                  label: const Text('History'),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                    side: BorderSide(
+                      color: theme.colorScheme.primary.withOpacity(0.35),
+                    ),
+                    foregroundColor: theme.colorScheme.primary,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: () => _openHistory(context),
+                ),
               ),
               const SizedBox(height: 24),
             ],

@@ -18,6 +18,29 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
     required this.background,
   });
 
+  String _normalize(String value) =>
+      value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+
+  String _canonicalBookKey(String value) {
+    final normalized = _normalize(value);
+    switch (normalized) {
+      case 'ps':
+      case 'psa':
+      case 'psalm':
+      case 'psalms':
+      case 'psalmsof':
+        return 'psalms';
+      case 'songofsongs':
+      case 'songofsolomon':
+      case 'song':
+      case 'sos':
+      case 'canticles':
+        return 'songofsongs';
+      default:
+        return normalized;
+    }
+  }
+
   Future<void> _navigateToChapter(BuildContext context, WidgetRef ref) async {
     try {
       // Parse the chapter reference (e.g., "Genesis 1" -> book: "Genesis", chapter: "1")
@@ -40,10 +63,18 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
       // Get all books
       final books = await ref.read(bibleBooksProvider.future);
 
-      // Find the matching book (case-insensitive)
+      // Find the matching book (case-insensitive, with aliases)
+      final targetKey = _canonicalBookKey(bookName);
       final matchingBook = books.firstWhere(
-        (book) => book.name.toLowerCase() == bookName.toLowerCase() ||
-                  book.abbreviation.toLowerCase() == bookName.toLowerCase(),
+        (book) {
+          final candidates = <String>{
+            _canonicalBookKey(book.name),
+            _canonicalBookKey(book.abbreviation),
+            if ((book as dynamic).nameLong != null) _canonicalBookKey((book as dynamic).nameLong as String),
+            if ((book as dynamic).id != null) _canonicalBookKey((book as dynamic).id as String),
+          };
+          return candidates.contains(targetKey);
+        },
         orElse: () => throw Exception('Book not found: $bookName'),
       );
 
