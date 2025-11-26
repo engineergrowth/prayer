@@ -317,12 +317,12 @@ class ApiClient {
   }
 
   Future<Response> getChapterGuideDetails({
-    required String subject,
+    String? subject,
     required String chapterRef,
     String type = 'topic',
   }) async {
     return _dio.get('/bible/chapter-guide/details', queryParameters: {
-      'subject': subject,
+      if (subject != null && subject.isNotEmpty) 'subject': subject,
       'chapterRef': chapterRef,
       'type': type,
     });

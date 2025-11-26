@@ -10,6 +10,7 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/storage/preferences_service.dart';
 import '../../../main/presentation/widgets/bottom_navigation.dart';
 import '../widgets/verse_sharing_sheet.dart';
+import 'package:christ_growth/features/nav/presentation/widgets/chapter_guide_bottom_sheet.dart';
 
 class ChapterContentPage extends ConsumerStatefulWidget {
   final String chapterId;
@@ -87,6 +88,38 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
     } catch (e) {
       print('Error loading notes: $e');
     }
+  }
+
+  Future<void> _openGuideSheet() async {
+    try {
+      final apiClient = getIt<ApiClient>();
+      final resp = await apiClient.getChapterGuideDetails(chapterRef: widget.reference);
+      if (resp.statusCode == 200 && (resp.data as Map<String, dynamic>)['success'] == true) {
+        final data = resp.data as Map<String, dynamic>;
+        final background = data['background'] as Map<String, dynamic>?;
+        final chapterMap = data['chapter'] as Map<String, dynamic>?;
+        final chapter = (chapterMap != null ? chapterMap['ref'] as String? : null) ?? widget.reference;
+        if (!mounted || background == null) return;
+        await showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (_) => ChapterGuideBottomSheet(
+            title: widget.reference,
+            subtitle: null,
+            chapterRef: chapter is String ? chapter : widget.reference,
+            background: background,
+          ),
+        );
+        return;
+      }
+    } catch (e) {
+      // ignore and fall through
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Guide unavailable right now.')),
+    );
   }
 
   String _wrapVersesAsAnchors(String html) {
@@ -1209,7 +1242,21 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                             },
                           ),
                         ),
-                        const SizedBox(height: 40),
+                        const SizedBox(height: 16),
+                        Center(
+                          child: OutlinedButton.icon(
+                            icon: const Icon(Icons.menu_book_outlined, size: 18),
+                            label: const Text('Guide / Summary'),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                              side: BorderSide(color: Theme.of(context).colorScheme.primary.withOpacity(0.4)),
+                              foregroundColor: Theme.of(context).colorScheme.primary,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                            onPressed: _openGuideSheet,
+                          ),
+                        ),
+                        const SizedBox(height: 24),
                         chaptersAsync.when(
                           data: (chapters) {
                             final currentIndex = chapters.indexWhere((ch) => ch.id == widget.chapterId);

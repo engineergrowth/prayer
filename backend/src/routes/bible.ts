@@ -184,7 +184,7 @@ router.post('/explore', authenticateToken, async (req, res, next) => {
  * Rate limited to 50 per day (shared with other Bible lookups)
  */
 const subjectChaptersSchema = z.object({
-  subject: z.string().min(1, 'Subject is required').max(40, 'Subject too long'),
+  subject: z.string().min(1).max(40).optional(),
   type: z.enum(['topic', 'mood', 'challenge', 'lifeStage']).optional().default('topic'),
 });
 
@@ -338,7 +338,7 @@ router.get('/chapter-guide/history', authenticateToken, async (req, res, next) =
  * Rate limited to 50 per day (shared with Chapter Guide)
  */
 const subjectSchema = z.object({
-  subject: z.string().min(1, 'Subject is required').max(40, 'Subject too long'),
+  subject: z.string().min(1).max(40).optional(),
   type: z.enum(['topic', 'mood']).optional().default('topic'),
 });
 
@@ -419,7 +419,7 @@ router.post('/subject-verses', authenticateToken, async (req, res, next) => {
  * Used for Compass history to reopen the original chapter
  */
 const chapterGuideDetailsSchema = z.object({
-  subject: z.string().min(1, 'Subject is required').max(40, 'Subject too long'),
+  subject: z.string().min(1).max(40).optional(),
   type: z.enum(['topic', 'mood', 'challenge', 'lifeStage']).optional().default('topic'),
   chapterRef: z.string().min(1, 'Chapter reference is required').max(50, 'Chapter reference too long'),
 });
@@ -442,20 +442,13 @@ router.get('/chapter-guide/details', authenticateToken, async (req, res, next) =
       return;
     }
 
-    const tagQuestions = await prisma.tagChapterQuestion.findFirst({
-      where: {
-        chapter: parsed.chapterRef,
-        tag: parsed.subject,
-      },
-    });
-
     res.json({
       success: true,
       chapter: { ref: parsed.chapterRef },
       background: {
         chapterSummary: chapterContent.summary,
         leadingUpToThis: chapterContent.leadingContext,
-        studyQuestions: tagQuestions?.questions || [],
+        studyQuestions: [],
       },
     });
   } catch (error) {

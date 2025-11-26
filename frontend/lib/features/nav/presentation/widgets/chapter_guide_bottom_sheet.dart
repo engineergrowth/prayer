@@ -262,12 +262,16 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
                           color: theme.colorScheme.primary,
                         ),
                         const SizedBox(width: 10),
-                        Text(
-                          'Understanding This Chapter',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: theme.colorScheme.primary,
-                            fontSize: 20,
+                        Expanded(
+                          child: Text(
+                            'Understanding This Chapter',
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: theme.colorScheme.primary,
+                              fontSize: 20,
+                            ),
+                            overflow: TextOverflow.visible,
+                            softWrap: true,
                           ),
                         ),
                       ],
