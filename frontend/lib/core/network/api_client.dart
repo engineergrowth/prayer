@@ -316,6 +316,18 @@ class ApiClient {
     return _dio.get('/bible/chapter-guide/history');
   }
 
+  Future<Response> getChapterGuideDetails({
+    required String subject,
+    required String chapterRef,
+    String type = 'topic',
+  }) async {
+    return _dio.get('/bible/chapter-guide/details', queryParameters: {
+      'subject': subject,
+      'chapterRef': chapterRef,
+      'type': type,
+    });
+  }
+
   Future<Response> getVerseOfDay() async {
     return _dio.get('/bible/verse-of-day');
   }

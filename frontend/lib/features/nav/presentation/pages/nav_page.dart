@@ -131,55 +131,136 @@ class _NavPageState extends ConsumerState<NavPage> {
         }
         await showModalBottomSheet(
           context: context,
-          backgroundColor: Colors.white,
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-          ),
-          builder: (_) {
-            return SafeArea(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 520),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('Recent Compass picks', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                          IconButton(
-                            icon: const Icon(Icons.close),
-                            onPressed: () => Navigator.of(context).pop(),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Expanded(
-                        child: ListView.separated(
-                          itemCount: history.length,
-                          separatorBuilder: (_, __) => const Divider(height: 1),
-                          itemBuilder: (ctx, i) {
-                            final item = history[i] as Map<String, dynamic>;
-                            final subject = item['subject'] as String? ?? '';
-                            final type = item['type'] as String? ?? '';
-                            final chapter = item['chapterRef'] as String? ?? '';
-                            return ListTile(
-                              title: Text(subject, style: const TextStyle(fontWeight: FontWeight.w700)),
-                              subtitle: Text('${type.toUpperCase()} • ${chapter.isNotEmpty ? chapter : 'Chapter'}'),
-                              trailing: const Icon(Icons.chevron_right),
-                              onTap: () {
-                                Navigator.of(ctx).pop();
-                                _openSubjectVerses(context, subject, type.isNotEmpty ? type : 'topic');
-                              },
-                            );
-                          },
-                        ),
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (ctx) {
+            return DraggableScrollableSheet(
+              initialChildSize: 0.6,
+              minChildSize: 0.4,
+              maxChildSize: 0.9,
+              builder: (context, scrollController) {
+                String labelForType(String t) {
+                  switch (t) {
+                    case 'mood':
+                      return 'Feelings';
+                    case 'challenge':
+                      return 'Challenges';
+                    case 'lifeStage':
+                      return 'Life Stages';
+                    default:
+                      return 'Topics';
+                  }
+                }
+
+                return Container(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).scaffoldBackgroundColor,
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.08),
+                        blurRadius: 16,
+                        offset: const Offset(0, -4),
                       ),
                     ],
                   ),
-                ),
-              ),
+                  child: SafeArea(
+                    top: false,
+                    child: Column(
+                      children: [
+                        Container(
+                          margin: const EdgeInsets.only(top: 10, bottom: 8),
+                          width: 40,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Recent Compass picks',
+                                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                      color: Theme.of(context).colorScheme.primary,
+                                    ),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.close),
+                                onPressed: () => Navigator.of(context).pop(),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Divider(height: 1),
+                        Expanded(
+                          child: ListView.separated(
+                            controller: scrollController,
+                            itemCount: history.length,
+                            separatorBuilder: (_, __) => const Divider(height: 1),
+                            itemBuilder: (ctx, i) {
+                              final item = history[i] as Map<String, dynamic>;
+                              final subject = item['subject'] as String? ?? '';
+                              final type = item['type'] as String? ?? '';
+                              final chapter = item['chapterRef'] as String? ?? '';
+                              final typeLabel = labelForType(type);
+                              return ListTile(
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                                title: Text(
+                                  subject,
+                                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                                ),
+                                subtitle: Text(
+                                  '$typeLabel • ${chapter.isNotEmpty ? chapter : 'Chapter'}',
+                                  style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7)),
+                                ),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: () async {
+                                  Navigator.of(ctx).pop();
+                                  try {
+                                    final api = getIt<ApiClient>();
+                                    final resp = await api.getChapterGuideDetails(
+                                      subject: subject,
+                                      chapterRef: chapter,
+                                      type: type.isNotEmpty ? type : 'topic',
+                                    );
+                                    if (resp.statusCode == 200 && (resp.data as Map<String, dynamic>)['success'] == true) {
+                                      final data = resp.data as Map<String, dynamic>;
+                                      final chapterData = data['chapter'] as Map<String, dynamic>?;
+                                      final background = data['background'] as Map<String, dynamic>?;
+                                      if (chapterData != null && background != null) {
+                                        await showModalBottomSheet(
+                                          context: context,
+                                          isScrollControlled: true,
+                                          backgroundColor: Colors.transparent,
+                                          builder: (_) => ChapterGuideBottomSheet(
+                                            title: subject,
+                                            subtitle: null,
+                                            chapterRef: chapterData['ref'] as String? ?? chapter,
+                                            background: background,
+                                          ),
+                                        );
+                                        return;
+                                      }
+                                    }
+                                    _openSubjectVerses(context, subject, type.isNotEmpty ? type : 'topic');
+                                  } catch (e) {
+                                    _openSubjectVerses(context, subject, type.isNotEmpty ? type : 'topic');
+                                  }
+                                },
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
             );
           },
         );

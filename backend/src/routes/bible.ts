@@ -413,4 +413,58 @@ router.post('/subject-verses', authenticateToken, async (req, res, next) => {
   }
 });
 
+
+/**
+ * Chapter Guide Details - return background for a specific subject/chapter combo
+ * Used for Compass history to reopen the original chapter
+ */
+const chapterGuideDetailsSchema = z.object({
+  subject: z.string().min(1, 'Subject is required').max(40, 'Subject too long'),
+  type: z.enum(['topic', 'mood', 'challenge', 'lifeStage']).optional().default('topic'),
+  chapterRef: z.string().min(1, 'Chapter reference is required').max(50, 'Chapter reference too long'),
+});
+
+router.get('/chapter-guide/details', authenticateToken, async (req, res, next) => {
+  try {
+    const parsed = chapterGuideDetailsSchema.parse({
+      subject: req.query.subject,
+      type: req.query.type,
+      chapterRef: req.query.chapterRef,
+    });
+
+    const prisma = getPrismaClient();
+    const chapterContent = await prisma.chapterContent.findUnique({
+      where: { chapter: parsed.chapterRef },
+    });
+
+    if (!chapterContent) {
+      res.status(404).json({ success: false, error: 'Chapter content not found' });
+      return;
+    }
+
+    const tagQuestions = await prisma.tagChapterQuestion.findFirst({
+      where: {
+        chapter: parsed.chapterRef,
+        tag: parsed.subject,
+      },
+    });
+
+    res.json({
+      success: true,
+      chapter: { ref: parsed.chapterRef },
+      background: {
+        chapterSummary: chapterContent.summary,
+        leadingUpToThis: chapterContent.leadingContext,
+        studyQuestions: tagQuestions?.questions || [],
+      },
+    });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      res.status(400).json({ success: false, error: 'Invalid request', details: error.errors });
+      return;
+    }
+    next(error);
+  }
+});
+
 export { router as bibleRoutes };
