@@ -303,7 +303,34 @@ router.post('/subject-chapters', authenticateToken, async (req, res, next) => {
   }
 });
 
-export { router as bibleRoutes };
+
+/**
+ * Chapter Guide History - get recent selections for Compass
+ */
+router.get('/chapter-guide/history', authenticateToken, async (req, res, next) => {
+  try {
+    const prisma = getPrismaClient();
+    const history = await prisma.chapterGuideHistory.findMany({
+      where: { userId: req.user!.id },
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+      select: {
+        id: true,
+        subject: true,
+        type: true,
+        chapterRef: true,
+        createdAt: true,
+      },
+    });
+
+    res.json({
+      success: true,
+      history,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
 
 /**
  * Subject Verses - Get 1 verse for a topic or mood (no frontend UI currently)
@@ -385,3 +412,5 @@ router.post('/subject-verses', authenticateToken, async (req, res, next) => {
     next(error);
   }
 });
+
+export { router as bibleRoutes };

@@ -312,6 +312,10 @@ class ApiClient {
     });
   }
 
+  Future<Response> getChapterGuideHistory() async {
+    return _dio.get('/bible/chapter-guide/history');
+  }
+
   Future<Response> getVerseOfDay() async {
     return _dio.get('/bible/verse-of-day');
   }
