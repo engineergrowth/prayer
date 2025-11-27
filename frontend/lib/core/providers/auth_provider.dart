@@ -282,12 +282,12 @@ class AuthNotifier extends StateNotifier<AsyncValue<User?>> {
     } on SignInWithAppleNotSupportedException {
       const errorMessage = 'Sign in with Apple is not supported on this device.';
       state = const AsyncValue.error(errorMessage, StackTrace.empty);
-      throw const Exception(errorMessage);
+      throw Exception(errorMessage);
     } catch (e) {
       print('Apple sign-in error: $e');
       const errorMessage = 'Apple sign-in failed. Please try again.';
       state = const AsyncValue.error(errorMessage, StackTrace.empty);
-      throw const Exception(errorMessage);
+      throw Exception(errorMessage);
     }
   }
 

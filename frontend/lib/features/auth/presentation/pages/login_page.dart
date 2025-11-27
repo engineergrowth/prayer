@@ -148,7 +148,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           fontSize: isTablet ? 22 : 20,
                         ),
                       ),
-                      ],
                     ],
                   ),
 
@@ -317,6 +316,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           ),
                         ),
                       ),
+                      ],
                     ],
                   ),
                 ],
