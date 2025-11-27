@@ -70,11 +70,11 @@ export async function generateReflectionResponse(
 
   const excludedVerses = recentVerses.map(r => r.scriptureRef);
 
-  // Generate AI response - let errors propagate to be handled by route
+  // Generate AI response - let errors propagate to be handled by route.
   return await generateReflectionResponseWithGoogleAI(reflectionText, mood, excludedVerses);
 }
 
-// Vertex AI REST API integration (using your Vertex AI API key)
+// Vertex AI REST API integration (using your Vertex AI API key.
 export async function generateReflectionResponseWithGoogleAI(
   reflectionText: string,
   mood: string | null,
