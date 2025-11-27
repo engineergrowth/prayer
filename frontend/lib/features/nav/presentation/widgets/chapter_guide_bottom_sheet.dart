@@ -9,6 +9,7 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
   final String? subtitle;
   final String chapterRef;
   final Map<String, dynamic> background;
+  final bool showReflectionQuestions;
 
   const ChapterGuideBottomSheet({
     super.key,
@@ -16,6 +17,7 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
     this.subtitle,
     required this.chapterRef,
     required this.background,
+    this.showReflectionQuestions = true,
   });
 
   String _normalize(String value) =>
@@ -70,7 +72,6 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
           final candidates = <String>{
             _canonicalBookKey(book.name),
             _canonicalBookKey(book.abbreviation),
-            if ((book as dynamic).nameLong != null) _canonicalBookKey((book as dynamic).nameLong as String),
             if ((book as dynamic).id != null) _canonicalBookKey((book as dynamic).id as String),
           };
           return candidates.contains(targetKey);
@@ -197,120 +198,15 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
                     ),
                     const SizedBox(height: 20),
 
-                    // Chapter reference display with read button
-                    Container(
-                      width: double.infinity,
-                      padding: EdgeInsets.all(isSmallScreen ? 16 : 20),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primary.withOpacity(0.05),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: theme.colorScheme.primary.withOpacity(0.2),
-                          width: 1.5,
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Chapter: $chapterRef',
-                            style: theme.textTheme.bodyLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFF374151),
-                              fontSize: 18,
-                            ),
-                          ),
-                          if (subtitle != null) ...[
-                            const SizedBox(height: 8),
-                            Text(
-                              subtitle!,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                fontStyle: FontStyle.italic,
-                                color: const Color(0xFF6B7280),
-                                fontSize: 15,
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 16),
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton.icon(
-                              onPressed: () => _navigateToChapter(context, ref),
-                              icon: const Icon(Icons.auto_stories),
-                              label: const Text('Read Full Chapter'),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: theme.colorScheme.primary,
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                    // Background content
+                    _buildBackgroundContent(
+                      context,
+                      background,
+                      isSmallScreen,
+                      ref,
+                      showReflectionQuestions,
                     ),
-                    const SizedBox(height: 20),
 
-                    // Chapter learning guide header
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.explore,
-                          size: 22,
-                          color: theme.colorScheme.primary,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'Understanding This Chapter',
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: theme.colorScheme.primary,
-                              fontSize: 20,
-                            ),
-                            overflow: TextOverflow.visible,
-                            softWrap: true,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-
-                    // Background content (same structure as Jump Start)
-                    _buildBackgroundContent(context, background, isSmallScreen),
-
-                    // Disclaimer
-                    const SizedBox(height: 20),
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF3F4F6),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(
-                            Icons.info_outline,
-                            size: 16,
-                            color: theme.colorScheme.primary.withOpacity(0.7),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'This guide points you toward a chapter and offers context, but it isn’t meant to replace Scripture. Spend time with the passage itself and invite the Holy Spirit to lead your understanding.',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: const Color(0xFF6B7280),
-                                    height: 1.5,
-                                    fontSize: 14,
-                                  ) ?? const TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -321,127 +217,224 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
     );
   }
 
-  Widget _buildBackgroundContent(BuildContext context, Map<String, dynamic> data, bool isSmallScreen) {
+  Widget _buildBackgroundContent(
+    BuildContext context,
+    Map<String, dynamic> data,
+    bool isSmallScreen,
+    WidgetRef ref,
+    bool showReflection,
+  ) {
     final theme = Theme.of(context);
+    final questions = (data['studyQuestions'] as List?)?.whereType<String>().toList() ?? [];
+    final chapterSummary = (data['chapterSummary'] as String?)?.trim() ?? '';
+    final leading = (data['leadingUpToThis'] as String?)?.trim() ?? '';
+    final hasBody = chapterSummary.isNotEmpty || leading.isNotEmpty;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Chapter Summary - what happens in this chapter
-        if (data['chapterSummary'] != null && (data['chapterSummary'] as String).isNotEmpty)
+    // Compass flow: reflection questions + Take me there CTA
+    if (showReflection && questions.isNotEmpty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           _buildExploreSection(
             context,
-            'What Happens in This Chapter',
+            '',
             null,
             Container(
               width: double.infinity,
               padding: EdgeInsets.all(isSmallScreen ? 16 : 20),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAF9),
+                color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: theme.colorScheme.primary.withOpacity(0.2),
-                ),
+                border: Border.all(color: theme.colorScheme.primary.withOpacity(0.2)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.04),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
               ),
-              child: Text(
-                data['chapterSummary'] as String,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                      color: const Color(0xFF374151),
-                      height: 1.7,
-                      fontSize: 16,
-                    ) ?? const TextStyle(fontSize: 16),
-              ),
-            ),
-          ),
-
-        // Leading up to this - context from earlier chapters
-        if (data['leadingUpToThis'] != null && (data['leadingUpToThis'] as String).isNotEmpty)
-          _buildExploreSection(
-            context,
-            'The Story So Far',
-            null,
-            Container(
-              width: double.infinity,
-              padding: EdgeInsets.all(isSmallScreen ? 16 : 20),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8FAF9),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: theme.colorScheme.primary.withOpacity(0.2),
-                ),
-              ),
-              child: Text(
-                data['leadingUpToThis'] as String,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                      color: const Color(0xFF374151),
-                      height: 1.7,
-                      fontSize: 16,
-                    ) ?? const TextStyle(fontSize: 16),
-              ),
-            ),
-          ),
-
-        // Key Themes
-        if (data['keyThemes'] != null && (data['keyThemes'] as List).isNotEmpty)
-          _buildExploreSection(
-            context,
-            'Key Themes',
-            null,
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final themeLabel in (data['keyThemes'] as List))
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primary.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: theme.colorScheme.primary.withOpacity(0.3),
-                      ),
-                    ),
-                    child: Text(
-                      themeLabel.toString(),
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.w600,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Reflection questions',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: theme.colorScheme.primary,
+                          fontSize: 18,
+                        ) ?? const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 12),
+                  ...questions.map(
+                    (q) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '•',
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                                  color: theme.colorScheme.primary,
+                                  fontWeight: FontWeight.w700,
+                                ) ?? const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              q,
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                    color: const Color(0xFF374151),
+                                    height: 1.6,
+                                  ) ?? const TextStyle(height: 1.6),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-              ],
-            ),
-          ),
-          // Questions (3 total - blend of understanding + personal reflection)
-          if (data['studyQuestions'] != null && (data['studyQuestions'] as List).isNotEmpty)
-            _buildExploreSection(
-              context,
-              'Questions to Think About',
-              null,
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final question in (data['studyQuestions'] as List))
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Text(
-                        question.toString(),
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                              color: const Color(0xFF374151),
-                              height: 1.6,
-                              fontSize: 16,
-                            ) ?? const TextStyle(fontSize: 16),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: () => _navigateToChapter(context, ref),
+                      icon: const Icon(Icons.auto_stories),
+                      label: const Text('Take me there'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: theme.colorScheme.primary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
                     ),
+                  ),
                 ],
               ),
             ),
+          ),
+        ],
+      );
+    }
+
+    // Explain flow: chapter summary + context, no CTA
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildExploreSection(
+          context,
+          '',
+          null,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (chapterSummary.isNotEmpty)
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 14),
+                  padding: EdgeInsets.all(isSmallScreen ? 16 : 20),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAF9),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: theme.colorScheme.primary.withOpacity(0.18)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.04),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Chapter summary',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        chapterSummary,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                              color: const Color(0xFF374151),
+                              height: 1.6,
+                            ) ?? const TextStyle(height: 1.6),
+                      ),
+                    ],
+                  ),
+                ),
+              if (leading.isNotEmpty)
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 14),
+                  padding: EdgeInsets.all(isSmallScreen ? 16 : 20),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAF9),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: theme.colorScheme.primary.withOpacity(0.18)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.04),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'What led up to this',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        leading,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                              color: const Color(0xFF374151),
+                              height: 1.6,
+                            ) ?? const TextStyle(height: 1.6),
+                      ),
+                    ],
+                  ),
+                ),
+              if (!hasBody)
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 14),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAF9),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: theme.colorScheme.primary.withOpacity(0.18)),
+                  ),
+                  child: Text(
+                    'A summary for this chapter isn’t available right now.',
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: const Color(0xFF374151),
+                      height: 1.5,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ],
     );
   }
-
   Widget _buildExploreSection(BuildContext context, String title, IconData? icon, Widget content) {
     final theme = Theme.of(context);
+    if (title.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 20),
+        child: content,
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

@@ -109,6 +109,7 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
             subtitle: null,
             chapterRef: chapter is String ? chapter : widget.reference,
             background: background,
+            showReflectionQuestions: false,
           ),
         );
         return;
@@ -1246,7 +1247,7 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
                         Center(
                           child: OutlinedButton.icon(
                             icon: const Icon(Icons.menu_book_outlined, size: 18),
-                            label: const Text('Guide / Summary'),
+                            label: const Text('Explain'),
                             style: OutlinedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                               side: BorderSide(color: Theme.of(context).colorScheme.primary.withOpacity(0.4)),

@@ -112,6 +112,8 @@ class _NavPageState extends ConsumerState<NavPage> {
   }
 
   Future<void> _openHistory(BuildContext context) async {
+    // Use a stable context from the state to avoid using a disposed sheet context
+    final rootContext = context;
     if (_loading) return;
     setState(() {
       _loading = true;
@@ -130,7 +132,7 @@ class _NavPageState extends ConsumerState<NavPage> {
           return;
         }
         await showModalBottomSheet(
-          context: context,
+          context: rootContext,
           isScrollControlled: true,
           backgroundColor: Colors.transparent,
           builder: (ctx) {
@@ -234,7 +236,7 @@ class _NavPageState extends ConsumerState<NavPage> {
                                       final background = data['background'] as Map<String, dynamic>?;
                                       if (chapterData != null && background != null) {
                                         await showModalBottomSheet(
-                                          context: context,
+                                          context: rootContext,
                                           isScrollControlled: true,
                                           backgroundColor: Colors.transparent,
                                           builder: (_) => ChapterGuideBottomSheet(
@@ -247,9 +249,9 @@ class _NavPageState extends ConsumerState<NavPage> {
                                         return;
                                       }
                                     }
-                                    _openSubjectVerses(context, subject, type.isNotEmpty ? type : 'topic');
+                                    _openSubjectVerses(rootContext, subject, type.isNotEmpty ? type : 'topic');
                                   } catch (e) {
-                                    _openSubjectVerses(context, subject, type.isNotEmpty ? type : 'topic');
+                                    _openSubjectVerses(rootContext, subject, type.isNotEmpty ? type : 'topic');
                                   }
                                 },
                               );

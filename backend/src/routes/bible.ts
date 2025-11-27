@@ -443,13 +443,26 @@ router.get('/chapter-guide/details', authenticateToken, async (req, res, next) =
       return;
     }
 
+    let studyQuestions: string[] = [];
+    if (parsed.subject) {
+      const tagQuestions = await prisma.tagChapterQuestion.findFirst({
+        where: {
+          chapter: parsed.chapterRef,
+          tag: parsed.subject,
+        },
+      });
+      if (tagQuestions?.questions) {
+        studyQuestions = tagQuestions.questions as string[];
+      }
+    }
+
     res.json({
       success: true,
       chapter: { ref: parsed.chapterRef },
       background: {
         chapterSummary: chapterContent.summary,
         leadingUpToThis: chapterContent.leadingContext,
-        studyQuestions: [],
+        studyQuestions,
       },
     });
   } catch (error) {
