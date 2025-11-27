@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -13,10 +14,12 @@ class LoginPage extends ConsumerStatefulWidget {
 
 class _LoginPageState extends ConsumerState<LoginPage> {
   bool _isLoading = false;
+  String? _activeProvider;
 
   Future<void> _signInWithGoogle() async {
     setState(() {
       _isLoading = true;
+      _activeProvider = 'google';
     });
 
     try {
@@ -42,6 +45,38 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       if (mounted) {
         setState(() {
           _isLoading = false;
+          _activeProvider = null;
+        });
+      }
+    }
+  }
+
+  Future<void> _signInWithApple() async {
+    setState(() {
+      _isLoading = true;
+      _activeProvider = 'apple';
+    });
+
+    try {
+      await ref.read(authStateProvider.notifier).signInWithApple();
+    } catch (e) {
+      if (mounted) {
+        final errorMessage = e.toString().replaceAll('Exception: ', '');
+        if (errorMessage.isNotEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(errorMessage),
+              backgroundColor: Theme.of(context).colorScheme.error,
+              duration: const Duration(seconds: 5),
+            ),
+          );
+        }
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _activeProvider = null;
         });
       }
     }
@@ -52,6 +87,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final screenWidth = MediaQuery.of(context).size.width;
     final isTablet = screenWidth > 600;
     final maxContentWidth = isTablet ? 500.0 : double.infinity;
+    final supportsAppleSignIn = !kIsWeb && (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.macOS);
+    final isGoogleLoading = _isLoading && _activeProvider == 'google';
+    final isAppleLoading = _isLoading && _activeProvider == 'apple';
     
     return Scaffold(
       body: SafeArea(
@@ -110,6 +148,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           fontSize: isTablet ? 22 : 20,
                         ),
                       ),
+                      ],
                     ],
                   ),
 
@@ -158,7 +197,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                   vertical: isTablet ? 28 : 20,
                                   horizontal: isTablet ? 20 : 16,
                                 ),
-                                child: _isLoading
+                                child: isGoogleLoading
                                     ? const Center(
                                         child: SizedBox(
                                           height: 20,
@@ -200,11 +239,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         ),
                       ),
 
-                      SizedBox(width: isTablet ? 20 : 16),
+                      if (supportsAppleSignIn) ...[
+                        SizedBox(width: isTablet ? 20 : 16),
 
-                      // Apple Sign-In button (placeholder)
-                      Expanded(
-                        child: Container(
+                        Expanded(
+                          child: Container(
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(16),
@@ -223,49 +262,56 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           child: Material(
                             color: Colors.transparent,
                             child: InkWell(
-                              onTap: null, // Disabled until implemented
+                              onTap: _isLoading ? null : _signInWithApple,
                               borderRadius: BorderRadius.circular(16),
-                              child: Opacity(
-                                opacity: 0.5,
-                                child: Padding(
-                                  padding: EdgeInsets.symmetric(
-                                    vertical: isTablet ? 28 : 20,
-                                    horizontal: isTablet ? 20 : 16,
-                                  ),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Container(
-                                        width: isTablet ? 56 : 48,
-                                        height: isTablet ? 56 : 48,
-                                        alignment: Alignment.center,
-                                        child: Transform.scale(
-                                          scale: 1.3,
-                                          child: SvgPicture.asset(
-                                            'assets/icons/apple.svg',
-                                            width: isTablet ? 56 : 48,
-                                            height: isTablet ? 56 : 48,
-                                            package: null,
-                                            fit: BoxFit.contain,
-                                            colorFilter: ColorFilter.mode(
-                                              Theme.of(context).colorScheme.onSurface,
-                                              BlendMode.srcIn,
-                                            ),
+                              child: Padding(
+                                padding: EdgeInsets.symmetric(
+                                  vertical: isTablet ? 28 : 20,
+                                  horizontal: isTablet ? 20 : 16,
+                                ),
+                                child: isAppleLoading
+                                    ? const Center(
+                                        child: SizedBox(
+                                          height: 20,
+                                          width: 20,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
                                           ),
                                         ),
+                                      )
+                                    : Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Container(
+                                            width: isTablet ? 56 : 48,
+                                            height: isTablet ? 56 : 48,
+                                            alignment: Alignment.center,
+                                            child: Transform.scale(
+                                              scale: 1.3,
+                                              child: SvgPicture.asset(
+                                                'assets/icons/apple.svg',
+                                                width: isTablet ? 56 : 48,
+                                                height: isTablet ? 56 : 48,
+                                                package: null,
+                                                fit: BoxFit.contain,
+                                                colorFilter: ColorFilter.mode(
+                                                  Theme.of(context).colorScheme.onSurface,
+                                                  BlendMode.srcIn,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          SizedBox(height: isTablet ? 16 : 12),
+                                          Text(
+                                            'Apple',
+                                            style: TextStyle(
+                                              fontSize: isTablet ? 16 : 14,
+                                              fontWeight: FontWeight.w600,
+                                              color: Theme.of(context).colorScheme.onSurface,
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                      SizedBox(height: isTablet ? 16 : 12),
-                                      Text(
-                                        'Apple',
-                                        style: TextStyle(
-                                          fontSize: isTablet ? 16 : 14,
-                                          fontWeight: FontWeight.w600,
-                                          color: Theme.of(context).colorScheme.onSurface,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
                               ),
                             ),
                           ),

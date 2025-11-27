@@ -1,9 +1,14 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../models/user.dart';
 import '../network/api_client.dart';
@@ -230,6 +235,62 @@ class AuthNotifier extends StateNotifier<AsyncValue<User?>> {
     }
   }
 
+  Future<void> signInWithApple() async {
+    try {
+      state = const AsyncValue.loading();
+
+      final rawNonce = _generateNonce();
+      final nonce = _sha256OfString(rawNonce);
+
+      final appleCredential = await SignInWithApple.getAppleIDCredential(
+        scopes: const [
+          AppleIDAuthorizationScopes.email,
+          AppleIDAuthorizationScopes.fullName,
+        ],
+        nonce: nonce,
+      );
+
+      final oauthCredential = firebase_auth.OAuthProvider('apple.com').credential(
+        idToken: appleCredential.identityToken,
+        rawNonce: rawNonce,
+      );
+
+      final userCredential = await _firebaseAuth.signInWithCredential(oauthCredential);
+      final firebaseUser = userCredential.user;
+
+      if (firebaseUser == null) {
+        throw Exception('Apple sign-in failed: No user returned');
+      }
+
+      if ((appleCredential.givenName?.isNotEmpty ?? false) ||
+          (appleCredential.familyName?.isNotEmpty ?? false)) {
+        final displayName = '${appleCredential.givenName ?? ''} ${appleCredential.familyName ?? ''}'.trim();
+        if (displayName.isNotEmpty && firebaseUser.displayName != displayName) {
+          await firebaseUser.updateDisplayName(displayName);
+        }
+      }
+
+      await _syncUserWithBackend(firebaseUser);
+    } on SignInWithAppleAuthorizationException catch (e) {
+      if (e.code == AuthorizationErrorCode.canceled) {
+        state = const AsyncValue.data(null);
+        return;
+      }
+      final message = e.message ?? 'Apple sign-in failed. Please try again.';
+      state = AsyncValue.error(message, StackTrace.current);
+      throw Exception(message);
+    } on SignInWithAppleNotSupportedException {
+      const errorMessage = 'Sign in with Apple is not supported on this device.';
+      state = const AsyncValue.error(errorMessage, StackTrace.empty);
+      throw const Exception(errorMessage);
+    } catch (e) {
+      print('Apple sign-in error: $e');
+      const errorMessage = 'Apple sign-in failed. Please try again.';
+      state = const AsyncValue.error(errorMessage, StackTrace.empty);
+      throw const Exception(errorMessage);
+    }
+  }
+
   Future<void> logout() async {
     try {
       // Sign out from Firebase
@@ -277,6 +338,19 @@ class AuthNotifier extends StateNotifier<AsyncValue<User?>> {
       return null;
     }
   }
+  String _generateNonce([int length = 32]) {
+    const charset = '0123456789ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvwxyz-._';
+    final random = Random.secure();
+    return List.generate(length, (_) => charset[random.nextInt(charset.length)]).join();
+  }
+
+  String _sha256OfString(String input) {
+    final bytes = utf8.encode(input);
+    final digest = sha256.convert(bytes);
+    return digest.toString();
+  }
+
+
 }
 
 // Providers for dependencies

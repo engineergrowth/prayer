@@ -33,7 +33,7 @@ This document provides comprehensive information about the Christ Growth applica
 - **Community Prayer**: Queue-based prayer request system where users can submit requests and pray for others
 - **Daily Reflections**: AI-powered reflections with personalized Bible verse responses
 - **Bible Study**: Full Bible reader with translations, verse notes, and AI-powered study tools
-- **Chapter Guide**: Topic/mood-based chapter recommendations with "Jump Start" backgrounds and direct navigation to Bible reader
+- **Chapter Compass**: Four-lane (Topics, Feelings, Challenges, Life Stages) chapter recommendations with curated reflection prompts, quick navigation, history, and a separate chapter Explain summary in the Bible reader
 - **Content Discovery**: Books, concerts, and scalable Mini-Courses (Bible 101 and future intros)
 
 The app uses a **monorepo** structure with:
@@ -100,6 +100,7 @@ All models use UUIDs as primary keys and include `createdAt`/`updatedAt` timesta
 - `userId` (unique)
 - **Personal Info**: `firstName`, `lastName`, `city`, `state` (required if country is "United States"), `country`, `photoUrl` (stored but not used in UI)
 - **Preferences**: `denominations` (string[]), `bibleTranslation` (default: "NLT"), `bibleFontSize` (default: 18.0), `includeApocrypha` (default: false)
+- **AI Encouragement**: `encouragementAiEnabled` (default `true`) toggles AI-powered encouragement in Reflect; `encouragementAiNoted` (default `false`) tracks whether the in-app disclosure was shown
 - Profile completion required on first login if any of: firstName, lastName, city, or country is missing
 
 #### Reflection
@@ -375,6 +376,9 @@ frontend/lib/
 - **Support & Feedback Section**:
   - Placeholder for future support features
   - Coming soon message
+- **AI Preferences CTA**:
+  - Solid green card labeled "AI Preferences" opens a modal to enable/disable AI encouragement
+  - Mirrors the first-run disclosure so users can opt out later
 - **Sign Out Button**:
   - Elegant outlined button with error color
   - Signs out from both Firebase and Google
@@ -427,13 +431,14 @@ frontend/lib/
   - No auto-popup: Messages load in background, user clicks button when ready to view
 - **Count Messages**: Displayed at bottom of Prayer Task Card and Request Prayer Sheet
 
-#### Chapter Guide (Nav Page)
-- **Translation Selector**: Same dropdown chip as the Bible tab; sits under the header on the right and opens the shared translation picker. Updates user profile so the Bible reader, Guide, and Reflect all stay in sync
-- **Topics**: 6 themed sections (Core Foundations, Growing in Christ, Facing Challenges, Living Together, Understanding God, Daily Living) rendered as a 2-column grid
-  - Cards now use soft mint backgrounds with a darker green border and centered label for a tappable “chip” feel on both phone and tablet
-- **Bottom Sheet**: `ChapterGuideBottomSheet` with literary genre, summary, leading context, themes, study/reflection prompts, and refreshed disclaimer text (“…spend time with the passage itself and invite the Holy Spirit to lead your understanding”)
-- **Read Full Chapter Button**: Navigates to Bible reader at the recommended chapter via `context.push('/main/bible/chapter/{chapterId}')`
-- **Backend Endpoint**: `/api/bible/subject-chapters` (returns 1 chapter with background)
+#### Chapter Compass (Nav Page)
+- **Lane Selector**: Pills for Topics, Feelings, Challenges, and Life Stages (mirrors backend `type` values). Switching lanes updates the subtitle and the filtered list without rebuilding the whole page
+- **Tile Grid**: Two-column grid of rounded cards sorted alphabetically per lane so labels like “God's Promises” or “Financial Stress” always fit. Cards reuse the mint/green Explore aesthetic and remain tappable on tablets
+- **Translation Selector**: Same dropdown chip as the Bible tab; keeps Compass picks aligned with the reader and Reflect
+- **Reflection Sheet**: Selecting a tile calls `/api/bible/subject-chapters`, saves to history, and opens `ChapterGuideBottomSheet` with the topic title, reflection questions, and a single “Take me there” CTA
+- **History Drawer**: Tapping the History button fetches `/api/bible/chapter-guide/history` and shows the last 20 picks. Selecting one replays the same sheet via `/api/bible/chapter-guide/details` (falls back to a fresh lookup if the chapter data has changed)
+- **Navigation**: `Take me there` resolves the book + chapter IDs and pushes `/main/bible/chapter/{chapterId}`; the loading dialog handles slow lookups
+- **Rate Limit**: Still uses the shared `bible-subject` 50/day allowance
 
 #### Verse of the Day Tab
 - **Purpose**: Daily landing tab (2nd in bottom navigation) that surfaces the globally selected verse rendered in the user’s preferred translation.
@@ -822,6 +827,11 @@ Content management system for admins to manage:
 - Bible API provides authoritative verse text in user's preferred translation
 - Retry logic handles malformed references (up to 5 attempts before failing)
 
+**AI Encouragement Preference:**
+- Reflect loads `encouragementAiEnabled`/`encouragementAiNoted` on startup to decide if the disclosure banner should appear
+- Users can opt out or in directly from the banner; the choice updates backend preferences and sets a local SharedPreferences flag
+- The Account → AI Preferences card exposes the same toggle later, so the Reflect flow and account page stay in sync
+
 ### 3. Bible Reader
 
 **Features:**
@@ -831,6 +841,7 @@ Content management system for admins to manage:
 - Formatted verses (superscript numbers, paragraphs)
 - Section titles, cross-references
 - User preference saved (default: NLT)
+- **Explain Button**: Each chapter page surfaces an `Explain` outline button that calls `/api/bible/chapter-guide/details` to show the chapter summary + context sheet (independent of Compass reflection content)
 
 #### Bible Version Management
 
@@ -883,40 +894,35 @@ Content management system for admins to manage:
 - Cache TTL is 24 hours for version list, 90 days for Bible content
 - Always increment cache version when modifying whitelist to force refresh
 
-### 4. Chapter Guide (Nav Tab)
+### 4. Chapter Compass (Nav Tab)
 
 **Flow:**
-1. User clicks topic or mood card
-2. Backend fetches last 90 chapters shown (from ChapterGuideHistory)
-3. Calls AI to get 1 relevant chapter (excludes those 90)
-4. Calls `generateChapterBackground` for Jump Start data
-   - Literary genre, book structure, textual/historical context
-   - 3 combined questions (blend of study and reflection, not separated)
-   - **Removed**: debated points (too interpretive), cross references (error-prone)
-   - Cached per subject: same chapter gets different backgrounds for different topics
-5. Saves to ChapterGuideHistory
-6. Displays chapter reference + Jump Start in bottom sheet
-7. User can click "Read Full Chapter" button to navigate to Bible reader at that chapter
+1. User selects a lane (Topics, Feelings, Challenges, or Life Stages) from the pill selector
+2. Tapping a tile calls `/api/bible/subject-chapters`, which excludes the last 90 chapters in `ChapterGuideHistory`
+3. Backend returns one chapter reference plus the reflection questions tied to that subject
+4. Result is saved back to history (for deduping and the History sheet)
+5. `ChapterGuideBottomSheet` opens with the subject name, 3 reflection questions, and a single "Take me there" button
+6. Pressing "Take me there" resolves the chapter ID using cached book/chapter providers and navigates to `/main/bible/chapter/{chapterId}`
 
-**Topics:**
-- 6 sections, each with 6 items (36 total topics):
-  - "Core Foundations": Faith, Grace, The Gospel, Love, Prayer, Worship
-  - "Growing in Christ": Obedience, Holiness, Humility, Service, Wisdom, Patience
-  - "Facing Challenges": Peace, Hope, Comfort, Perseverance, Suffering, Guidance
-  - "Living Together": Community, Family, Unity, Encouragement, Justice, Mercy
-  - "Understanding God": God's Character, God's Promises, God's Will, Salvation, Redemption, Eternal Life
-  - "Daily Living": Forgiveness, Thankfulness, Contentment, Courage, Strength, Rest
-- UI: 2-column grid of rounded mint cards with centered labels, green border, and subtle drop shadow (consistent with other app cards)
-- Responsive sizing: Larger typography on tablets (screen width > 600px); text auto-scales to avoid clipping for long labels
-- Translation selector displayed beneath the header (right aligned) opens the shared picker, so users can set their version without leaving the Guide tab
+**Compass Lanes:**
+- **Topics**: Faith, Grace, The Gospel, Love, Prayer, Worship, Obedience, Holiness, Humility, Service, Wisdom, Patience, Peace, Hope, Comfort, Perseverance, Suffering, Guidance, Community, Family, Unity, Encouragement, Justice, Mercy, God's Character, God's Promises, God's Will, Salvation, Redemption, Eternal Life, Forgiveness, Thankfulness, Contentment, Courage, Strength, Rest
+- **Feelings**: Joyful, Peaceful, Grateful, Hopeful, Encouraged, Content, Anxious, Sad, Angry, Frustrated, Overwhelmed, Discouraged, Confused, Lonely, Afraid, Numb, Restless, Uncertain
+- **Challenges**: Sobriety, Addiction, Temptation, Relapse, Depression, Anxiety, Trauma, Grief, Loss, Conflict, Loneliness, Divorce, Betrayal, Heartbreak, Financial Stress, Health Issues, Major Decisions, Doubt, Spiritual Dryness, Unanswered Prayer
+- **Life Stages**: New Believer, Seeking, Questioning Faith, Dating, Engaged, Newlywed, Marriage, Parenting, Career, Illness, Aging, Moving, Loss of Loved One, New Job, Crisis
 
-**Navigation:**
-- "Read Full Chapter" button parses chapter reference, looks up book/chapter IDs via cached Bible providers
-- Navigates to `/main/bible/chapter/{chapterId}` with chapter reference as extra data
-- Uses Riverpod bibleBooksProvider and bookChaptersProvider (leverages frontend + backend Redis caching)
+Tiles are sorted alphabetically within each lane and displayed as rounded white cards with a mint border so even long strings remain legible. The translation selector chip (top right) reuses the shared picker so Compass stays in sync with the reader and Reflect.
+
+**History Drawer:**
+- History button opens a draggable sheet fed by `/api/bible/chapter-guide/history` (last 20 entries)
+- Tapping an item calls `/api/bible/chapter-guide/details` to rebuild the reflection sheet with the exact chapter
+- If that lookup fails (e.g., cache miss), Compass falls back to `_openSubjectVerses` to fetch a fresh chapter
 
 **Rate Limits:**
-- 50 subject lookups/day (uses `bible-subject` rate limit key)
+- 50 subject lookups/day (same `bible-subject` key shared with Subject Verses)
+
+**Explain vs Compass:**
+- Compass sheets always show reflection questions so intercessors can pause before tapping "Take me there"
+- The Bible reader exposes a separate `Explain` button (see Bible section) that calls `/api/bible/chapter-guide/details` for pure chapter summaries with no Compass subject attached
 
 ### 5. Bible 101
 
@@ -1092,7 +1098,9 @@ Content management system for admins to manage:
 - `GET /api/bible/chapters/:chapterId` - Get formatted chapter content
 - `POST /api/bible/explore` - Get Bible Explore deep study (50/day limit)
 - `POST /api/bible/subject-verses` - Get verse for topic/mood (50/day limit, no frontend UI currently)
-- `POST /api/bible/subject-chapters` - Get chapter for topic/mood with background (50/day limit, used by Chapter Guide)
+- `POST /api/bible/subject-chapters` - Get chapter for topic/mood with background (50/day limit, used by Chapter Compass)
+- `GET /api/bible/chapter-guide/history` - Last 20 Compass selections for the user (drives the History drawer)
+- `GET /api/bible/chapter-guide/details` - Fetch cached chapter summary/context for a specific chapterRef (used by Compass History & Bible Explain)
 - `GET /api/bible/notes` - List user's verse notes
 - `POST /api/bible/notes` - Create/update verse note
 
