@@ -20,9 +20,6 @@ RUN npm install
 COPY src/ ./src/
 COPY prisma/ ./prisma/
 
-# Keep schema in sync with the database
-RUN npx prisma db push
-
 # Generate Prisma client
 RUN npx prisma generate
 
