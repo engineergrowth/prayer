@@ -38,8 +38,8 @@ class _NavPageState extends ConsumerState<NavPage> {
   // Challenges - Tags with 4+ chapters (excluding: Cravings: 1, Job Loss: 1)
   final List<String> _challenges = const [
     'Sobriety', 'Addiction', 'Temptation', 'Relapse',
-    'Depression', 'Anxiety', 'Trauma', 'Grief', 'Loss',
-    'Conflict', 'Loneliness', 'Divorce', 'Betrayal', 'Heartbreak',
+    'Depression', 'Trauma', 'Grief', 'Loss',
+    'Conflict', 'Divorce', 'Betrayal', 'Heartbreak',
     'Financial Stress', 'Health Issues', 'Major Decisions',
     'Doubt', 'Spiritual Dryness', 'Unanswered Prayer'
   ];
@@ -54,10 +54,14 @@ class _NavPageState extends ConsumerState<NavPage> {
 
   Future<void> _openSubjectVerses(
       BuildContext context, String subject, String type) async {
-    if (_loading) return;
-    setState(() {
-      _loading = true;
-    });
+    if (_loading) {
+      debugPrint('Compass: load in progress, ignoring tap on $subject');
+      return;
+    }
+    _loading = true;
+    if (mounted) {
+      setState(() {});
+    }
     try {
       final api = getIt<ApiClient>();
       final resp = await api.getSubjectChapters(subject: subject, type: type);
@@ -273,10 +277,9 @@ class _NavPageState extends ConsumerState<NavPage> {
         SnackBar(content: Text('Error loading history: $e')),
       );
     } finally {
+      _loading = false;
       if (mounted) {
-        setState(() {
-          _loading = false;
-        });
+        setState(() {});
       }
     }
   }

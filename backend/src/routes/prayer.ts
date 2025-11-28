@@ -5,6 +5,7 @@ import { authenticateToken } from '../middleware/auth';
 import { ValidationError, NotFoundError, ConflictError } from '../middleware/errorHandler';
 import { checkRateLimit, incrementRateLimit, getRedisClient, RATE_LIMITS } from '../lib/redis';
 import { moderatePrayerRequest, moderatePrayerMessage } from '../lib/ai';
+import { sendPrayerMessageEmail } from '../lib/email';
 
 // Map AI reasoning text to consistent reason codes for user messaging
 function mapModerationReason(reasoning: string): string {
@@ -372,6 +373,15 @@ router.post('/matches/:matchId/complete', authenticateToken, async (req, res, ne
         request: {
           select: {
             details: true,
+            user: {
+              select: {
+                email: true,
+                displayName: true,
+                profile: {
+                  select: { firstName: true, lastName: true, notifyOnPrayerMessage: true },
+                },
+              },
+            },
           },
         },
       },
@@ -474,6 +484,19 @@ router.post('/matches/:matchId/complete', authenticateToken, async (req, res, ne
 
     // Increment rate limit counter after successful completion
     await incrementRateLimit(req.user!.id, 'prayers');
+
+    // Optional email alert to the request owner if they allow it and we have a message
+    const owner = match.request.user;
+    const ownerProfile = owner?.profile;
+    const canEmail = owner?.email && ownerProfile?.notifyOnPrayerMessage !== false;
+    if (finalMessage && canEmail) {
+      const name = ownerProfile?.firstName || owner?.displayName || 'there';
+      try {
+        await sendPrayerMessageEmail(owner!.email!, name, { message: finalMessage });
+      } catch (err) {
+        console.warn('Failed to send prayer message email:', err);
+      }
+    }
 
     res.json({
       message: 'Prayer completed successfully',

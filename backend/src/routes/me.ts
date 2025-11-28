@@ -27,6 +27,7 @@ const updateProfileSchema = z.object({
   includeApocrypha: z.boolean().optional(),
   encouragementAiEnabled: z.boolean().optional(),
   encouragementAiNoted: z.boolean().optional(),
+  notifyOnPrayerMessage: z.boolean().optional(),
 });
 
 const updatePersonalInfoSchema = z.object({

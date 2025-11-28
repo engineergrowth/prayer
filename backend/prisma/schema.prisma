@@ -110,6 +110,7 @@ model UserProfile {
   includeApocrypha   Boolean  @default(false)
   encouragementAiEnabled Boolean @default(true)
   encouragementAiNoted   Boolean @default(false)
+  notifyOnPrayerMessage Boolean @default(true)
 
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
