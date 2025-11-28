@@ -61,6 +61,21 @@ router.get('/', async (req, res, next) => {
       : undefined;
 
     const where: any = {};
+    // Align "today" to midnight Pacific so West Coast users don't see the day flip early
+    const now = new Date();
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Los_Angeles',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(now);
+    const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
+    const pacificMidnightUtc = new Date(Date.UTC(
+      Number(map.year),
+      Number(map.month) - 1,
+      Number(map.day),
+    ));
+    where.date = { gte: pacificMidnightUtc };
     if (featured === 'true') {
       where.isFeatured = true;
     }

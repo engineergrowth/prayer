@@ -7,8 +7,8 @@ import { getRedisClient } from './redis';
 const SCRIPTURE_API_BASE = (process.env.BIBLE_API_BASE || 'https://rest.api.bible/v1').replace(/\/$/, '');
 const API_KEY = process.env.BIBLE_API_KEY || '';
 
-// Cache TTL - 90 days (Bible content rarely changes)
-const BIBLE_CACHE_TTL = 60 * 60 * 24 * 90;
+// Cache TTL - 30 days (Scripture API limits cache to 30 days)
+const BIBLE_CACHE_TTL = 60 * 60 * 24 * 30;
 
 // Static fallback map for common versions (used only if dynamic lookup fails)
 // NOTE: If you have a Pro Plan API key, NLT and NKJV may take time to activate after payment
