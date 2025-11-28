@@ -3,11 +3,23 @@ import { verseOfDayList } from './data/verse_of_day_list';
 import { getPrismaClient } from './database';
 
 const RECENT_VERSE_WINDOW = 180; // 6 months - with 1144 verses, ensures variety
+const VERSE_TIME_ZONE = 'America/New_York'; // Changeover aligned to US Eastern time
 
-function normalizeDate(date: Date): Date {
-  const normalized = new Date(date);
-  normalized.setUTCHours(0, 0, 0, 0);
-  return normalized;
+function normalizeDateToTimeZone(date: Date, timeZone: string): Date {
+  // Build a UTC date corresponding to midnight in the target time zone
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+
+  const partMap = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+  const year = Number(partMap.year);
+  const month = Number(partMap.month) - 1; // zero-based
+  const day = Number(partMap.day);
+
+  return new Date(Date.UTC(year, month, day));
 }
 
 function getRandomItem<T>(items: T[]): T {
@@ -31,7 +43,7 @@ async function chooseVerseRef(): Promise<string> {
 
 export async function getOrCreateVerseOfDay(date: Date = new Date()) {
   const prisma = getPrismaClient();
-  const normalizedDate = normalizeDate(date);
+  const normalizedDate = normalizeDateToTimeZone(date, VERSE_TIME_ZONE);
 
   let entry = await prisma.verseOfDay.findUnique({
     where: { date: normalizedDate },

@@ -134,8 +134,8 @@ export async function sendPrayerMessageEmail(email: string, name: string, opts: 
     templateId: DEFAULT_TEMPLATE_ID,
     dynamicTemplateData: {
       subject: 'Someone prayed for you',
-      title: 'You have a new encouragement',
-      main_text: `<p style='margin:0;word-break:break-word;'>Someone prayed for you and left a note:</p><p style='margin:8px 0 0 0;word-break:break-word;'><em>${opts.message}</em></p><p style='margin:12px 0 0 0;word-break:break-word;'>Open Christ Growth to read your message.</p>`,
+      title: 'You have a new message',
+      main_text: `<p style='margin:0;word-break:break-word;'>Someone prayed for you and left a note:</p><p style='margin:8px 0 0 0;word-break:break-word;'><em>${opts.message}</em></p>`,
     },
   });
 }
