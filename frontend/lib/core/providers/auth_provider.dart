@@ -236,6 +236,10 @@ class AuthNotifier extends StateNotifier<AsyncValue<User?>> {
   }
 
   Future<void> signInWithApple() async {
+    if (kIsWeb) {
+      state = const AsyncValue.data(null);
+      throw Exception('Apple sign-in is not supported on web.');
+    }
     try {
       state = const AsyncValue.loading();
 

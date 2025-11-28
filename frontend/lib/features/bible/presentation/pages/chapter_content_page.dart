@@ -93,7 +93,14 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
   Future<void> _openGuideSheet() async {
     try {
       final apiClient = getIt<ApiClient>();
-      final resp = await apiClient.getChapterGuideDetails(chapterRef: widget.reference);
+      // Normalize common aliases (e.g., Psalms) to improve cache hits
+      String ref = widget.reference;
+      final lower = ref.toLowerCase();
+      if (lower.startsWith('ps ') || lower.startsWith('psa ') || lower.startsWith('psalm ')) {
+        ref = ref.replaceFirst(RegExp(r'^(ps|psa|psalm)s?\s+', caseSensitive: false), 'Psalm ');
+      }
+
+      final resp = await apiClient.getChapterGuideDetails(chapterRef: ref);
       if (resp.statusCode == 200 && (resp.data as Map<String, dynamic>)['success'] == true) {
         final data = resp.data as Map<String, dynamic>;
         final background = data['background'] as Map<String, dynamic>?;
@@ -115,11 +122,11 @@ class _ChapterContentPageState extends ConsumerState<ChapterContentPage> {
         return;
       }
     } catch (e) {
-      // ignore and fall through
+      debugPrint('Guide/summary load error: $e');
     }
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Guide unavailable right now.')),
+      const SnackBar(content: Text('Summary unavailable for this chapter right now.')),
     );
   }
 
