@@ -3,7 +3,7 @@ import { verseOfDayList } from './data/verse_of_day_list';
 import { getPrismaClient } from './database';
 
 const RECENT_VERSE_WINDOW = 180; // 6 months - with 1144 verses, ensures variety
-const VERSE_TIME_ZONE = 'America/New_York'; // Changeover aligned to US Eastern time
+const VERSE_TIME_ZONE = 'America/Los_Angeles'; // Changeover aligned to US Pacific time
 
 function normalizeDateToTimeZone(date: Date, timeZone: string): Date {
   // Build a UTC date corresponding to midnight in the target time zone
