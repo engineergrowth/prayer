@@ -209,12 +209,21 @@ class ConcertCard extends StatelessWidget {
                       ),
                       child: ElevatedButton.icon(
                         onPressed: () => _launchTicketUrl(context),
-                        icon: const Icon(Icons.confirmation_number_outlined, size: 18),
-                        label: const Text('Get Tickets'),
-                        style: ElevatedButton.styleFrom(
+                        icon: Icon(Icons.confirmation_number_outlined, size: 18, color: Theme.of(context).colorScheme.primary),
+                        label: Text(
+                          'Tickets',
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
+                          backgroundColor: Colors.white,
+                          foregroundColor: Theme.of(context).colorScheme.primary,
+                          side: BorderSide(color: Theme.of(context).colorScheme.primary.withOpacity(0.4)),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(12),
                           ),
                         ),
                       ),

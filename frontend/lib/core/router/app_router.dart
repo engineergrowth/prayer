@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/auth_provider.dart';
+import '../providers/subscription_provider.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/main/presentation/pages/main_page.dart';
@@ -19,6 +20,8 @@ import '../../features/mini_courses/presentation/pages/mini_courses_page.dart';
 import '../../features/profile/presentation/pages/profile_edit_page.dart';
 import '../../features/explore/presentation/pages/about_page.dart';
 import '../../features/reflect/presentation/pages/reflect_page.dart';
+import '../../features/subscription/paywall_page.dart';
+import '../payments/revenuecat.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authStateProvider);
@@ -37,6 +40,22 @@ final routerProvider = Provider<GoRouter>((ref) {
           if (!isLoggedIn && !state.uri.path.startsWith('/auth') && state.uri.path != '/splash') {
             print('Redirecting to login - not logged in');
             return '/auth/login';
+          }
+
+          // If logged in, check subscription first (before profile)
+          if (isLoggedIn && state.uri.path != '/paywall' && state.uri.path != '/splash') {
+            // Link RevenueCat to Firebase user
+            if (user != null) {
+              await RevenueCatService.loginUser(user.id);
+            }
+
+            // Check if user has active subscription
+            final hasSubscription = await RevenueCatService.hasActiveSubscription();
+
+            if (!hasSubscription) {
+              print('Redirecting to paywall - no active subscription');
+              return '/paywall';
+            }
           }
 
           // If logged in, check if profile needs completion (unless already on profile page)
@@ -92,7 +111,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/auth/register',
         builder: (context, state) => const RegisterPage(),
       ),
-      
+
+      // Paywall (subscription required)
+      GoRoute(
+        path: '/paywall',
+        builder: (context, state) => const PaywallPage(),
+      ),
+
       // Main app with bottom navigation
       GoRoute(
         path: '/main',

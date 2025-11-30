@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:purchases_flutter/purchases_flutter.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/providers/auth_provider.dart';
+import '../../../../core/providers/subscription_provider.dart';
+import '../../../../core/payments/revenuecat.dart';
 import '../../../main/presentation/widgets/bottom_navigation.dart';
 
 class AccountPage extends ConsumerStatefulWidget {
@@ -17,6 +20,12 @@ class AccountPage extends ConsumerStatefulWidget {
 class _AccountPageState extends ConsumerState<AccountPage> {
   int _currentNavIndex = 4;
   bool _isLoggingOut = false;
+
+  String _capitalizeFirstLetter(String text) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return trimmed;
+    return trimmed[0].toUpperCase() + trimmed.substring(1).toLowerCase();
+  }
 
   Future<void> _handleLogout() async {
     if (_isLoggingOut) return;
@@ -48,9 +57,503 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     }
   }
 
-  Future<void> _openAiDialog() async {
+  Future<void> _openEditProfileDialog() async {
+    final apiClient = getIt<ApiClient>();
+    String firstName = '';
+    String city = '';
+    String state = '';
+    String country = '';
+
+    try {
+      final res = await apiClient.getMe();
+      final me = res.data as Map<String, dynamic>;
+      final profile = me['profile'] as Map<String, dynamic>?;
+
+      if (profile != null) {
+        firstName = _capitalizeFirstLetter((profile['firstName'] ?? '').toString());
+        city = _capitalizeFirstLetter((profile['city'] ?? '').toString());
+        state = (profile['state'] ?? '').toString();
+        country = (profile['country'] ?? '').toString();
+      } else {
+        final displayName = me['displayName'] as String?;
+        if (displayName != null && displayName.trim().isNotEmpty) {
+          final parts = displayName.trim().split(' ');
+          firstName = _capitalizeFirstLetter(parts[0]);
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Unable to load profile: $e'),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
+    }
+
+    if (!mounted) return;
+
+    final firstNameController = TextEditingController(text: firstName);
+    final cityController = TextEditingController(text: city);
+    final stateController = TextEditingController(text: state);
+    final countryController = TextEditingController(text: country);
+    final formKey = GlobalKey<FormState>();
+
+    try {
+      await showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.white,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        builder: (sheetContext) {
+          bool saving = false;
+
+          return StatefulBuilder(
+            builder: (sheetContext, setState) {
+              final showStateField =
+                  countryController.text.trim().toLowerCase() == 'united states';
+              final sheetHeight = MediaQuery.of(sheetContext).size.height * 0.75;
+
+              return Padding(
+                padding: EdgeInsets.only(
+                  left: 20,
+                  right: 20,
+                  top: 18,
+                  bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 20,
+                ),
+                child: SizedBox(
+                  height: sheetHeight,
+                  child: SingleChildScrollView(
+                    child: Form(
+                      key: formKey,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Center(
+                            child: Container(
+                              width: 36,
+                              height: 4,
+                              margin: const EdgeInsets.only(bottom: 14),
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade300,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                          ),
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      Theme.of(sheetContext).colorScheme.primary,
+                                      Theme.of(sheetContext)
+                                          .colorScheme
+                                          .primary
+                                          .withOpacity(0.85),
+                                    ],
+                                  ),
+                                ),
+                                child: const Icon(Icons.person, color: Colors.white),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Edit Profile',
+                                      style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
+                                            fontWeight: FontWeight.w800,
+                                            color: Theme.of(sheetContext).colorScheme.primary,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Update your name and location without leaving this page.',
+                                      style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(
+                                            color: Theme.of(sheetContext)
+                                                .colorScheme
+                                                .onSurface
+                                                .withOpacity(0.7),
+                                            height: 1.4,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: firstNameController,
+                            decoration: const InputDecoration(
+                              labelText: 'First name',
+                              border: OutlineInputBorder(),
+                            ),
+                            validator: (value) =>
+                                value == null || value.trim().isEmpty ? 'Please enter your first name' : null,
+                          ),
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            controller: cityController,
+                            decoration: const InputDecoration(
+                              labelText: 'City',
+                              border: OutlineInputBorder(),
+                            ),
+                            validator: (value) =>
+                                value == null || value.trim().isEmpty ? 'Please enter your city' : null,
+                          ),
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            controller: countryController,
+                            decoration: const InputDecoration(
+                              labelText: 'Country',
+                              border: OutlineInputBorder(),
+                            ),
+                            onChanged: (_) => setState(() {}),
+                            validator: (value) =>
+                                value == null || value.trim().isEmpty ? 'Please enter your country' : null,
+                          ),
+                          if (showStateField) ...[
+                            const SizedBox(height: 12),
+                            TextFormField(
+                              controller: stateController,
+                              decoration: const InputDecoration(
+                                labelText: 'State',
+                                border: OutlineInputBorder(),
+                              ),
+                              validator: (value) {
+                                if (countryController.text.trim().toLowerCase() == 'united states' &&
+                                    (value == null || value.trim().isEmpty)) {
+                                  return 'Please enter your state';
+                                }
+                                return null;
+                              },
+                            ),
+                          ],
+                          const SizedBox(height: 14),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              TextButton(
+                                onPressed: saving ? null : () => Navigator.of(sheetContext).pop(),
+                                child: const Text('Cancel'),
+                              ),
+                              const SizedBox(width: 8),
+                              ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Theme.of(sheetContext).colorScheme.primary,
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                ),
+                                onPressed: saving
+                                    ? null
+                                    : () async {
+                                        if (!formKey.currentState!.validate()) return;
+                                        setState(() {
+                                          saving = true;
+                                        });
+                                        try {
+                                          final trimmedCountry = countryController.text.trim();
+                                          final trimmedState = stateController.text.trim();
+                                          await apiClient.updateProfile(
+                                            firstName: _capitalizeFirstLetter(firstNameController.text),
+                                            lastName: null,
+                                            city: _capitalizeFirstLetter(cityController.text),
+                                            state: trimmedCountry.toLowerCase() == 'united states' &&
+                                                    trimmedState.isNotEmpty
+                                                ? trimmedState
+                                                : null,
+                                            country: trimmedCountry,
+                                          );
+                                          if (mounted) {
+                                            Navigator.of(sheetContext).pop(true);
+                                            ScaffoldMessenger.of(this.context).showSnackBar(
+                                              SnackBar(
+                                                content: const Text('Profile updated successfully'),
+                                                backgroundColor:
+                                                    Theme.of(this.context).colorScheme.primary,
+                                              ),
+                                            );
+                                          }
+                                        } catch (e) {
+                                          if (mounted) {
+                                            ScaffoldMessenger.of(this.context).showSnackBar(
+                                              SnackBar(
+                                                content: Text('Failed to update profile: $e'),
+                                                backgroundColor:
+                                                    Theme.of(this.context).colorScheme.error,
+                                              ),
+                                            );
+                                          }
+                                        } finally {
+                                          setState(() {
+                                            saving = false;
+                                          });
+                                        }
+                                      },
+                                child: saving
+                                    ? const SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                        ),
+                                      )
+                                    : const Text('Save'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      );
+    } finally {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        firstNameController.dispose();
+        cityController.dispose();
+        stateController.dispose();
+        countryController.dispose();
+      });
+    }
+  }
+
+  Future<void> _openSupportDialog() async {
+    final apiClient = getIt<ApiClient>();
+    final formKey = GlobalKey<FormState>();
+    final descController = TextEditingController();
+    const categories = [
+      'Feature Request',
+      'Bug Report',
+      'Report Inappropriate Content',
+      'General Question',
+    ];
+    String category = categories.first;
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        bool saving = false;
+        final sheetHeight = MediaQuery.of(sheetContext).size.height * 0.72;
+
+        return StatefulBuilder(
+          builder: (sheetContext, setState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 20,
+                right: 20,
+                top: 18,
+                bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 20,
+              ),
+              child: SizedBox(
+                height: sheetHeight,
+                child: SingleChildScrollView(
+                  child: Form(
+                    key: formKey,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 36,
+                            height: 4,
+                            margin: const EdgeInsets.only(bottom: 14),
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade300,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                        ),
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: LinearGradient(
+                                  colors: [
+                                    Theme.of(sheetContext).colorScheme.primary,
+                                    Theme.of(sheetContext)
+                                        .colorScheme
+                                        .primary
+                                        .withOpacity(0.85),
+                                  ],
+                                ),
+                              ),
+                              child: const Icon(Icons.support_agent, color: Colors.white),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Support & Feedback',
+                                    style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
+                                          fontWeight: FontWeight.w800,
+                                          color: Theme.of(sheetContext).colorScheme.primary,
+                                        ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Send us ideas, bugs, or concerns without leaving your account.',
+                                    style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(
+                                          color: Theme.of(sheetContext)
+                                              .colorScheme
+                                              .onSurface
+                                              .withOpacity(0.7),
+                                          height: 1.4,
+                                        ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        DropdownButtonFormField<String>(
+                          value: category,
+                          decoration: const InputDecoration(
+                            labelText: 'Category',
+                            border: OutlineInputBorder(),
+                          ),
+                          items: categories
+                              .map(
+                                (c) => DropdownMenuItem(
+                                  value: c,
+                                  child: Text(c),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: saving
+                              ? null
+                              : (value) {
+                                  setState(() {
+                                    category = value ?? category;
+                                  });
+                                },
+                        ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: descController,
+                          minLines: 6,
+                          maxLines: 12,
+                          maxLength: 2000,
+                          decoration: const InputDecoration(
+                            labelText: 'Message',
+                            hintText: 'Message',
+                            border: OutlineInputBorder(),
+                          ),
+                          validator: (value) => value == null || value.trim().length < 10
+                              ? 'Please share a few more details'
+                              : null,
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            TextButton(
+                              onPressed: saving ? null : () => Navigator.of(sheetContext).pop(),
+                              child: const Text('Cancel'),
+                            ),
+                            const SizedBox(width: 8),
+                            ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Theme.of(sheetContext).colorScheme.primary,
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              ),
+                              onPressed: saving
+                                  ? null
+                                  : () async {
+                                      if (!formKey.currentState!.validate()) return;
+                                      setState(() {
+                                        saving = true;
+                                      });
+                                      try {
+                                        await apiClient.createSupportTicket(
+                                          category: category,
+                                          subject: category,
+                                          description: descController.text.trim(),
+                                        );
+                                        if (mounted) {
+                                          Navigator.of(sheetContext).pop(true);
+                                          ScaffoldMessenger.of(this.context).showSnackBar(
+                                            SnackBar(
+                                              content: const Text('Thanks! Your message has been sent.'),
+                                              backgroundColor:
+                                                  Theme.of(this.context).colorScheme.primary,
+                                            ),
+                                          );
+                                        }
+                                      } catch (e) {
+                                        if (mounted) {
+                                          ScaffoldMessenger.of(this.context).showSnackBar(
+                                            SnackBar(
+                                              content: Text('Failed to send: $e'),
+                                              backgroundColor:
+                                                  Theme.of(this.context).colorScheme.error,
+                                            ),
+                                          );
+                                        }
+                                      } finally {
+                                        setState(() {
+                                          saving = false;
+                                        });
+                                      }
+                                    },
+                              child: saving
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                      ),
+                                    )
+                                  : const Text('Send'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      descController.dispose();
+    });
+  }
+
+  Future<void> _openPreferencesDialog() async {
     final apiClient = getIt<ApiClient>();
     bool enabled = true;
+    bool emailOnMessage = true;
 
     try {
       final res = await apiClient.getMe();
@@ -58,11 +561,14 @@ class _AccountPageState extends ConsumerState<AccountPage> {
       enabled = profile?['encouragementAiEnabled'] is bool
           ? profile!['encouragementAiEnabled'] as bool
           : true;
+      emailOnMessage = profile?['notifyOnPrayerMessage'] is bool
+          ? profile!['notifyOnPrayerMessage'] as bool
+          : true;
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Unable to load AI preference: $e'),
+            content: Text('Unable to load preferences: $e'),
             backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );
@@ -100,7 +606,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                               ],
                             ),
                           ),
-                          child: const Icon(Icons.auto_awesome, color: Colors.white),
+                          child: const Icon(Icons.tune, color: Colors.white),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -108,7 +614,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'AI encouragement',
+                                'Preferences',
                                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                                       fontWeight: FontWeight.w800,
                                       color: Theme.of(context).colorScheme.primary,
@@ -116,7 +622,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'You can manage our AI-powered encouragement feature here. If you turn it off, it will be removed from your app.',
+                                'Manage AI encouragement and email alerts for prayer messages.',
                                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                       color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
                                       height: 1.4,
@@ -131,12 +637,14 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          enabled ? 'Enabled' : 'Disabled',
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
-                              ),
+                        Expanded(
+                          child: Text(
+                            'AI encouragement',
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
+                                ),
+                          ),
                         ),
                         Switch(
                           value: enabled,
@@ -145,6 +653,31 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                               : (value) {
                                   setState(() {
                                     enabled = value;
+                                  });
+                                },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Email when someone leaves a prayer message',
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
+                                ),
+                          ),
+                        ),
+                        Switch(
+                          value: emailOnMessage,
+                          onChanged: saving
+                              ? null
+                              : (value) {
+                                  setState(() {
+                                    emailOnMessage = value;
                                   });
                                 },
                         ),
@@ -179,6 +712,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                                     await apiClient.updatePreferences({
                                       'encouragementAiEnabled': enabled,
                                       'encouragementAiNoted': true,
+                                      'notifyOnPrayerMessage': emailOnMessage,
                                     });
                                     if (mounted) Navigator.of(dialogContext).pop();
                                   } catch (e) {
@@ -217,6 +751,240 @@ class _AccountPageState extends ConsumerState<AccountPage> {
         );
       },
     );
+  }
+
+  Future<void> _openSubscriptionDialog() async {
+    if (!mounted) return;
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return FutureBuilder(
+          future: Future.wait([
+            RevenueCatService.getCustomerInfo(),
+            RevenueCatService.isInTrialPeriod(),
+          ]),
+          builder: (context, AsyncSnapshot<List<dynamic>> snapshot) {
+            if (!snapshot.hasData) {
+              return Dialog(
+                backgroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                child: const Padding(
+                  padding: EdgeInsets.all(40),
+                  child: Center(
+                    child: CircularProgressIndicator(),
+                  ),
+                ),
+              );
+            }
+
+            final customerInfo = snapshot.data![0] as CustomerInfo?;
+            final isInTrial = snapshot.data![1] as bool;
+            final theme = Theme.of(context);
+
+            if (customerInfo == null) {
+              return Dialog(
+                backgroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Unable to load subscription details',
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 24),
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Close'),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
+
+            final entitlement = customerInfo.entitlements.active[RevenueCatService.premiumEntitlementId];
+            final expirationDate = entitlement?.expirationDate;
+            final productIdentifier = entitlement?.productIdentifier ?? 'Unknown';
+            final willRenew = entitlement?.willRenew ?? false;
+
+            return Dialog(
+              backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Header
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              colors: [
+                                theme.colorScheme.primary,
+                                theme.colorScheme.primary.withOpacity(0.85),
+                              ],
+                            ),
+                          ),
+                          child: Icon(
+                            isInTrial ? Icons.celebration : Icons.workspace_premium,
+                            color: Colors.white,
+                            size: 28,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                isInTrial ? 'Free Trial' : 'Premium',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                  color: theme.colorScheme.primary,
+                                ),
+                              ),
+                              Text(
+                                'Christ Growth',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: theme.colorScheme.onSurface.withOpacity(0.6),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 24),
+                    const Divider(),
+                    const SizedBox(height: 16),
+
+                    // Subscription Details
+                    _buildDetailRow('Status', isInTrial ? 'Trial Active' : 'Active'),
+                    const SizedBox(height: 12),
+                    _buildDetailRow(
+                      'Plan',
+                      productIdentifier.toLowerCase().contains('yearly') ? 'Yearly' : 'Monthly',
+                    ),
+                    const SizedBox(height: 12),
+                    if (expirationDate != null) ...[
+                      _buildDetailRow(
+                        isInTrial ? 'Trial Ends' : (willRenew ? 'Renews On' : 'Expires On'),
+                        _formatDate(expirationDate),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    _buildDetailRow(
+                      'Auto-Renew',
+                      willRenew ? 'Enabled' : 'Disabled',
+                    ),
+
+                    const SizedBox(height: 24),
+
+                    // Info message
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primary.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.info_outline,
+                            size: 20,
+                            color: theme.colorScheme.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Manage your subscription through the App Store or Google Play Store.',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: theme.colorScheme.onSurface.withOpacity(0.7),
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    // Close button
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.pop(context),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: theme.colorScheme.primary,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Text('Close'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildDetailRow(String label, String value) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 14,
+            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+          ),
+        ),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _formatDate(String dateString) {
+    try {
+      final date = DateTime.parse(dateString);
+      final months = [
+        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      ];
+      return '${months[date.month - 1]} ${date.day}, ${date.year}';
+    } catch (e) {
+      return dateString;
+    }
   }
 
   @override
@@ -286,18 +1054,18 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                     children: [
                       InkWell(
                         borderRadius: BorderRadius.circular(18),
-                        onTap: () => context.push('/profile/edit'),
+                        onTap: _openEditProfileDialog,
                         child: Ink(
                           width: double.infinity,
                           padding: const EdgeInsets.all(18),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: const Color(0xFFE5E7EB)),
+                            border: Border.all(color: theme.colorScheme.primary.withOpacity(0.25)),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.03),
-                                blurRadius: 10,
+                                color: theme.colorScheme.primary.withOpacity(0.08),
+                                blurRadius: 12,
                                 offset: const Offset(0, 4),
                               ),
                             ],
@@ -334,18 +1102,18 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                       const SizedBox(height: 16),
                       InkWell(
                         borderRadius: BorderRadius.circular(18),
-                        onTap: () => context.push('/main/account/support'),
+                        onTap: _openSupportDialog,
                         child: Ink(
                           width: double.infinity,
                           padding: const EdgeInsets.all(18),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: const Color(0xFFE5E7EB)),
+                            border: Border.all(color: theme.colorScheme.primary.withOpacity(0.25)),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.03),
-                                blurRadius: 10,
+                                color: theme.colorScheme.primary.withOpacity(0.08),
+                                blurRadius: 12,
                                 offset: const Offset(0, 4),
                               ),
                             ],
@@ -354,16 +1122,20 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                             children: [
                               Icon(Icons.help_outline, color: theme.colorScheme.primary, size: 24),
                               const SizedBox(width: 14),
-                              const Expanded(
+                              Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
                                       'Support & Feedback',
-                                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                                      style: TextStyle(
+                                        color: theme.colorScheme.primary,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
                                     SizedBox(height: 4),
-                                    Text(
+                                    const Text(
                                       'Contact our team or share ideas',
                                       style: TextStyle(color: Color(0xFF6B7280), fontSize: 13),
                                     ),
@@ -378,32 +1150,32 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                       const SizedBox(height: 16),
                       InkWell(
                         borderRadius: BorderRadius.circular(18),
-                        onTap: _openAiDialog,
+                        onTap: _openPreferencesDialog,
                         child: Ink(
                           width: double.infinity,
                           padding: const EdgeInsets.all(18),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: const Color(0xFFE5E7EB)),
+                            border: Border.all(color: theme.colorScheme.primary.withOpacity(0.25)),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.03),
-                                blurRadius: 10,
+                                color: theme.colorScheme.primary.withOpacity(0.08),
+                                blurRadius: 12,
                                 offset: const Offset(0, 4),
                               ),
                             ],
                           ),
                           child: Row(
                             children: [
-                              Icon(Icons.auto_awesome, color: theme.colorScheme.primary),
+                              Icon(Icons.tune, color: theme.colorScheme.primary),
                               const SizedBox(width: 14),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'AI Preferences',
+                                      'Preferences',
                                       style: TextStyle(
                                         color: theme.colorScheme.primary,
                                         fontSize: 16,
@@ -412,7 +1184,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                                     ),
                                     const SizedBox(height: 4),
                                     const Text(
-                                      'Turn encouragement AI on or off',
+                                      'AI encouragement + email alerts',
                                       style: TextStyle(color: Color(0xFF6B7280), fontSize: 13),
                                     ),
                                   ],
@@ -422,6 +1194,79 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                             ],
                           ),
                         ),
+                      ),
+                      const SizedBox(height: 16),
+                      // Subscription Management Card
+                      FutureBuilder<bool>(
+                        future: RevenueCatService.isInTrialPeriod(),
+                        builder: (context, trialSnapshot) {
+                          final isInTrial = trialSnapshot.data ?? false;
+
+                          return InkWell(
+                            borderRadius: BorderRadius.circular(18),
+                            onTap: _openSubscriptionDialog,
+                            child: Ink(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(18),
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    theme.colorScheme.primary,
+                                    theme.colorScheme.primary.withOpacity(0.8),
+                                  ],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                                borderRadius: BorderRadius.circular(18),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: theme.colorScheme.primary.withOpacity(0.3),
+                                    blurRadius: 16,
+                                    offset: const Offset(0, 6),
+                                  ),
+                                ],
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    isInTrial ? Icons.celebration : Icons.workspace_premium,
+                                    color: Colors.white,
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          isInTrial ? 'Free Trial Active' : 'Manage Subscription',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          isInTrial
+                                              ? 'View trial details and subscription'
+                                              : 'View your subscription details',
+                                          style: TextStyle(
+                                            color: Colors.white.withOpacity(0.9),
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Icon(
+                                    Icons.chevron_right,
+                                    color: Colors.white.withOpacity(0.7),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     ],
                   ),

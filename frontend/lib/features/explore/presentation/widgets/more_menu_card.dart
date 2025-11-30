@@ -20,14 +20,14 @@ class MoreMenuCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(14),
       child: Container(
         padding: const EdgeInsets.all(20.0),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: const Color(0xFFE5E7EB),
+            color: Theme.of(context).colorScheme.primary.withOpacity(0.35),
             width: 1,
           ),
         ),

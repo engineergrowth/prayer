@@ -518,54 +518,38 @@ class _ReflectPageState extends State<ReflectPage> {
                           const SizedBox(height: 24),
                           Column(
                             children: [
-                              ConstrainedBox(
-                                constraints: const BoxConstraints(maxWidth: 500),
-                                child: Container(
-                                  width: double.infinity,
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                      colors: [
-                                        Theme.of(context).colorScheme.primary,
-                                        Theme.of(context).colorScheme.primary.withOpacity(0.85),
-                                      ],
-                                    ),
-                                    borderRadius: BorderRadius.circular(16),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
-                                        blurRadius: 12,
-                                        offset: const Offset(0, 4),
-                                      ),
-                                    ],
-                                  ),
-                                  child: ElevatedButton(
+                              Center(
+                                child: SizedBox(
+                                  width: 280,
+                                  child: OutlinedButton(
                                     onPressed: (_isSubmitting || _remainingReflections <= 0) ? null : _submitReflection,
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.transparent,
-                                      foregroundColor: Colors.white,
-                                      shadowColor: Colors.transparent,
-                                      padding: const EdgeInsets.symmetric(vertical: 20),
+                                    style: OutlinedButton.styleFrom(
+                                      backgroundColor: Colors.white,
+                                      foregroundColor: Theme.of(context).colorScheme.primary,
+                                      padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 14),
+                                      side: BorderSide(
+                                        color: Theme.of(context).colorScheme.primary.withOpacity(0.35),
+                                        width: 1,
+                                      ),
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(16),
                                       ),
                                     ),
                                     child: _isSubmitting
-                                        ? const SizedBox(
+                                        ? SizedBox(
                                             height: 20,
                                             width: 20,
                                             child: CircularProgressIndicator(
-                                              color: Colors.white,
+                                              color: Theme.of(context).colorScheme.primary,
                                               strokeWidth: 2.5,
                                             ),
                                           )
                                         : const Text(
                                             'Get Encouragement',
                                             style: TextStyle(
-                                              fontSize: 17,
-                                              fontWeight: FontWeight.w600,
-                                              letterSpacing: 0.3,
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w700,
+                                              letterSpacing: 0.2,
                                             ),
                                           ),
                                   ),
@@ -887,83 +871,74 @@ class _ReflectPageState extends State<ReflectPage> {
               // Action buttons
               Column(
                 children: [
-                  // Share verse (primary gradient)
-                  Container(
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Theme.of(context).colorScheme.primary,
-                          Theme.of(context).colorScheme.primary.withOpacity(0.85),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Theme.of(context).colorScheme.primary.withOpacity(0.25),
-                          blurRadius: 12,
-                          offset: const Offset(0, 5),
+                  Center(
+                    child: SizedBox(
+                      width: 280,
+                      child: OutlinedButton(
+                        onPressed: _currentResponse == null ? null : _showVerseShareSheet,
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: Theme.of(context).colorScheme.primary,
+                          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 14),
+                          side: BorderSide(
+                            color: Theme.of(context).colorScheme.primary.withOpacity(0.35),
+                            width: 1,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          textStyle: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.2,
+                          ),
                         ),
-                      ],
-                    ),
-                    child: ElevatedButton(
-                      onPressed: _currentResponse == null ? null : _showVerseShareSheet,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        shadowColor: Colors.transparent,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 18),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: const [
+                            Icon(Icons.share, size: 18),
+                            SizedBox(width: 10),
+                            Text('Share Verse'),
+                          ],
                         ),
-                        textStyle: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.3,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: const [
-                          Icon(Icons.share, size: 20),
-                          SizedBox(width: 10),
-                          Text('Share Verse'),
-                        ],
                       ),
                     ),
                   ),
                   const SizedBox(height: 14),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton(
-                      onPressed: _remainingReflections > 0 ? _resetReflectionFlow : null,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Theme.of(context).colorScheme.primary,
-                        side: BorderSide(
-                          color: Theme.of(context).colorScheme.primary,
-                          width: 1.5,
+                  Center(
+                    child: SizedBox(
+                      width: 280,
+                      child: OutlinedButton(
+                        onPressed: _remainingReflections > 0 ? _resetReflectionFlow : null,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Theme.of(context).colorScheme.primary,
+                          backgroundColor: Colors.white,
+                          side: BorderSide(
+                            color: Theme.of(context).colorScheme.primary.withOpacity(0.35),
+                            width: 1,
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          textStyle: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.2,
+                          ),
+                          disabledForegroundColor: Colors.grey.shade500,
+                          disabledBackgroundColor: Colors.white,
                         ),
-                        padding: const EdgeInsets.symmetric(vertical: 18),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: const [
+                            Icon(Icons.refresh, size: 18),
+                            SizedBox(width: 10),
+                            Text('Reflect Again'),
+                          ],
                         ),
-                        textStyle: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.3,
-                        ),
-                        disabledForegroundColor: Colors.grey.shade500,
-                        disabledBackgroundColor: Colors.transparent,
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: const [
-                          Icon(Icons.refresh, size: 20),
-                          SizedBox(width: 10),
-                          Text('Reflect Again'),
-                        ],
                       ),
                     ),
                   ),

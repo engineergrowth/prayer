@@ -52,6 +52,10 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("release")
+            // Disable native debug symbol stripping (temporary workaround)
+            ndk {
+                debugSymbolLevel = "NONE"
+            }
         }
     }
 }

@@ -72,6 +72,9 @@ class PrayerMessage with _$PrayerMessage {
     required String requestTitle,
     required String message,
     required String intercessorName,
+    String? city,
+    String? state,
+    String? country,
     required DateTime createdAt,
   }) = _PrayerMessage;
   

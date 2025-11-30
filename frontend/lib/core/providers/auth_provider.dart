@@ -13,6 +13,7 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import '../models/user.dart';
 import '../network/api_client.dart';
 import '../storage/secure_storage_service.dart';
+import '../payments/revenuecat.dart';
 
 final authStateProvider = StateNotifierProvider<AuthNotifier, AsyncValue<User?>>((ref) {
   return AuthNotifier(ref);
@@ -305,6 +306,9 @@ class AuthNotifier extends StateNotifier<AsyncValue<User?>> {
       if (await googleSignIn.isSignedIn()) {
         await googleSignIn.signOut();
       }
+
+      // Sign out from RevenueCat
+      await RevenueCatService.logoutUser();
     } catch (e) {
       print('Logout error: $e');
     } finally {

@@ -165,7 +165,7 @@ class _PrayerMessagesInboxDialogState extends State<PrayerMessagesInboxDialog> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Encouragement from ${message.intercessorName}',
+                        'Encouragement from ${message.intercessorName}${message.city != null || message.state != null || message.country != null ? ' (' + _formatLocation(message.city, message.state, message.country) + ')' : ''}',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.primary,
                           fontWeight: FontWeight.w600,
@@ -193,7 +193,7 @@ class _PrayerMessagesInboxDialogState extends State<PrayerMessagesInboxDialog> {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    '${message.intercessorName} prayed for you and is cheering you on today.',
+                    '${message.intercessorName} (${_formatLocation(message.city, message.state, message.country)}) prayed for you and is cheering you on today.',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       height: 1.55,
                       color: theme.colorScheme.onSurface.withOpacity(0.75),
@@ -243,6 +243,20 @@ class _PrayerMessagesInboxDialogState extends State<PrayerMessagesInboxDialog> {
         ),
       ),
     );
+  }
+
+  String _formatLocation(String? city, String? state, String? country) {
+    final parts = [city, state, country]
+        .whereType<String>()
+        .map((part) => part.trim())
+        .where((part) => part.isNotEmpty)
+        .toList();
+
+    if (parts.isEmpty) {
+      return 'Somewhere';
+    }
+
+    return parts.join(', ');
   }
 
   String _formatRelativeTime(DateTime date) {

@@ -8,6 +8,7 @@ import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/di/injection.dart';
 import 'core/config/firebase_config.dart';
+import 'core/payments/revenuecat.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -46,6 +47,9 @@ void main() async {
   // Initialize dependency injection
   await setupDependencies();
 
+  // Initialize RevenueCat for purchases/subscriptions
+  await RevenueCatService.initialize();
+
   runApp(
     const ProviderScope(
       child: PrayerApp(),
@@ -63,8 +67,7 @@ class PrayerApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'Christ Growth',
       theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.system,
+      themeMode: ThemeMode.light,
       routerConfig: router,
       debugShowCheckedModeBanner: false,
     );

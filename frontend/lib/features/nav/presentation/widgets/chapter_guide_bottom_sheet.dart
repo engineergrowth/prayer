@@ -294,17 +294,26 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      onPressed: () => _navigateToChapter(context, ref),
-                      icon: const Icon(Icons.auto_stories),
-                      label: const Text('Take me there'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: theme.colorScheme.primary,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  Center(
+                    child: SizedBox(
+                      width: 280,
+                      child: OutlinedButton.icon(
+                        onPressed: () => _navigateToChapter(context, ref),
+                        icon: Icon(Icons.auto_stories, color: theme.colorScheme.primary, size: 18),
+                        label: Text(
+                          'Take me there',
+                          style: TextStyle(
+                            color: theme.colorScheme.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: theme.colorScheme.primary,
+                          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
+                          side: BorderSide(color: theme.colorScheme.primary.withOpacity(0.35), width: 1),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
                       ),
                     ),
                   ),

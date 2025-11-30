@@ -1585,35 +1585,42 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                   else ...[
                     // Request Prayer first
                     if (_requestsRemaining > 0) ...[
-                      SizedBox(
-                        width: double.infinity,
+                      Center(
+                        child: SizedBox(
+                          width: 280,
                         child: OutlinedButton(
                           onPressed: _onNeedPrayer,
                           style: OutlinedButton.styleFrom(
                             foregroundColor: Theme.of(context).colorScheme.primary,
+                            backgroundColor: Colors.white,
                             side: BorderSide(
-                              color: Theme.of(context).colorScheme.primary,
-                              width: 1.5,
+                              color: Theme.of(context).colorScheme.primary.withOpacity(0.35),
+                              width: 1,
                             ),
-                            padding: const EdgeInsets.symmetric(vertical: 20),
+                            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
                             ),
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
-                            children: const [
-                              Icon(Icons.favorite_border, size: 22),
-                              SizedBox(width: 12),
-                              Text(
-                                'Request Prayer',
-                                style: TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 0.3,
+                            mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Transform.translate(
+                                  offset: const Offset(0, 1),
+                                  child: const Icon(Icons.favorite_outline, size: 18),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 10),
+                                const Text(
+                                  'Request Prayer',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.2,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -1636,55 +1643,42 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
 
                     // Then Pray for Others
                     if (_prayersRemaining > 0 && _hasAvailableRequests) ...[
-                      Container(
-                        width: double.infinity,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              Theme.of(context).colorScheme.primary,
-                              Theme.of(context).colorScheme.primary.withOpacity(0.85),
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: Theme.of(context).colorScheme.primary,
-                            width: 1.5,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
-                              blurRadius: 12,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: ElevatedButton(
+                      Center(
+                        child: SizedBox(
+                          width: 280,
+                        child: OutlinedButton(
                           onPressed: _onPrayForOthers,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.transparent,
-                            foregroundColor: Colors.white,
-                            shadowColor: Colors.transparent,
-                            padding: const EdgeInsets.symmetric(vertical: 20),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Theme.of(context).colorScheme.primary,
+                            backgroundColor: Colors.white,
+                            side: BorderSide(
+                              color: Theme.of(context).colorScheme.primary.withOpacity(0.35),
+                              width: 1,
+                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
                             ),
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
-                            children: const [
-                              Icon(Icons.favorite, size: 22),
-                              SizedBox(width: 12),
-                              Text(
-                                'Pray for Others',
-                                style: TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 0.3,
+                            mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Transform.translate(
+                                  offset: const Offset(0, 1),
+                                  child: const Icon(Icons.favorite_outline, size: 18),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 10),
+                                const Text(
+                                  'Pray for Others',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.2,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
