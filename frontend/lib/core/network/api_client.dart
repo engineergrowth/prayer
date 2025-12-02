@@ -5,6 +5,23 @@ class ApiClient {
 
   ApiClient(this._dio);
 
+  // Generic HTTP methods
+  Future<Response> get(String path, {Map<String, dynamic>? queryParameters}) async {
+    return _dio.get(path, queryParameters: queryParameters);
+  }
+
+  Future<Response> post(String path, {dynamic data}) async {
+    return _dio.post(path, data: data);
+  }
+
+  Future<Response> patch(String path, {dynamic data}) async {
+    return _dio.patch(path, data: data);
+  }
+
+  Future<Response> delete(String path) async {
+    return _dio.delete(path);
+  }
+
   // Auth endpoints
   Future<Response> syncFirebaseUser({String? displayName}) async {
     return _dio.post('/auth/sync', data: {
@@ -31,6 +48,7 @@ class ApiClient {
     String? city,
     String? state,
     String? country,
+    String? referredByInfluencerId,
   }) async {
     return _dio.patch('/me/profile', data: {
       if (firstName != null) 'firstName': firstName,
@@ -38,6 +56,7 @@ class ApiClient {
       if (city != null) 'city': city,
       if (state != null) 'state': state,
       if (country != null) 'country': country,
+      if (referredByInfluencerId != null) 'referredByInfluencerId': referredByInfluencerId,
     });
   }
 

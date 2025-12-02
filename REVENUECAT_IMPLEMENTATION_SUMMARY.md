@@ -69,7 +69,7 @@ I've successfully implemented a complete RevenueCat subscription system for Chri
 - Android: `goog_HPdHwOHOOAkiOIKGDPNWSOYLVFE`
 
 ### Entitlement ID
-- `entl887bbe1de3`
+- `Christ Growth Pro`
 
 ### Product IDs
 #### Apple App Store:
@@ -77,9 +77,9 @@ I've successfully implemented a complete RevenueCat subscription system for Chri
 - Yearly: `CGPRODUCTIDYEARLY`
 
 #### Google Play Store:
-- Product: `cgproductid` (lowercase required by Google)
-  - Monthly base plan: `cgbaseplan1` or `cgbaseplan_monthly`
-  - Yearly base plan: `cgbaseplan` or `cgbaseplan_yearly`
+- Product: `cdproductid` (lowercase required by Google)
+  - Monthly base plan: `cgbaseplan1`
+  - Yearly base plan: `cgbaseplan`
 
 ---
 

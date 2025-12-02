@@ -112,8 +112,14 @@ model UserProfile {
   encouragementAiNoted   Boolean @default(false)
   notifyOnPrayerMessage Boolean @default(true)
 
+  // Referral tracking
+  referredByInfluencerId String?
+  referredByInfluencer   Influencer? @relation(fields: [referredByInfluencerId], references: [id], onDelete: SetNull)
+
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
+
+  @@index([referredByInfluencerId])
 }
 
 model DeviceToken {
@@ -422,4 +428,46 @@ model TagChapterQuestion {
   @@index([tag, chapter]) // Compound index for fast tag+chapter lookups
   @@index([chapter])      // Also index chapter alone for queries
   @@index([tag])          // Also index tag alone for queries
+}
+
+// --- Influencer Referral Tracking ---
+
+model Influencer {
+  id          String   @id @default(uuid())
+  name        String   // Influencer display name (e.g., "Sarah Johnson")
+  isActive    Boolean  @default(true) // Can be disabled without deleting
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  referrals   UserProfile[]
+  conversions SubscriptionConversion[]
+
+  @@index([isActive])
+}
+
+model SubscriptionConversion {
+  id                  String   @id @default(uuid())
+  userId              String
+  influencerId        String
+  influencer          Influencer @relation(fields: [influencerId], references: [id], onDelete: Cascade)
+
+  // Subscription lifecycle tracking
+  signupDate          DateTime @default(now()) // When user signed up
+  trialStartDate      DateTime? // When trial started (if applicable)
+  conversionDate      DateTime? // When trial converted to paid OR immediate subscription
+  subscriptionStatus  String   // "trial", "active", "cancelled", "expired"
+
+  // RevenueCat data
+  revenueCatEventType String?  // "initial_purchase", "renewal", "cancellation", etc.
+  productIdentifier   String?  // Which product they subscribed to (monthly/yearly)
+
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([userId])
+  @@index([influencerId])
+  @@index([subscriptionStatus])
+  @@index([conversionDate])
+  @@unique([userId, influencerId]) // One conversion record per user per influencer
 }

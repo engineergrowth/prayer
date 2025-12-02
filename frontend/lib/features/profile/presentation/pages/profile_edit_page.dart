@@ -24,6 +24,9 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
   final _cityController = TextEditingController();
   String? _selectedCountry;
   String? _selectedState;
+  String? _selectedInfluencerId;
+  bool _heardFromInfluencer = false;
+  List<Map<String, dynamic>> _influencers = [];
   bool _isSaving = false;
 
   final List<String> _usStates = [
@@ -50,6 +53,22 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
   void initState() {
     super.initState();
     _loadProfile();
+    _loadInfluencers();
+  }
+
+  Future<void> _loadInfluencers() async {
+    try {
+      final apiClient = ref.read(apiClientProvider);
+      final response = await apiClient.get('/influencers');
+      final data = response.data as Map<String, dynamic>;
+      final influencers = data['influencers'] as List;
+
+      setState(() {
+        _influencers = influencers.cast<Map<String, dynamic>>();
+      });
+    } catch (e) {
+      print('Error loading influencers: $e');
+    }
   }
 
   String _capitalizeFirstLetter(String text) {
@@ -77,6 +96,8 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
           _cityController.text = _capitalizeFirstLetter((profile['city'] ?? '').toString());
           _selectedCountry = (profile['country'] ?? '').toString().isNotEmpty ? profile['country'] as String : null;
           _selectedState = (profile['state'] ?? '').toString().isNotEmpty ? profile['state'] as String : null;
+          _selectedInfluencerId = (profile['referredByInfluencerId'] ?? '').toString().isNotEmpty ? profile['referredByInfluencerId'] as String : null;
+          _heardFromInfluencer = _selectedInfluencerId != null;
         });
       } else {
         // If no profile yet, try to parse displayName from auth (for OAuth users)
@@ -124,6 +145,7 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
         city: _capitalizeFirstLetter(_cityController.text),
         state: _selectedCountry == 'United States' ? _selectedState : null,
         country: _selectedCountry,
+        referredByInfluencerId: _heardFromInfluencer ? _selectedInfluencerId : null,
       );
 
       if (mounted) {
@@ -431,6 +453,131 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
                       }
                       return null;
                     },
+                  ),
+                  const SizedBox(height: 20),
+                ],
+
+                // Influencer Referral Section (only show during onboarding)
+                if (widget.isOnboarding) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surfaceVariant.withOpacity(0.3),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.campaign,
+                              color: theme.colorScheme.primary,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Did you hear about us from a social media influencer?',
+                                style: textTheme.labelLarge?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: theme.colorScheme.onSurface.withOpacity(0.9),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () {
+                                  setState(() {
+                                    _heardFromInfluencer = false;
+                                    _selectedInfluencerId = null;
+                                  });
+                                },
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: !_heardFromInfluencer
+                                      ? theme.colorScheme.primary.withOpacity(0.1)
+                                      : null,
+                                  side: BorderSide(
+                                    color: !_heardFromInfluencer
+                                        ? theme.colorScheme.primary
+                                        : theme.colorScheme.outline,
+                                  ),
+                                ),
+                                child: Text('No'),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () {
+                                  setState(() {
+                                    _heardFromInfluencer = true;
+                                  });
+                                },
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: _heardFromInfluencer
+                                      ? theme.colorScheme.primary.withOpacity(0.1)
+                                      : null,
+                                  side: BorderSide(
+                                    color: _heardFromInfluencer
+                                        ? theme.colorScheme.primary
+                                        : theme.colorScheme.outline,
+                                  ),
+                                ),
+                                child: Text('Yes'),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (_heardFromInfluencer && _influencers.isNotEmpty) ...[
+                          const SizedBox(height: 16),
+                          Text(
+                            'Who referred you?',
+                            style: textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w500,
+                              color: theme.colorScheme.onSurface.withOpacity(0.8),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          DropdownButtonFormField<String>(
+                            value: _selectedInfluencerId,
+                            decoration: InputDecoration(
+                              hintText: 'Select influencer',
+                              filled: true,
+                              fillColor: Colors.white,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide.none,
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(
+                                  color: theme.colorScheme.primary,
+                                  width: 2,
+                                ),
+                              ),
+                            ),
+                            items: _influencers.map((influencer) {
+                              return DropdownMenuItem(
+                                value: influencer['id'] as String,
+                                child: Text(influencer['name'] as String),
+                              );
+                            }).toList(),
+                            onChanged: (value) {
+                              setState(() {
+                                _selectedInfluencerId = value;
+                              });
+                            },
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 20),
                 ],

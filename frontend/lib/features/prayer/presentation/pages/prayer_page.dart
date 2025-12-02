@@ -1345,6 +1345,11 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
       return "Thank you for being part of our prayer community today. You've prayed for $_prayersLimit people and shared your $_requestsLimit requests. Come back tomorrow for more opportunities.";
     }
 
+    // If there are no requests available to pray for, keep the prompt focused on requesting prayer
+    if (!_hasAvailableRequests) {
+      return 'Welcome! Do you need prayer today?';
+    }
+
     return 'Welcome! Do you need prayer today, or would you like to pray for someone else?';
   }
 
@@ -1712,7 +1717,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         child: Text(
-                          'Everyone in our community has been prayed for. Please check back soon.',
+                          'Everyone in our community has been prayed for.',
                           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                 color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
                                 height: 1.5,

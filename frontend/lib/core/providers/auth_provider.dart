@@ -82,16 +82,27 @@ class AuthNotifier extends StateNotifier<AsyncValue<User?>> {
       final response = await _apiClient.getMe();
       final profile = response.data['profile'];
 
-      if (profile == null) return true;
+      print('DEBUG - Profile data: $profile');
+
+      if (profile == null) {
+        print('DEBUG - Profile is null, needs completion');
+        return true;
+      }
 
       // Check if required fields are filled (only firstName, country, and city required)
       final firstName = profile['firstName'];
       final country = profile['country'];
       final city = profile['city'];
 
-      return firstName == null || firstName.toString().isEmpty ||
+      print('DEBUG - firstName: $firstName, country: $country, city: $city');
+
+      final needsCompletion = firstName == null || firstName.toString().isEmpty ||
              country == null || country.toString().isEmpty ||
              city == null || city.toString().isEmpty;
+
+      print('DEBUG - Needs profile completion: $needsCompletion');
+
+      return needsCompletion;
     } catch (e) {
       print('Error checking profile completion: $e');
       return false; // Don't block if there's an error

@@ -6,16 +6,16 @@ import 'package:purchases_flutter/purchases_flutter.dart';
 
 /// RevenueCat configuration for Christ Growth app
 ///
-/// Entitlement: entl887bbe1de3
+/// Entitlement: Christ Growth Pro
 /// iOS Products: CGPRODUCTID (monthly), CGPRODUCTIDYEARLY (yearly)
-/// Android Products: cgproductid:cgbaseplan_monthly, cgproductid:cgbaseplan_yearly
+/// Android Products: cgproductid:cgbaseplan1, cgproductid:cgbaseplan
 class RevenueCatService {
   // API Keys
   static const String _iosApiKey = 'appl_JzzjdNWdnnmiPsBBZjGLSeEaNCX';
   static const String _androidApiKey = 'goog_HPdHwOHOOAkiOIKGDPNWSOYLVFE';
 
   // Entitlement identifier
-  static const String premiumEntitlementId = 'entl887bbe1de3';
+  static const String premiumEntitlementId = 'Christ Growth Pro';
 
   /// Initialize RevenueCat SDK
   /// Should be called after Firebase auth but before accessing app features

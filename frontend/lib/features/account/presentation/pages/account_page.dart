@@ -1209,20 +1209,14 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                               width: double.infinity,
                               padding: const EdgeInsets.all(18),
                               decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [
-                                    theme.colorScheme.primary,
-                                    theme.colorScheme.primary.withOpacity(0.8),
-                                  ],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                ),
+                                color: Colors.white,
                                 borderRadius: BorderRadius.circular(18),
+                                border: Border.all(color: theme.colorScheme.primary.withOpacity(0.25)),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: theme.colorScheme.primary.withOpacity(0.3),
-                                    blurRadius: 16,
-                                    offset: const Offset(0, 6),
+                                    color: theme.colorScheme.primary.withOpacity(0.08),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 4),
                                   ),
                                 ],
                               ),
@@ -1230,7 +1224,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                                 children: [
                                   Icon(
                                     isInTrial ? Icons.celebration : Icons.workspace_premium,
-                                    color: Colors.white,
+                                    color: theme.colorScheme.primary,
                                   ),
                                   const SizedBox(width: 14),
                                   Expanded(
@@ -1239,8 +1233,8 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                                       children: [
                                         Text(
                                           isInTrial ? 'Free Trial Active' : 'Manage Subscription',
-                                          style: const TextStyle(
-                                            color: Colors.white,
+                                          style: TextStyle(
+                                            color: theme.colorScheme.primary,
                                             fontSize: 16,
                                             fontWeight: FontWeight.w700,
                                           ),
@@ -1250,8 +1244,8 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                                           isInTrial
                                               ? 'View trial details and subscription'
                                               : 'View your subscription details',
-                                          style: TextStyle(
-                                            color: Colors.white.withOpacity(0.9),
+                                          style: const TextStyle(
+                                            color: Color(0xFF6B7280),
                                             fontSize: 13,
                                           ),
                                         ),
@@ -1260,7 +1254,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                                   ),
                                   Icon(
                                     Icons.chevron_right,
-                                    color: Colors.white.withOpacity(0.7),
+                                    color: theme.colorScheme.onSurface.withOpacity(0.4),
                                   ),
                                 ],
                               ),

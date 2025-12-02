@@ -36,6 +36,7 @@ const updatePersonalInfoSchema = z.object({
   city: z.string().min(1).max(100).optional(),
   state: z.string().min(1).max(50).optional(),
   country: z.string().min(1).max(100).optional(),
+  referredByInfluencerId: z.string().uuid().optional().nullable(),
 });
 
 /**
