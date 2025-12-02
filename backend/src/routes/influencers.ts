@@ -221,7 +221,7 @@ router.post('/admin', authenticateToken, requireAdmin, async (req, res, next) =>
     res.status(201).json({ influencer });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      next(new ValidationError('Invalid influencer data', error.errors));
+      next(new ValidationError('Invalid influencer data', error.errors[0]?.path.join('.')));
     } else {
       next(error);
     }
@@ -271,7 +271,7 @@ router.patch('/admin/:id', authenticateToken, requireAdmin, async (req, res, nex
     res.json({ influencer });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      next(new ValidationError('Invalid influencer data', error.errors));
+      next(new ValidationError('Invalid influencer data', error.errors[0]?.path.join('.')));
     } else {
       next(error);
     }
