@@ -17,6 +17,7 @@ import ReviewStation from "./pages/ReviewStation";
 import ModerationLogs from "./pages/ModerationLogs";
 import AppNews from "./pages/AppNews";
 import AppAttributions from "./pages/AppAttributions";
+import Influencers from "./pages/Influencers";
 import ProtectedRoute from "./components/ProtectedRoute";
 import NotFound from "./pages/NotFound";
 
@@ -51,6 +52,7 @@ const App = () => (
               <Route path="moderation-logs" element={<ModerationLogs />} />
               <Route path="app-news" element={<AppNews />} />
               <Route path="app-attributions" element={<AppAttributions />} />
+              <Route path="influencers" element={<Influencers />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>

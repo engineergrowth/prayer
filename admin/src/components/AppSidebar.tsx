@@ -58,6 +58,7 @@ const navigationItems = [
       { title: 'Add/Edit Users', url: '/dashboard/users', icon: Edit },
     ],
   },
+  { title: 'Influencers', url: '/dashboard/influencers', icon: Megaphone },
   { title: 'Prayer Reports', url: '/dashboard/prayer-reports', icon: Flag },
   { title: 'Review Station', url: '/dashboard/review-station', icon: AlertOctagon, showBadge: true },
   { title: 'Moderation History', url: '/dashboard/moderation-logs', icon: Shield },
