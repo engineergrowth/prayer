@@ -487,7 +487,7 @@ class _ReflectPageState extends State<ReflectPage> {
                               textAlignVertical: TextAlignVertical.top,
                               scrollPadding: const EdgeInsets.only(bottom: 120),
                               decoration: InputDecoration(
-                                hintText: 'Share what\'s on your heart...',
+                                hintText: 'Type your reflection here...',
                                 hintMaxLines: 3,
                                 hintStyle: const TextStyle(
                                   color: Color(0xFF9CA3AF),

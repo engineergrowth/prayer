@@ -36,26 +36,53 @@ const updateBookSchema = createBookSchema.partial();
  *         schema:
  *           type: boolean
  *         description: Filter by featured books
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *         description: Page number (default 1)
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *         description: Items per page (default 20)
  *     responses:
  *       200:
  *         description: Books retrieved successfully
  */
 router.get('/', async (req, res, next) => {
   try {
-    const { featured } = req.query;
+    const { featured, page = '1', limit = '20' } = req.query;
     const prisma = getPrismaClient();
+
+    const pageNum = parseInt(page as string, 10);
+    const limitNum = parseInt(limit as string, 10);
+    const skip = (pageNum - 1) * limitNum;
 
     const where = featured === 'true' ? { isFeatured: true } : {};
 
-    const books = await prisma.book.findMany({
-      where,
-      orderBy: [
-        { isFeatured: 'desc' },
-        { createdAt: 'desc' }
-      ],
-    });
+    const [books, totalCount] = await Promise.all([
+      prisma.book.findMany({
+        where,
+        orderBy: [
+          { isFeatured: 'desc' },
+          { createdAt: 'desc' }
+        ],
+        skip,
+        take: limitNum,
+      }),
+      prisma.book.count({ where }),
+    ]);
 
-    res.json({ books });
+    res.json({
+      books,
+      pagination: {
+        page: pageNum,
+        limit: limitNum,
+        totalPages: Math.ceil(totalCount / limitNum),
+        totalCount,
+      },
+    });
   } catch (error) {
     next(error);
   }

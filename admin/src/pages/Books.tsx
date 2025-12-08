@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -70,14 +70,35 @@ const Books = () => {
   const [isUploading, setIsUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const { toast } = useToast();
 
   // API Functions
-  const fetchBooks = async () => {
+  const fetchBooks = async (page = 1, append = false) => {
     try {
-      setLoading(true);
-      const response = await axios.get(`${API_URL}/books`);
-      setBooks(response.data.books);
+      if (append) {
+        setIsLoadingMore(true);
+      } else {
+        setLoading(true);
+      }
+
+      const response = await axios.get(`${API_URL}/books`, {
+        params: {
+          page,
+          limit: 15,
+        },
+      });
+
+      if (append) {
+        setBooks(prev => [...prev, ...response.data.books]);
+      } else {
+        setBooks(response.data.books);
+      }
+
+      setCurrentPage(response.data.pagination.page);
+      setTotalPages(response.data.pagination.totalPages);
     } catch (error) {
       console.error('Failed to fetch books:', error);
       toast({
@@ -87,6 +108,13 @@ const Books = () => {
       });
     } finally {
       setLoading(false);
+      setIsLoadingMore(false);
+    }
+  };
+
+  const loadMoreBooks = () => {
+    if (currentPage < totalPages) {
+      fetchBooks(currentPage + 1, true);
     }
   };
 
@@ -143,10 +171,35 @@ const Books = () => {
     }
   };
 
+  // Scroll observer ref
+  const observerTarget = useRef<HTMLDivElement>(null);
+
   // Load books on component mount
   useEffect(() => {
     fetchBooks();
   }, []);
+
+  // Infinite scroll effect
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && !isLoadingMore && currentPage < totalPages) {
+          loadMoreBooks();
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    if (observerTarget.current) {
+      observer.observe(observerTarget.current);
+    }
+
+    return () => {
+      if (observerTarget.current) {
+        observer.unobserve(observerTarget.current);
+      }
+    };
+  }, [currentPage, totalPages, isLoadingMore]);
 
   const handleDelete = (id: string) => {
     setSelectedItem(id);
@@ -439,6 +492,14 @@ const Books = () => {
                 ))}
               </TableBody>
             </Table>
+          )}
+          {/* Infinite scroll trigger */}
+          <div ref={observerTarget} className="h-4" />
+          {isLoadingMore && (
+            <div className="text-center py-4">
+              <Loader2 className="h-6 w-6 text-muted-foreground mx-auto animate-spin" />
+              <p className="text-sm text-muted-foreground mt-2">Loading more books...</p>
+            </div>
           )}
         </CardContent>
       </Card>
