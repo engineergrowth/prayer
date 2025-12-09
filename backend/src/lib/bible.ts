@@ -18,6 +18,7 @@ const BIBLE_ID_MAP: Record<string, string> = {
   // Available versions - availability depends on your API plan:
   'BSB': 'bba9f40183526463-01', // Berean Standard Bible
   'KJV': 'de4e12af7f28f599-02', // King James Version (using latest -02)
+  'NKJV': '63097d2a0a2f7db3-01', // New King James Version
   'WEB': '9879dbb7cfe39e4d-04', // World English Bible (using latest version -04)
   'ASV': '06125adad2d5898a-01', // American Standard Version
   'NLT': 'd6e14a625393b4da-01', // New Living Translation
@@ -131,7 +132,7 @@ function transformScriptureAPIContent(htmlContent: string): string {
 
 export async function getAvailableVersions(): Promise<{ id?: string; abbreviation: string; name: string; description?: string; isDefault?: boolean }[]> {
   const redis = getRedisClient();
-  const cacheKey = 'bible:versions:list:v6'; // v6 - added user-friendly descriptions and BSB
+  const cacheKey = 'bible:versions:list:v7'; // v7 - added NKJV support
   try {
     const cached = await redis.get(cacheKey);
     if (cached) return JSON.parse(cached);
@@ -148,6 +149,7 @@ export async function getAvailableVersions(): Promise<{ id?: string; abbreviatio
       'bba9f40183526463-01', // Berean Standard Bible (BSB) - may not be available with all API plans
       'de4e12af7f28f599-02', // King James Version (KJV) - latest
       'de4e12af7f28f599-01', // King James Version (KJV) - backup
+      '63097d2a0a2f7db3-01', // New King James Version (NKJV)
       '9879dbb7cfe39e4d-04', // World English Bible (WEB) - latest
       '9879dbb7cfe39e4d-03', // World English Bible (WEB) - backup
       '9879dbb7cfe39e4d-02', // World English Bible (WEB) - backup
@@ -158,7 +160,7 @@ export async function getAvailableVersions(): Promise<{ id?: string; abbreviatio
     ]);
     // Also allow by abbreviation for versions with rotating IDs (e.g., NASB1995/NASB2020)
     const approvedAbbreviations = new Set<string>([
-      'BSB', 'KJV', 'WEB', 'ASV', 'NLT', 'NASB1995', 'NASB95'
+      'BSB', 'KJV', 'NKJV', 'WEB', 'ASV', 'NLT', 'NASB1995', 'NASB95'
     ]);
 
     // User-friendly descriptions for each Bible version
@@ -178,6 +180,11 @@ export async function getAvailableVersions(): Promise<{ id?: string; abbreviatio
         abbreviation: 'KJV',
         name: 'King James Version',
         description: 'Classic 1611 translation with traditional language and enduring literary beauty',
+      },
+      '63097d2a0a2f7db3-01': {
+        abbreviation: 'NKJV',
+        name: 'New King James Version',
+        description: 'Modern update of the KJV maintaining majestic style with contemporary clarity',
       },
       '9879dbb7cfe39e4d-04': {
         abbreviation: 'WEB',
@@ -330,6 +337,11 @@ export async function getAvailableVersions(): Promise<{ id?: string; abbreviatio
         abbreviation: 'KJV',
         name: 'King James Version',
         description: 'Classic 1611 translation with traditional language and enduring literary beauty'
+      },
+      {
+        abbreviation: 'NKJV',
+        name: 'New King James Version',
+        description: 'Modern update of the KJV maintaining majestic style with contemporary clarity'
       },
       {
         abbreviation: 'WEB',
