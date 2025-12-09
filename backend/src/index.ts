@@ -22,6 +22,7 @@ import { verseNotesRoutes } from './routes/verse-notes';
 import { concertsRoutes } from './routes/concerts';
 import influencersRoutes from './routes/influencers';
 import webhooksRoutes from './routes/webhooks';
+import whitelistRoutes from './routes/whitelist';
 import { initializeDatabase } from './lib/database';
 import { initializeRedis } from './lib/redis';
 import { initializeFirebase } from './lib/firebase';
@@ -102,6 +103,7 @@ app.use('/api/concerts', concertsRoutes);
 app.use('/api/app', appRoutes);
 app.use('/api/influencers', influencersRoutes);
 app.use('/api/webhooks', webhooksRoutes);
+app.use('/api/whitelist', whitelistRoutes);
 
 // Error handling
 app.use(notFoundHandler);

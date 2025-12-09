@@ -471,3 +471,16 @@ model SubscriptionConversion {
   @@index([conversionDate])
   @@unique([userId, influencerId]) // One conversion record per user per influencer
 }
+
+// --- Subscription Whitelist ---
+
+model SubscriptionWhitelist {
+  id          String   @id @default(uuid())
+  email       String   @unique // Email of whitelisted user
+  reason      String?  // Why they're whitelisted (e.g., "Partner", "Team Member", "Beta Tester")
+  createdBy   String?  // Admin who added them
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([email])
+}

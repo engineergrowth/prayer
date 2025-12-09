@@ -18,6 +18,7 @@ import ModerationLogs from "./pages/ModerationLogs";
 import AppNews from "./pages/AppNews";
 import AppAttributions from "./pages/AppAttributions";
 import Influencers from "./pages/Influencers";
+import Whitelist from "./pages/Whitelist";
 import ProtectedRoute from "./components/ProtectedRoute";
 import NotFound from "./pages/NotFound";
 
@@ -53,6 +54,7 @@ const App = () => (
               <Route path="app-news" element={<AppNews />} />
               <Route path="app-attributions" element={<AppAttributions />} />
               <Route path="influencers" element={<Influencers />} />
+              <Route path="whitelist" element={<Whitelist />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>

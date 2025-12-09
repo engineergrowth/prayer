@@ -60,6 +60,11 @@ class ApiClient {
     });
   }
 
+  // Whitelist check
+  Future<Response> checkWhitelist() async {
+    return _dio.get('/whitelist/check');
+  }
+
   // Reflection endpoints
   Future<Response> createReflection(String text) async {
     return _dio.post('/reflect/entries', data: {

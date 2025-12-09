@@ -59,6 +59,7 @@ const navigationItems = [
     ],
   },
   { title: 'Influencers', url: '/dashboard/influencers', icon: Megaphone },
+  { title: 'Whitelist', url: '/dashboard/whitelist', icon: Shield },
   { title: 'Prayer Reports', url: '/dashboard/prayer-reports', icon: Flag },
   { title: 'Review Station', url: '/dashboard/review-station', icon: AlertOctagon, showBadge: true },
   { title: 'Moderation History', url: '/dashboard/moderation-logs', icon: Shield },
