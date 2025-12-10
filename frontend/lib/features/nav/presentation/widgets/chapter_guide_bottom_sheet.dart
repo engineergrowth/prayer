@@ -26,18 +26,136 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
   String _canonicalBookKey(String value) {
     final normalized = _normalize(value);
     switch (normalized) {
+      // Psalms
       case 'ps':
       case 'psa':
       case 'psalm':
       case 'psalms':
       case 'psalmsof':
         return 'psalms';
+      // Song of Songs / Solomon
       case 'songofsongs':
       case 'songofsolomon':
       case 'song':
       case 'sos':
       case 'canticles':
         return 'songofsongs';
+      // Samuel books
+      case '1samuel':
+      case '1sam':
+      case '1sa':
+      case 'isamuel':
+      case 'firstsamuel':
+        return '1samuel';
+      case '2samuel':
+      case '2sam':
+      case '2sa':
+      case 'iisamuel':
+      case 'secondsamuel':
+        return '2samuel';
+      // Kings books
+      case '1kings':
+      case '1kgs':
+      case '1ki':
+      case 'ikings':
+      case 'firstkings':
+        return '1kings';
+      case '2kings':
+      case '2kgs':
+      case '2ki':
+      case 'iikings':
+      case 'secondkings':
+        return '2kings';
+      // Chronicles books
+      case '1chronicles':
+      case '1chron':
+      case '1chr':
+      case '1ch':
+      case 'ichronicles':
+      case 'firstchronicles':
+        return '1chronicles';
+      case '2chronicles':
+      case '2chron':
+      case '2chr':
+      case '2ch':
+      case 'iichronicles':
+      case 'secondchronicles':
+        return '2chronicles';
+      // Corinthians books
+      case '1corinthians':
+      case '1cor':
+      case '1co':
+      case 'icorinthians':
+      case 'firstcorinthians':
+        return '1corinthians';
+      case '2corinthians':
+      case '2cor':
+      case '2co':
+      case 'iicorinthians':
+      case 'secondcorinthians':
+        return '2corinthians';
+      // Thessalonians books
+      case '1thessalonians':
+      case '1thess':
+      case '1thes':
+      case '1th':
+      case 'ithessalonians':
+      case 'firstthessalonians':
+        return '1thessalonians';
+      case '2thessalonians':
+      case '2thess':
+      case '2thes':
+      case '2th':
+      case 'iithessalonians':
+      case 'secondthessalonians':
+        return '2thessalonians';
+      // Timothy books
+      case '1timothy':
+      case '1tim':
+      case '1ti':
+      case 'itimothy':
+      case 'firsttimothy':
+        return '1timothy';
+      case '2timothy':
+      case '2tim':
+      case '2ti':
+      case 'iitimothy':
+      case 'secondtimothy':
+        return '2timothy';
+      // Peter books
+      case '1peter':
+      case '1pet':
+      case '1pe':
+      case '1pt':
+      case 'ipeter':
+      case 'firstpeter':
+        return '1peter';
+      case '2peter':
+      case '2pet':
+      case '2pe':
+      case '2pt':
+      case 'iipeter':
+      case 'secondpeter':
+        return '2peter';
+      // John books
+      case '1john':
+      case '1jn':
+      case '1jo':
+      case 'ijohn':
+      case 'firstjohn':
+        return '1john';
+      case '2john':
+      case '2jn':
+      case '2jo':
+      case 'iijohn':
+      case 'secondjohn':
+        return '2john';
+      case '3john':
+      case '3jn':
+      case '3jo':
+      case 'iiijohn':
+      case 'thirdjohn':
+        return '3john';
       default:
         return normalized;
     }
