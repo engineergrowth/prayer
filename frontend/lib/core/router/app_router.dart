@@ -44,42 +44,6 @@ final routerProvider = Provider<GoRouter>((ref) {
             return '/auth/login';
           }
 
-          // If logged in, check subscription first (before profile)
-          if (isLoggedIn && state.uri.path != '/paywall' && state.uri.path != '/splash') {
-            // Check whitelist first (for admins, partners, testers)
-            bool isWhitelisted = false;
-            try {
-              final apiClient = getIt<ApiClient>();
-              final whitelistResponse = await apiClient.checkWhitelist();
-              if (whitelistResponse.statusCode == 200) {
-                final data = whitelistResponse.data as Map<String, dynamic>;
-                isWhitelisted = data['isWhitelisted'] == true;
-                if (isWhitelisted) {
-                  print('User is whitelisted - bypassing paywall');
-                }
-              }
-            } catch (e) {
-              print('Error checking whitelist: $e');
-              // Continue to RevenueCat check if whitelist check fails
-            }
-
-            // If not whitelisted, check RevenueCat subscription
-            if (!isWhitelisted) {
-              // Link RevenueCat to Firebase user
-              if (user != null) {
-                await RevenueCatService.loginUser(user.id);
-              }
-
-              // Check if user has active subscription
-              final hasSubscription = await RevenueCatService.hasActiveSubscription();
-
-              if (!hasSubscription) {
-                print('Redirecting to paywall - no active subscription');
-                return '/paywall';
-              }
-            }
-          }
-
           // If logged in, check if profile needs completion (unless already on profile page)
           if (isLoggedIn && !state.uri.path.startsWith('/profile/edit')) {
             final needsProfile = await authNotifier.needsProfileCompletion();

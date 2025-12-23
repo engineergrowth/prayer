@@ -49,17 +49,6 @@ class BottomNavigation extends StatelessWidget {
               BottomNavigationBarItem(
                 icon: Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(Icons.favorite_border, size: 24),
-                ),
-                activeIcon: Padding(
-                  padding: EdgeInsets.only(bottom: 4),
-                  child: Icon(Icons.favorite, size: 24),
-                ),
-                label: 'Pray',
-              ),
-              BottomNavigationBarItem(
-                icon: Padding(
-                  padding: EdgeInsets.only(bottom: 4),
                   child: FaIcon(FontAwesomeIcons.cross, size: 22),
                 ),
                 activeIcon: Padding(
@@ -89,6 +78,17 @@ class BottomNavigation extends StatelessWidget {
                   child: FaIcon(FontAwesomeIcons.solidCompass, size: 22),
                 ),
                 label: 'Compass',
+              ),
+              BottomNavigationBarItem(
+                icon: Padding(
+                  padding: EdgeInsets.only(bottom: 4),
+                  child: Icon(Icons.favorite_border, size: 24),
+                ),
+                activeIcon: Padding(
+                  padding: EdgeInsets.only(bottom: 4),
+                  child: Icon(Icons.favorite, size: 24),
+                ),
+                label: 'Pray',
               ),
               BottomNavigationBarItem(
                 icon: Padding(

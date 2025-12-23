@@ -109,12 +109,12 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
           const SizedBox(height: 40),
 
           // Features list
-          _buildFeatureItem('🙏', 'Unlimited daily reflections with AI-powered Bible verses'),
-          _buildFeatureItem('📖', 'Chapter Compass with personalized study guides'),
-          _buildFeatureItem('✨', 'Bible Explore for deeper verse insights'),
-          _buildFeatureItem('💬', 'Community prayer requests and support'),
-          _buildFeatureItem('📚', 'Full access to books, concerts, and mini-courses'),
-          _buildFeatureItem('🌟', 'Daily Verse of the Day with beautiful designs'),
+          _buildFeatureItem('💬', 'Join our safe, moderated prayer community'),
+          _buildFeatureItem('🙏', 'Share and receive prayer requests'),
+          _buildFeatureItem('🛡️', 'Connect with believers in a protected space'),
+          _buildFeatureItem('📖', 'Full access to all Bible translations'),
+          _buildFeatureItem('✨', 'Chapter Compass with personalized guides'),
+          _buildFeatureItem('📚', 'Unlimited reflections, books, and courses'),
 
           const SizedBox(height: 40),
 
