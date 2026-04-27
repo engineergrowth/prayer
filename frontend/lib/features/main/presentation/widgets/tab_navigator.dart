@@ -21,11 +21,10 @@ class TabNavigator extends StatelessWidget {
     return IndexedStack(
       index: currentIndex,
       children: [
-        const VerseOfDayPage(), // Index 0 - Verse of Day (new default)
-        BiblePage(), // Index 1 - Bible
+        PrayerPage(isActive: currentIndex == 0), // Index 0 - Pray
+        const VerseOfDayPage(), // Index 1 - Verse of Day
         NavPage(), // Index 2 - Compass
-        PrayerPage(
-            isActive: currentIndex == 3), // Index 3 - Prayer (moved here)
+        BiblePage(), // Index 3 - Bible
         ExplorePage(), // Index 4 - More
       ],
     );
