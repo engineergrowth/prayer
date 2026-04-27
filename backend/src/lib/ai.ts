@@ -117,7 +117,7 @@ export async function generateReflectionResponseWithGoogleAI(
 
   const projectId = 'christgrowth';
   const location = 'us-central1';
-  const model = 'gemini-3.1-flash-lite-preview';
+  const model = 'gemini-2.5-flash';
 
   console.log('Using Vertex AI with model:', model);
 
@@ -240,7 +240,7 @@ export async function generateBibleExplore(
 ): Promise<BibleExploreResponse> {
   const projectId = 'christgrowth';
   const location = 'us-central1';
-  const model = 'gemini-3.1-flash-lite-preview';
+  const model = 'gemini-2.5-flash';
 
   const prompt = `
     You are a Bible study guide helping someone explore and deeply understand this verse.
@@ -383,7 +383,7 @@ export async function generateSubjectVerses(
 ): Promise<SubjectVersesResponse> {
   const projectId = 'christgrowth';
   const location = 'us-central1';
-  const model = 'gemini-3.1-flash-lite-preview';
+  const model = 'gemini-2.5-flash';
 
   const excludedList = excludedVerses.length > 0
     ? ` (avoid these recently used: ${excludedVerses.join(', ')})`
