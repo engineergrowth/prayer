@@ -186,6 +186,12 @@ local.properties
 *firebase*adminsdk*.json
 backend/christgrowth-firebase-adminsdk.json
 
+# Google Cloud / Vertex AI service account credentials (NEVER COMMIT THESE!)
+*service-account*.json
+*service_account*.json
+cg-api-ai-*.json
+christgrowth-*.json
+
 # Firebase config (frontend - contains API keys but safe for web)
 # frontend/lib/core/config/firebase_config.dart - This is OK to commit for web apps
 

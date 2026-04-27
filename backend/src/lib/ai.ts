@@ -1,11 +1,54 @@
 import { getPrismaClient } from './database';
 import OpenAI from 'openai';
+import { GoogleAuth } from 'google-auth-library';
 
 const openAIClient = process.env.OPENAI_API_KEY
   ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
   : null;
 
 const OPENAI_MODERATION_MODEL = process.env.OPENAI_MODERATION_MODEL || 'gpt-4o-mini';
+
+// Google Auth client for Vertex AI
+let googleAuthClient: GoogleAuth | null = null;
+
+/**
+ * Initialize Google Auth client for Vertex AI
+ * Supports both service account JSON file and credentials from environment variable
+ */
+function getGoogleAuthClient(): GoogleAuth {
+  if (!googleAuthClient) {
+    // Option 1: Use GOOGLE_APPLICATION_CREDENTIALS env var pointing to JSON file
+    // Option 2: Use GOOGLE_SERVICE_ACCOUNT_JSON env var with inline JSON string
+    if (process.env.GOOGLE_SERVICE_ACCOUNT_JSON) {
+      const credentials = JSON.parse(process.env.GOOGLE_SERVICE_ACCOUNT_JSON);
+      googleAuthClient = new GoogleAuth({
+        credentials,
+        scopes: ['https://www.googleapis.com/auth/cloud-platform'],
+      });
+    } else {
+      // Falls back to GOOGLE_APPLICATION_CREDENTIALS file path
+      googleAuthClient = new GoogleAuth({
+        scopes: ['https://www.googleapis.com/auth/cloud-platform'],
+      });
+    }
+  }
+  return googleAuthClient;
+}
+
+/**
+ * Get access token for Vertex AI API calls
+ */
+async function getVertexAIAccessToken(): Promise<string> {
+  const auth = getGoogleAuthClient();
+  const client = await auth.getClient();
+  const tokenResponse = await client.getAccessToken();
+
+  if (!tokenResponse.token) {
+    throw new Error('Failed to get access token from Google Auth');
+  }
+
+  return tokenResponse.token;
+}
 
 export interface AIResponse {
   scriptureRef: string;
@@ -80,9 +123,9 @@ export async function generateReflectionResponseWithGoogleAI(
   mood: string | null,
   excludedVerses: string[]
 ): Promise<AIResponse> {
-  console.log('Vertex AI API Key exists:', !!process.env.VERTEX_AI_API_KEY);
+  console.log('Vertex AI auth configured:', !!process.env.GOOGLE_SERVICE_ACCOUNT_JSON || !!process.env.GOOGLE_APPLICATION_CREDENTIALS);
 
-  const projectId = 'gen-lang-client-0817718377';
+  const projectId = 'christgrowth';
   const location = 'us-central1';
   const model = 'gemini-3.1-flash-lite';
 
@@ -128,12 +171,15 @@ export async function generateReflectionResponseWithGoogleAI(
     }
   `;
 
-  const url = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent?key=${process.env.VERTEX_AI_API_KEY}`;
+  const url = `https://${location}-aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent`;
 
   return retryAICall(async () => {
+    const accessToken = await getVertexAIAccessToken();
+
     const response = await fetch(url, {
       method: 'POST',
       headers: {
+        'Authorization': `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
@@ -202,7 +248,7 @@ export async function generateBibleExplore(
   userTranslation: string,
   alternateTranslations: string[]
 ): Promise<BibleExploreResponse> {
-  const projectId = 'gen-lang-client-0817718377';
+  const projectId = 'christgrowth';
   const location = 'us-central1';
   const model = 'gemini-2.5-flash';
 
@@ -262,12 +308,15 @@ export async function generateBibleExplore(
     IMPORTANT: The "explanation" field is REQUIRED and must contain your Bible study content. Do not omit it.
   `;
 
-  const url = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent?key=${process.env.VERTEX_AI_API_KEY}`;
+  const url = `https://${location}-aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent`;
 
   return retryAICall(async () => {
+    const accessToken = await getVertexAIAccessToken();
+
     const response = await fetch(url, {
       method: 'POST',
       headers: {
+        'Authorization': `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
@@ -342,7 +391,7 @@ export async function generateSubjectVerses(
   userTranslation: string,
   excludedVerses: string[] = []
 ): Promise<SubjectVersesResponse> {
-  const projectId = 'gen-lang-client-0817718377';
+  const projectId = 'christgrowth';
   const location = 'us-central1';
   const model = 'gemini-2.5-flash';
 
