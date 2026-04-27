@@ -176,6 +176,15 @@ router.post('/entries', authenticateToken, async (req, res, next) => {
       remainingReflections,
     });
   } catch (error) {
+    // Log the full error details for debugging
+    console.error('=== REFLECT ENTRY ERROR ===');
+    console.error('Error type:', error instanceof Error ? error.constructor.name : typeof error);
+    console.error('Error message:', error instanceof Error ? error.message : String(error));
+    console.error('Error stack:', error instanceof Error ? error.stack : 'No stack trace');
+    console.error('User ID:', req.user?.id);
+    console.error('Request body:', JSON.stringify(req.body));
+    console.error('===========================');
+
     if (error instanceof z.ZodError) {
       next(new ValidationError('Invalid input data', error.errors[0]?.path.join('.')));
       return;
