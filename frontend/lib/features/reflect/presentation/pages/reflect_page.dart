@@ -273,13 +273,25 @@ class _ReflectPageState extends State<ReflectPage> {
     } catch (e) {
       print('Error creating reflection: $e');
       if (mounted) {
-        // Check if it's a rate limit error
-        final errorMessage = e.toString().contains('Rate limit')
-            ? 'You can only create 10 reflections per day. Come back tomorrow!'
-            : 'Failed to share reflection. Please try again.';
+        // Determine user-friendly error message
+        String errorMessage;
+        if (e.toString().contains('Rate limit')) {
+          errorMessage = 'You can only create 10 reflections per day. Come back tomorrow!';
+        } else if (e.toString().contains('technical difficulties') ||
+                   e.toString().contains('after 5 attempts') ||
+                   e.toString().contains('500')) {
+          errorMessage = 'We\'re experiencing technical difficulties. Please try again later.';
+        } else if (e.toString().contains('403') || e.toString().contains('Forbidden')) {
+          errorMessage = 'Service temporarily unavailable. We\'re working on it!';
+        } else {
+          errorMessage = 'Unable to create reflection right now. Please try again in a moment.';
+        }
 
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(errorMessage)),
+          SnackBar(
+            content: Text(errorMessage),
+            duration: const Duration(seconds: 4),
+          ),
         );
       }
     } finally {
