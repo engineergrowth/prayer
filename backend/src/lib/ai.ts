@@ -1,11 +1,44 @@
 import { getPrismaClient } from './database';
 import OpenAI from 'openai';
+import { GoogleAuth } from 'google-auth-library';
 
 const openAIClient = process.env.OPENAI_API_KEY
   ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
   : null;
 
 const OPENAI_MODERATION_MODEL = process.env.OPENAI_MODERATION_MODEL || 'gpt-4o-mini';
+
+// Google Auth for Vertex AI using service account
+let googleAuthClient: GoogleAuth | null = null;
+
+function getGoogleAuthClient(): GoogleAuth {
+  if (!googleAuthClient) {
+    if (process.env.GOOGLE_SERVICE_ACCOUNT_JSON) {
+      const credentials = JSON.parse(process.env.GOOGLE_SERVICE_ACCOUNT_JSON);
+      googleAuthClient = new GoogleAuth({
+        credentials,
+        scopes: ['https://www.googleapis.com/auth/cloud-platform'],
+      });
+    } else {
+      googleAuthClient = new GoogleAuth({
+        scopes: ['https://www.googleapis.com/auth/cloud-platform'],
+      });
+    }
+  }
+  return googleAuthClient;
+}
+
+async function getVertexAIAccessToken(): Promise<string> {
+  const auth = getGoogleAuthClient();
+  const client = await auth.getClient();
+  const tokenResponse = await client.getAccessToken();
+
+  if (!tokenResponse.token) {
+    throw new Error('Failed to get access token from Google Auth');
+  }
+
+  return tokenResponse.token;
+}
 
 export interface AIResponse {
   scriptureRef: string;
@@ -84,7 +117,7 @@ export async function generateReflectionResponseWithGoogleAI(
 
   const projectId = 'christgrowth';
   const location = 'us-central1';
-  const model = 'gemini-3.1-flash-lite';
+  const model = 'gemini-3.1-flash-lite-preview';
 
   console.log('Using Vertex AI with model:', model);
 
@@ -128,12 +161,15 @@ export async function generateReflectionResponseWithGoogleAI(
     }
   `;
 
-  const url = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent?key=${process.env.VERTEX_AI_API_KEY}`;
+  const url = `https://${location}-aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent`;
 
   return retryAICall(async () => {
+    const accessToken = await getVertexAIAccessToken();
+
     const response = await fetch(url, {
       method: 'POST',
       headers: {
+        'Authorization': `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
@@ -204,7 +240,7 @@ export async function generateBibleExplore(
 ): Promise<BibleExploreResponse> {
   const projectId = 'christgrowth';
   const location = 'us-central1';
-  const model = 'gemini-3.1-flash-lite';
+  const model = 'gemini-3.1-flash-lite-preview';
 
   const prompt = `
     You are a Bible study guide helping someone explore and deeply understand this verse.
@@ -262,12 +298,15 @@ export async function generateBibleExplore(
     IMPORTANT: The "explanation" field is REQUIRED and must contain your Bible study content. Do not omit it.
   `;
 
-  const url = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent?key=${process.env.VERTEX_AI_API_KEY}`;
+  const url = `https://${location}-aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${model}:generateContent`;
 
   return retryAICall(async () => {
+    const accessToken = await getVertexAIAccessToken();
+
     const response = await fetch(url, {
       method: 'POST',
       headers: {
+        'Authorization': `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
@@ -344,7 +383,7 @@ export async function generateSubjectVerses(
 ): Promise<SubjectVersesResponse> {
   const projectId = 'christgrowth';
   const location = 'us-central1';
-  const model = 'gemini-3.1-flash-lite';
+  const model = 'gemini-3.1-flash-lite-preview';
 
   const excludedList = excludedVerses.length > 0
     ? ` (avoid these recently used: ${excludedVerses.join(', ')})`
