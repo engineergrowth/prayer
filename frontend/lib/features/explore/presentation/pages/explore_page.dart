@@ -60,13 +60,13 @@ class ExplorePage extends StatelessWidget {
                 onTap: () => context.go('/main/books'),
               ),
               const SizedBox(height: 16),
-              MoreMenuCard(
-                icon: const FaIcon(FontAwesomeIcons.guitar),
-                title: 'Concerts',
-                subtitle: 'Live concert information',
-                onTap: () => context.go('/main/concerts'),
-              ),
-              const SizedBox(height: 16),
+              // MoreMenuCard(
+              //   icon: const FaIcon(FontAwesomeIcons.guitar),
+              //   title: 'Concerts',
+              //   subtitle: 'Live concert information',
+              //   onTap: () => context.go('/main/concerts'),
+              // ),
+              // const SizedBox(height: 16),
               MoreMenuCard(
                 icon: const FaIcon(FontAwesomeIcons.chalkboardUser),
                 title: 'Mini-Courses',
