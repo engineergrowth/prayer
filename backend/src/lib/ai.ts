@@ -15,6 +15,11 @@ function getGoogleAuthClient(): GoogleAuth {
   if (!googleAuthClient) {
     if (process.env.GOOGLE_SERVICE_ACCOUNT_JSON) {
       const credentials = JSON.parse(process.env.GOOGLE_SERVICE_ACCOUNT_JSON);
+
+      // CRITICAL FIX: Ensure newlines in the private key are parsed correctly
+      // Railway and other hosting platforms often escape the slash, turning \n into \\n
+      credentials.private_key = credentials.private_key.replace(/\\n/g, '\n');
+
       googleAuthClient = new GoogleAuth({
         credentials,
         scopes: ['https://www.googleapis.com/auth/cloud-platform'],
@@ -117,7 +122,7 @@ export async function generateReflectionResponseWithGoogleAI(
 
   const projectId = 'christgrowth';
   const location = 'us-central1';
-  const model = 'gemini-2.5-flash';
+  const model = 'gemini-2.5-flash-lite';
 
   console.log('Using Vertex AI with model:', model);
 
@@ -240,7 +245,7 @@ export async function generateBibleExplore(
 ): Promise<BibleExploreResponse> {
   const projectId = 'christgrowth';
   const location = 'us-central1';
-  const model = 'gemini-2.5-flash';
+  const model = 'gemini-2.5-flash-lite';
 
   const prompt = `
     You are a Bible study guide helping someone explore and deeply understand this verse.
@@ -383,7 +388,7 @@ export async function generateSubjectVerses(
 ): Promise<SubjectVersesResponse> {
   const projectId = 'christgrowth';
   const location = 'us-central1';
-  const model = 'gemini-2.5-flash';
+  const model = 'gemini-2.5-flash-lite';
 
   const excludedList = excludedVerses.length > 0
     ? ` (avoid these recently used: ${excludedVerses.join(', ')})`
