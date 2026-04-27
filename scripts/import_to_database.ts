@@ -18,11 +18,18 @@ import * as path from 'path';
 const { PrismaClient } = require('../backend/node_modules/@prisma/client');
 const prisma = new PrismaClient();
 
+interface ScoredTag {
+  tag: string;
+  score: number;
+}
+
 interface ChapterTags {
-  topics: string[];
-  feelings: string[];
-  challenges: string[];
-  lifeStages: string[];
+  topics: ScoredTag[];
+  feelings: ScoredTag[];
+  goingThrough: ScoredTag[];
+  // Legacy v1 fields (backwards compatibility)
+  challenges?: string[];
+  lifeStages?: string[];
 }
 
 interface ChapterSummary {
@@ -52,26 +59,40 @@ async function importChapterTags() {
 
   for (const [chapterRef, tags] of Object.entries(data)) {
     // Prepare all tag records for this chapter
+    // Support both v2 (ScoredTag[]) and v1 (string[]) formats
+    const isV2 = typeof tags.topics[0] === 'object';
+
     const tagRecords = [
-      ...tags.topics.map(tag => ({
+      ...tags.topics.map(t => ({
         chapter: chapterRef,
         category: 'topics',
-        tag
+        tag: isV2 ? (t as ScoredTag).tag : (t as unknown as string),
+        score: isV2 ? (t as ScoredTag).score : undefined
       })),
-      ...tags.feelings.map(tag => ({
+      ...tags.feelings.map(t => ({
         chapter: chapterRef,
         category: 'feelings',
-        tag
+        tag: isV2 ? (t as ScoredTag).tag : (t as unknown as string),
+        score: isV2 ? (t as ScoredTag).score : undefined
       })),
-      ...tags.challenges.map(tag => ({
+      ...(tags.goingThrough || []).map(t => ({
+        chapter: chapterRef,
+        category: 'goingThrough',
+        tag: isV2 ? (t as ScoredTag).tag : (t as unknown as string),
+        score: isV2 ? (t as ScoredTag).score : undefined
+      })),
+      // Legacy v1 support
+      ...(tags.challenges || []).map(tag => ({
         chapter: chapterRef,
         category: 'challenges',
-        tag
+        tag: typeof tag === 'string' ? tag : (tag as any).tag,
+        score: undefined
       })),
-      ...tags.lifeStages.map(tag => ({
+      ...(tags.lifeStages || []).map(tag => ({
         chapter: chapterRef,
         category: 'lifeStages',
-        tag
+        tag: typeof tag === 'string' ? tag : (tag as any).tag,
+        score: undefined
       }))
     ];
 

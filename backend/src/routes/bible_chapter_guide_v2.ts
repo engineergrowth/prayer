@@ -2,7 +2,7 @@
  * Bible Chapter Guide V2 - Database-backed implementation
  *
  * Replaces AI-generated chapter selection with pre-generated database content.
- * Supports 4 tag categories: Topics, Feelings, Challenges, Life Stages
+ * Supports 3 tag categories: Topics, Feelings, Going Through (v2)
  */
 
 import { Router } from 'express';
@@ -19,7 +19,7 @@ const router = Router();
  */
 const tagChapterSchema = z.object({
   tag: z.string().min(1, 'Tag is required').max(40, 'Tag too long'),
-  category: z.enum(['topics', 'feelings', 'challenges', 'lifeStages']).optional(),
+  category: z.enum(['topics', 'feelings', 'goingThrough']).optional(),
 });
 
 /**
@@ -169,10 +169,10 @@ router.get('/tags/:category', authenticateToken, async (req, res, next) => {
     const { category } = req.params;
 
     // Validate category
-    if (!['topics', 'feelings', 'challenges', 'lifeStages'].includes(category)) {
+    if (!['topics', 'feelings', 'goingThrough'].includes(category)) {
       res.status(400).json({
         success: false,
-        error: 'Invalid category. Must be: topics, feelings, challenges, or lifeStages',
+        error: 'Invalid category. Must be: topics, feelings, or goingThrough',
       });
       return;
     }
@@ -220,7 +220,7 @@ router.get('/tags', authenticateToken, async (req, res, next) => {
     const prisma = getPrismaClient();
 
     // Get tags grouped by category
-    const [topics, feelings, challenges, lifeStages] = await Promise.all([
+    const [topics, feelings, goingThrough] = await Promise.all([
       prisma.chapterTag.groupBy({
         by: ['tag'],
         where: { category: 'topics' },
@@ -235,13 +235,7 @@ router.get('/tags', authenticateToken, async (req, res, next) => {
       }),
       prisma.chapterTag.groupBy({
         by: ['tag'],
-        where: { category: 'challenges' },
-        _count: { tag: true },
-        orderBy: { _count: { tag: 'desc' } },
-      }),
-      prisma.chapterTag.groupBy({
-        by: ['tag'],
-        where: { category: 'lifeStages' },
+        where: { category: 'goingThrough' },
         _count: { tag: true },
         orderBy: { _count: { tag: 'desc' } },
       }),
@@ -252,8 +246,7 @@ router.get('/tags', authenticateToken, async (req, res, next) => {
       tags: {
         topics: topics.map(t => ({ tag: t.tag, count: t._count.tag })),
         feelings: feelings.map(t => ({ tag: t.tag, count: t._count.tag })),
-        challenges: challenges.map(t => ({ tag: t.tag, count: t._count.tag })),
-        lifeStages: lifeStages.map(t => ({ tag: t.tag, count: t._count.tag })),
+        goingThrough: goingThrough.map(t => ({ tag: t.tag, count: t._count.tag })),
       },
     });
   } catch (error) {

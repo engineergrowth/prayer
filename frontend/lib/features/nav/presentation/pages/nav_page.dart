@@ -18,38 +18,31 @@ class _NavPageState extends ConsumerState<NavPage> {
   bool _loading = false;
   int _selectedLane = 0;
 
-  // Topics - Essential biblical themes for learning (matches database exactly)
+  // Topics - Essential biblical themes for learning (v2)
   final List<String> _topics = const [
     'Faith', 'Grace', 'The Gospel', 'Love', 'Prayer', 'Worship',
     'Obedience', 'Holiness', 'Humility', 'Service', 'Wisdom', 'Patience',
     'Peace', 'Hope', 'Comfort', 'Perseverance', 'Suffering', 'Guidance',
-    'Community', 'Family', 'Unity', 'Encouragement', 'Justice', 'Mercy',
-    'God\'s Character', 'God\'s Promises', 'God\'s Will', 'Salvation', 'Redemption', 'Eternal Life',
-    'Forgiveness', 'Thankfulness', 'Contentment', 'Courage', 'Strength', 'Rest'
+    'Community', 'Family', 'Unity', 'Justice', 'Mercy', 'Salvation',
+    'Redemption', 'Forgiveness', 'Thankfulness', 'Contentment', 'Courage',
+    'Strength', 'Rest', 'Doubt'
   ];
 
-  // Feelings - Tags with 4+ chapters (all 18 tags have 4+)
+  // Feelings - How you're feeling right now (v2)
   final List<String> _feelings = const [
     'Joyful', 'Peaceful', 'Grateful', 'Hopeful', 'Encouraged', 'Content',
     'Anxious', 'Sad', 'Angry', 'Frustrated', 'Overwhelmed', 'Discouraged',
     'Confused', 'Lonely', 'Afraid', 'Numb', 'Restless', 'Uncertain'
   ];
 
-  // Challenges - Tags with 4+ chapters (excluding: Cravings: 1, Job Loss: 1)
-  final List<String> _challenges = const [
-    'Sobriety', 'Addiction', 'Temptation', 'Relapse',
-    'Depression', 'Trauma', 'Grief', 'Loss',
-    'Conflict', 'Divorce', 'Betrayal', 'Heartbreak',
-    'Financial Stress', 'Health Issues', 'Major Decisions',
-    'Doubt', 'Spiritual Dryness', 'Unanswered Prayer'
-  ];
-
-  // Life Stages - Tags with 4+ chapters (excluding: Midlife: 1, Retirement: 2, Empty Nest not in database)
-  final List<String> _lifeStages = const [
-    'New Believer', 'Seeking', 'Questioning Faith',
-    'Dating', 'Engaged', 'Newlywed', 'Marriage', 'Parenting',
-    'Career', 'Illness', 'Aging',
-    'Moving', 'Loss of Loved One', 'New Job', 'Crisis'
+  // Going Through - Life situations and struggles (v2)
+  final List<String> _goingThrough = const [
+    'Temptation', 'Grief', 'Conflict', 'Betrayal', 'Heartbreak', 'Trauma',
+    'Financial Stress', 'Health Issues', 'Major Decisions', 'Spiritual Dryness',
+    'Unanswered Prayer', 'Addiction', 'Depression', 'Anxiety', 'Loneliness',
+    'Divorce', 'Shame', 'Burnout', 'New Believer', 'Seeking', 'Questioning Faith',
+    'Prodigal', 'Marriage', 'Parenting', 'Crisis', 'Loss of Loved One',
+    'Aging', 'Illness', 'Singleness', 'Widowhood'
   ];
 
   Future<void> _openSubjectVerses(
@@ -148,11 +141,9 @@ class _NavPageState extends ConsumerState<NavPage> {
                 String labelForType(String t) {
                   switch (t) {
                     case 'mood':
-                      return 'Feelings';
-                    case 'challenge':
-                      return 'Challenges';
-                    case 'lifeStage':
-                      return 'Life Stages';
+                      return 'I\'m Feeling';
+                    case 'goingThrough':
+                      return 'I\'m Going Through';
                     default:
                       return 'Topics';
                   }
@@ -300,22 +291,16 @@ class _NavPageState extends ConsumerState<NavPage> {
         'items': _topics,
       },
       {
-        'label': 'Feelings',
+        'label': 'I\'m Feeling',
         'type': 'mood',
-        'subtitle': 'Find chapters that speak to how you’re feeling right now',
+        'subtitle': 'Find chapters that speak to how you're feeling right now',
         'items': _feelings,
       },
       {
-        'label': 'Challenges',
-        'type': 'challenge',
-        'subtitle': 'Discover wisdom for the struggles you’re facing',
-        'items': _challenges,
-      },
-      {
-        'label': 'Life Stages',
-        'type': 'lifeStage',
-        'subtitle': 'Find guidance for your current season of life',
-        'items': _lifeStages,
+        'label': 'I\'m Going Through',
+        'type': 'goingThrough',
+        'subtitle': 'Discover wisdom for what you're currently experiencing',
+        'items': _goingThrough,
       },
     ];
 
