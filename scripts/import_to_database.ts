@@ -62,6 +62,14 @@ async function importChapterTags() {
     // Support both v2 (ScoredTag[]) and v1 (string[]) formats
     const isV2 = typeof tags.topics[0] === 'object';
 
+    // Debug first chapter
+    if (chapterRef === 'Genesis 1') {
+      console.log('DEBUG Genesis 1:');
+      console.log('  isV2:', isV2);
+      console.log('  First topic:', JSON.stringify(tags.topics[0]));
+      console.log('  First feeling:', JSON.stringify(tags.feelings[0]));
+    }
+
     const tagRecords = [
       ...tags.topics.map(t => ({
         chapter: chapterRef,
@@ -95,6 +103,12 @@ async function importChapterTags() {
         score: undefined
       }))
     ];
+
+    // Debug first chapter's actual data being sent to Prisma
+    if (chapterRef === 'Genesis 1') {
+      console.log('DEBUG Genesis 1 - Data being sent to Prisma:');
+      console.log(JSON.stringify(tagRecords.slice(0, 3), null, 2));
+    }
 
     // Bulk insert tags for this chapter
     await prisma.chapterTag.createMany({
