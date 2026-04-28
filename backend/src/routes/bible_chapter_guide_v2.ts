@@ -63,7 +63,8 @@ router.post('/tag-chapters', authenticateToken, async (req, res, next) => {
       chapterTagsQuery.category = category;
     }
 
-    // Get all chapters with this tag (excluding recently shown)
+    // Get all chapters with this tag (excluding already seen)
+    // Sort by score DESC to prioritize highest relevance first
     const chapterTags = await prisma.chapterTag.findMany({
       where: {
         ...chapterTagsQuery,
@@ -74,6 +75,10 @@ router.post('/tag-chapters', authenticateToken, async (req, res, next) => {
       select: {
         chapter: true,
         category: true,
+        score: true,
+      },
+      orderBy: {
+        score: 'desc', // Highest score (most relevant) first
       },
     });
 
@@ -104,9 +109,9 @@ router.post('/tag-chapters', authenticateToken, async (req, res, next) => {
       return;
     }
 
-    // Pick random chapter from available (excluding recent history)
-    const randomIndex = Math.floor(Math.random() * chapterTags.length);
-    const selected = chapterTags[randomIndex];
+    // Pick the highest-scored chapter that hasn't been seen yet
+    // This ensures users always get the most relevant chapter for their tag
+    const selected = chapterTags[0]; // First element = highest score
     const chapterRef = selected.chapter;
 
     // Get chapter content and tag-specific questions from database
