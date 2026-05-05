@@ -1215,6 +1215,7 @@ Specific codes for moderation errors:
 1. `cd infra && docker compose up -d` (start PostgreSQL + Redis)
 2. `cd backend && npm install && npm run dev` (start API)
 3. `cd frontend && flutter pub get && flutter run -d web-server --web-port 3002` (start Flutter web)
+   - **WSL2 Note**: If you get snap errors, use direct Flutter installation: `$HOME/flutter/bin/flutter` or add to `~/.bashrc`: `export PATH="$HOME/flutter/bin:$PATH"`
 4. `cd admin && npm install && npm run dev` (start admin CMS)
 
 ### Environment Variables

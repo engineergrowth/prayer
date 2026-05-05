@@ -293,13 +293,13 @@ class _NavPageState extends ConsumerState<NavPage> {
       {
         'label': 'I\'m Feeling',
         'type': 'mood',
-        'subtitle': 'Find chapters that speak to how you're feeling right now',
+        'subtitle': 'Find chapters that speak to how you\'re feeling right now',
         'items': _feelings,
       },
       {
         'label': 'I\'m Going Through',
         'type': 'goingThrough',
-        'subtitle': 'Discover wisdom for what you're currently experiencing',
+        'subtitle': 'Discover wisdom for what you\'re currently experiencing',
         'items': _goingThrough,
       },
     ];
@@ -346,13 +346,15 @@ class _NavPageState extends ConsumerState<NavPage> {
 
                             _buildLaneSelector(theme, lanes),
               const SizedBox(height: 16),
-              Text(
-                activeSubtitle,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurface.withOpacity(0.6),
-                  fontSize: 14,
+              Center(
+                child: Text(
+                  activeSubtitle,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurface.withOpacity(0.6),
+                    fontSize: 14,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
               _buildTileGrid(
