@@ -21,44 +21,48 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
   Widget build(BuildContext context) {
     final offeringsAsync = ref.watch(offeringsProvider);
 
-    return Scaffold(
-      backgroundColor: AppTheme.surfaceColor,
-      body: SafeArea(
-        child: offeringsAsync.when(
-          data: (offerings) {
-            if (offerings == null || offerings.current == null) {
-              return _buildErrorState('No subscription plans available');
-            }
+    // Prevent dismissing paywall with back button
+    return PopScope(
+      canPop: false, // Disable back button
+      child: Scaffold(
+        backgroundColor: AppTheme.surfaceColor,
+        body: SafeArea(
+          child: offeringsAsync.when(
+            data: (offerings) {
+              if (offerings == null || offerings.current == null) {
+                return _buildErrorState('No subscription plans available');
+              }
 
-            final offering = offerings.current!;
-            final packages = offering.availablePackages;
+              final offering = offerings.current!;
+              final packages = offering.availablePackages;
 
-            if (packages.isEmpty) {
-              return _buildErrorState('No subscription plans found');
-            }
+              if (packages.isEmpty) {
+                return _buildErrorState('No subscription plans found');
+              }
 
-            // Find monthly and yearly packages
-            final monthlyPackage = packages.firstWhere(
-              (p) =>
-                  p.storeProduct.identifier.toLowerCase().contains('monthly') ||
-                  p.packageType == PackageType.monthly,
-              orElse: () => packages.first,
-            );
+              // Find monthly and yearly packages
+              final monthlyPackage = packages.firstWhere(
+                (p) =>
+                    p.storeProduct.identifier.toLowerCase().contains('monthly') ||
+                    p.packageType == PackageType.monthly,
+                orElse: () => packages.first,
+              );
 
-            final yearlyPackage = packages.firstWhere(
-              (p) =>
-                  p.storeProduct.identifier.toLowerCase().contains('yearly') ||
-                  p.packageType == PackageType.annual,
-              orElse: () => packages.last,
-            );
+              final yearlyPackage = packages.firstWhere(
+                (p) =>
+                    p.storeProduct.identifier.toLowerCase().contains('yearly') ||
+                    p.packageType == PackageType.annual,
+                orElse: () => packages.last,
+              );
 
-            // Default selection to yearly (better value)
-            _selectedPackage ??= yearlyPackage;
+              // Default selection to yearly (better value)
+              _selectedPackage ??= yearlyPackage;
 
-            return _buildPaywallContent(monthlyPackage, yearlyPackage);
-          },
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, stack) => _buildErrorState(error.toString()),
+              return _buildPaywallContent(monthlyPackage, yearlyPackage);
+            },
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (error, stack) => _buildErrorState(error.toString()),
+          ),
         ),
       ),
     );

@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/models/prayer.dart';
 import '../../../../core/network/api_error_handler.dart';
 import '../../../../core/providers/auth_provider.dart';
-import '../../../../core/providers/subscription_provider.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/network/api_client.dart';
 import '../widgets/prayer_request_card.dart';
@@ -1412,184 +1411,16 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Check subscription status and whitelist
-    return FutureBuilder<bool>(
-      future: _checkPremiumAccess(),
-      builder: (context, snapshot) {
-        // Show loading while checking
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
-        }
-
-        // If user doesn't have premium access, show premium gate
-        final hasPremiumAccess = snapshot.data ?? false;
-        if (!hasPremiumAccess) {
-          return _buildPremiumGate();
-        }
-
-        // User has premium access, show normal prayer page
-        return Scaffold(
-          body: _isLoading
-              ? const Center(child: CircularProgressIndicator())
-              : _showMyRequests
-                  ? _buildMyRequestsView()
-                  : _buildPrayForOthersTab(),
-        );
-      },
-    );
-  }
-
-  Future<bool> _checkPremiumAccess() async {
-    // Check whitelist first
-    try {
-      final apiClient = getIt<ApiClient>();
-      final whitelistResponse = await apiClient.checkWhitelist();
-      if (whitelistResponse.statusCode == 200) {
-        final data = whitelistResponse.data as Map<String, dynamic>;
-        final isWhitelisted = data['isWhitelisted'] == true;
-        if (isWhitelisted) {
-          return true; // Whitelist bypass
-        }
-      }
-    } catch (e) {
-      print('Error checking whitelist: $e');
-    }
-
-    // Check subscription status
-    final subscriptionState = ref.read(hasSubscriptionProvider);
-    return subscriptionState.when(
-      data: (hasSubscription) => hasSubscription,
-      loading: () => false,
-      error: (_, __) => false,
-    );
-  }
-
-  Widget _buildPremiumGate() {
+    // Subscription check is now handled at router level
+    // If user sees this page, they have access
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Lock icon
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.lock_outline,
-                    size: 64,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                ),
-                const SizedBox(height: 32),
-
-                // Title
-                Text(
-                  'Prayer Community',
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 16),
-
-                // Message
-                Text(
-                  'To keep our prayer community safe, clean, and moderated, we require a premium subscription.',
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: Colors.grey[600],
-                    height: 1.5,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 32),
-
-                // Features list
-                _buildFeatureItem(Icons.shield_outlined, 'Safe & Moderated Community'),
-                const SizedBox(height: 12),
-                _buildFeatureItem(Icons.people_outline, 'Connect with Believers'),
-                const SizedBox(height: 12),
-                _buildFeatureItem(Icons.favorite_border, 'Share Prayer Requests'),
-                const SizedBox(height: 12),
-                _buildFeatureItem(Icons.check_circle_outline, '7-Day Free Trial'),
-                const SizedBox(height: 32),
-
-                // CTA Button
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      context.push('/paywall');
-                    },
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: const Text(
-                      'Start Free Trial',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Restore purchases link
-                TextButton(
-                  onPressed: () async {
-                    try {
-                      await ref.read(subscriptionNotifierProvider.notifier).restorePurchases();
-                      setState(() {}); // Refresh to recheck subscription
-                    } catch (e) {
-                      if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Failed to restore purchases: $e')),
-                        );
-                      }
-                    }
-                  },
-                  child: Text(
-                    'Restore Purchases',
-                    style: TextStyle(
-                      color: Colors.grey[600],
-                      decoration: TextDecoration.underline,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _showMyRequests
+              ? _buildMyRequestsView()
+              : _buildPrayForOthersTab(),
     );
   }
-
-  Widget _buildFeatureItem(IconData icon, String text) {
-    return Row(
-      children: [
-        Icon(icon, color: Theme.of(context).colorScheme.primary, size: 24),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            text,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _buildPrayForOthersTab() {
     // Show blank background during dialog flow
     if (_isInDialogFlow) {

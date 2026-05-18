@@ -54,6 +54,17 @@ final routerProvider = Provider<GoRouter>((ref) {
             }
           }
 
+          // After profile is complete, check subscription (unless on paywall already)
+          if (isLoggedIn && state.uri.path != '/paywall' && state.uri.path != '/splash') {
+            final hasAccess = await _checkPremiumAccess(ref);
+            if (!hasAccess) {
+              print('Redirecting to paywall - no subscription');
+              // Link RevenueCat user to Firebase UID
+              await RevenueCatService.loginUser(user!.uid);
+              return '/paywall';
+            }
+          }
+
           // If logged in and on auth pages, redirect to main
           if (isLoggedIn && state.uri.path.startsWith('/auth')) {
             print('Redirecting to main - logged in on auth page');
@@ -235,3 +246,28 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+/// Check if user has premium access (whitelist or subscription)
+Future<bool> _checkPremiumAccess(ProviderRef ref) async {
+  // 1. Check whitelist first (backend bypass for team/partners)
+  try {
+    final apiClient = getIt<ApiClient>();
+    final whitelistResponse = await apiClient.checkWhitelist();
+    if (whitelistResponse.statusCode == 200) {
+      final data = whitelistResponse.data as Map<String, dynamic>;
+      final isWhitelisted = data['isWhitelisted'] == true;
+      if (isWhitelisted) {
+        print('User is whitelisted - granting access');
+        return true;
+      }
+    }
+  } catch (e) {
+    print('Error checking whitelist: $e');
+    // Continue to subscription check even if whitelist check fails
+  }
+
+  // 2. Check subscription status via RevenueCat
+  final hasSubscription = await RevenueCatService.hasActiveSubscription();
+  print('User subscription status: $hasSubscription');
+  return hasSubscription;
+}
