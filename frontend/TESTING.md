@@ -5,7 +5,6 @@
 This document outlines the comprehensive test suite for the Christ Growth prayer system. The tests cover all major functionality including prayer requests, daily limits, UI states, and API interactions.
 
 ## Test Structure
-
 ```
 frontend/test/
 ├── features/
