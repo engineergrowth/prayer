@@ -22,7 +22,7 @@ router.get('/versions', async (req, res, next) => {
     if (isBibleAPIError(error)) {
       return res.status(503).json(getBibleErrorResponse());
     }
-    next(error);
+    return next(error);
   }
 });
 
@@ -57,7 +57,7 @@ router.get('/books', authenticateToken, async (req, res, next) => {
     if (isBibleAPIError(error)) {
       return res.status(503).json(getBibleErrorResponse());
     }
-    next(error);
+    return next(error);
   }
 });
 
@@ -74,7 +74,7 @@ router.get('/books/:bookId/chapters', authenticateToken, async (req, res, next) 
     if (isBibleAPIError(error)) {
       return res.status(503).json(getBibleErrorResponse());
     }
-    next(error);
+    return next(error);
   }
 });
 
@@ -91,7 +91,7 @@ router.get('/chapters/:chapterId', authenticateToken, async (req, res, next) => 
     if (isBibleAPIError(error)) {
       return res.status(503).json(getBibleErrorResponse());
     }
-    next(error);
+    return next(error);
   }
 });
 
@@ -113,7 +113,7 @@ router.get('/verse-of-day', authenticateToken, async (req, res, next) => {
     if (isBibleAPIError(error)) {
       return res.status(503).json(getBibleErrorResponse());
     }
-    next(error);
+    return next(error);
   }
 });
 
@@ -192,7 +192,7 @@ router.post('/explore', authenticateToken, async (req, res, next) => {
     if (isBibleAPIError(error)) {
       return res.status(503).json(getBibleErrorResponse());
     }
-    next(error);
+    return next(error);
   }
 });
 

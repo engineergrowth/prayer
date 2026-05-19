@@ -193,7 +193,7 @@ router.post('/entries', authenticateToken, async (req, res, next) => {
     if (isBibleAPIError(error)) {
       return res.status(503).json(getBibleErrorResponse());
     }
-    next(error);
+    return next(error);
   }
 });
 
