@@ -7,6 +7,7 @@ import { generateBibleExplore, generateSubjectVerses } from '../lib/ai';
 import { checkRateLimit, getRedisClient, incrementRateLimit, RATE_LIMITS } from '../lib/redis';
 import { ConflictError } from '../middleware/errorHandler';
 import { getOrCreateVerseOfDay } from '../lib/verseOfDay';
+import { getBibleErrorResponse, isBibleAPIError } from '../lib/bible-error-handler';
 
 const router = Router();
 
@@ -18,6 +19,9 @@ router.get('/versions', async (req, res, next) => {
     const versions = await getAvailableVersions();
     res.json(versions);
   } catch (error) {
+    if (isBibleAPIError(error)) {
+      return res.status(503).json(getBibleErrorResponse());
+    }
     next(error);
   }
 });
@@ -50,6 +54,9 @@ router.get('/books', authenticateToken, async (req, res, next) => {
     res.json(books);
   } catch (error) {
     console.error('Error in Bible books route:', error);
+    if (isBibleAPIError(error)) {
+      return res.status(503).json(getBibleErrorResponse());
+    }
     next(error);
   }
 });
@@ -64,6 +71,9 @@ router.get('/books/:bookId/chapters', authenticateToken, async (req, res, next) 
     const chapters = await getBookChapters(bookId, version);
     res.json(chapters);
   } catch (error) {
+    if (isBibleAPIError(error)) {
+      return res.status(503).json(getBibleErrorResponse());
+    }
     next(error);
   }
 });
@@ -78,6 +88,9 @@ router.get('/chapters/:chapterId', authenticateToken, async (req, res, next) => 
     const content = await getChapterContent(chapterId, version);
     res.json(content);
   } catch (error) {
+    if (isBibleAPIError(error)) {
+      return res.status(503).json(getBibleErrorResponse());
+    }
     next(error);
   }
 });
@@ -97,6 +110,9 @@ router.get('/verse-of-day', authenticateToken, async (req, res, next) => {
       verseText,
     });
   } catch (error) {
+    if (isBibleAPIError(error)) {
+      return res.status(503).json(getBibleErrorResponse());
+    }
     next(error);
   }
 });
@@ -150,7 +166,7 @@ router.post('/explore', authenticateToken, async (req, res, next) => {
 
     // Get user's Bible version
     const userTranslation = await getUserBibleVersion(req.user!.id);
-    
+
     // Get alternate translations (the ones they're NOT using)
     const alternateTranslations = getAlternateTranslations(userTranslation);
 
@@ -172,6 +188,9 @@ router.post('/explore', authenticateToken, async (req, res, next) => {
         details: error.errors,
       });
       return;
+    }
+    if (isBibleAPIError(error)) {
+      return res.status(503).json(getBibleErrorResponse());
     }
     next(error);
   }

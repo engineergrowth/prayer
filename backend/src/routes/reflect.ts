@@ -6,6 +6,7 @@ import { getVerseText } from '../lib/bible';
 import { authenticateToken } from '../middleware/auth';
 import { ValidationError, NotFoundError, ConflictError } from '../middleware/errorHandler';
 import { checkRateLimit, incrementRateLimit, getRedisClient, RATE_LIMITS } from '../lib/redis';
+import { getBibleErrorResponse, isBibleAPIError } from '../lib/bible-error-handler';
 
 const router = Router();
 
@@ -188,6 +189,9 @@ router.post('/entries', authenticateToken, async (req, res, next) => {
     if (error instanceof z.ZodError) {
       next(new ValidationError('Invalid input data', error.errors[0]?.path.join('.')));
       return;
+    }
+    if (isBibleAPIError(error)) {
+      return res.status(503).json(getBibleErrorResponse());
     }
     next(error);
   }

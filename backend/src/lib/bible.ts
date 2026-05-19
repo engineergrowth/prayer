@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { getRedisClient } from './redis';
+import { BibleAPIError, isBibleAPIError } from './bible-error-handler';
 
 // Scripture API configuration
 // Prefer environment variable to allow switching providers/versions.
@@ -55,11 +56,37 @@ async function fetchScriptureAPI(endpoint: string) {
     });
     return response.data;
   } catch (error) {
-    console.error('Scripture API error:', error instanceof Error ? error.message : String(error));
+    console.error('[Bible API] Error fetching:', endpoint, error instanceof Error ? error.message : String(error));
+
     if (axios.isAxiosError(error)) {
-      throw new Error(`Scripture API error: ${error.response?.status} ${error.response?.statusText || error.message}`);
+      const status = error.response?.status;
+      const statusText = error.response?.statusText;
+
+      // Subscription/auth errors
+      if (status === 401 || status === 403) {
+        throw new BibleAPIError(
+          `Bible API subscription issue (${status}): ${statusText || 'Unauthorized'}`,
+          status
+        );
+      }
+
+      // Service unavailable
+      if (status === 503 || status === 500) {
+        throw new BibleAPIError(
+          `Bible API temporarily unavailable (${status})`,
+          503
+        );
+      }
+
+      // Other API errors
+      throw new BibleAPIError(
+        `Bible API error (${status}): ${statusText || error.message}`,
+        status || 503
+      );
     }
-    throw error;
+
+    // Network errors
+    throw new BibleAPIError('Unable to connect to Bible API', 503);
   }
 }
 
