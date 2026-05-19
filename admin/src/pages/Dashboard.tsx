@@ -1,50 +1,64 @@
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Newspaper, Church, Music, BookOpen, Mic, Users, Star } from 'lucide-react';
+import { BookOpen, Music, Users, ShieldAlert, Eye, Newspaper, TrendingUp, UserCheck, Star } from 'lucide-react';
 
 const Dashboard = () => {
   const navigate = useNavigate();
 
   const quickActions = [
     {
-      title: 'Manage News',
-      description: 'Create and edit news articles',
-      icon: Newspaper,
-      action: () => navigate('/dashboard/news'),
-      color: 'text-primary',
+      title: 'Review Station',
+      description: 'Review flagged prayer requests',
+      icon: ShieldAlert,
+      action: () => navigate('/dashboard/review-station'),
+      color: 'text-red-500',
     },
     {
-      title: 'Manage Sermons',
-      description: 'Add and update sermon content',
-      icon: Church,
-      action: () => navigate('/dashboard/sermons'),
-      color: 'text-primary',
-    },
-    {
-      title: 'Manage Music',
-      description: 'Upload and organize music',
-      icon: Music,
-      action: () => navigate('/dashboard/music'),
-      color: 'text-secondary',
+      title: 'Prayer Reports',
+      description: 'View user-reported content',
+      icon: Eye,
+      action: () => navigate('/dashboard/prayer-reports'),
+      color: 'text-orange-500',
     },
     {
       title: 'Manage Books',
-      description: 'Add books to the library',
+      description: 'Add and edit book recommendations',
       icon: BookOpen,
       action: () => navigate('/dashboard/books'),
-      color: 'text-secondary',
+      color: 'text-primary',
     },
     {
-      title: 'Manage Podcasts',
-      description: 'Upload podcast episodes',
-      icon: Mic,
-      action: () => navigate('/dashboard/podcasts'),
-      color: 'text-accent',
+      title: 'Manage Concerts',
+      description: 'Add and edit concert listings',
+      icon: Music,
+      action: () => navigate('/dashboard/concerts'),
+      color: 'text-primary',
+    },
+    {
+      title: 'App News',
+      description: 'Manage in-app announcements',
+      icon: Newspaper,
+      action: () => navigate('/dashboard/app-news'),
+      color: 'text-blue-500',
+    },
+    {
+      title: 'Influencers',
+      description: 'Track referral conversions',
+      icon: TrendingUp,
+      action: () => navigate('/dashboard/influencers'),
+      color: 'text-green-500',
+    },
+    {
+      title: 'Whitelist',
+      description: 'Manage subscription whitelist',
+      icon: UserCheck,
+      action: () => navigate('/dashboard/whitelist'),
+      color: 'text-purple-500',
     },
     {
       title: 'Manage Users',
-      description: 'View and edit user accounts',
+      description: 'View and manage user accounts',
       icon: Users,
       action: () => navigate('/dashboard/users'),
       color: 'text-muted-foreground',
@@ -60,7 +74,7 @@ const Dashboard = () => {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {quickActions.map((action) => (
           <Card
             key={action.title}
@@ -77,36 +91,6 @@ const Dashboard = () => {
           </Card>
         ))}
       </div>
-
-      <Card className="shadow-elevation-sm">
-        <CardHeader>
-          <CardTitle>Quick Stats</CardTitle>
-          <CardDescription>Overview of your content</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="text-center p-4 rounded-lg bg-muted">
-              <p className="text-2xl font-bold text-primary">0</p>
-              <p className="text-sm text-muted-foreground">News Articles</p>
-            </div>
-            <div className="text-center p-4 rounded-lg bg-muted">
-              <p className="text-2xl font-bold text-primary">0</p>
-              <p className="text-sm text-muted-foreground">Sermons</p>
-            </div>
-            <div className="text-center p-4 rounded-lg bg-muted">
-              <p className="text-2xl font-bold text-secondary">0</p>
-              <p className="text-sm text-muted-foreground">Music Tracks</p>
-            </div>
-            <div className="text-center p-4 rounded-lg bg-muted">
-              <p className="text-2xl font-bold text-accent">0</p>
-              <p className="text-sm text-muted-foreground">Users</p>
-            </div>
-          </div>
-          <p className="text-sm text-muted-foreground mt-4 text-center">
-            // TODO: Connect to backend API to fetch real statistics
-          </p>
-        </CardContent>
-      </Card>
     </div>
   );
 };
