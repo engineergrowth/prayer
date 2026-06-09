@@ -45,6 +45,14 @@ class _NavPageState extends ConsumerState<NavPage> {
     'Aging', 'Illness', 'Singleness', 'Widowhood'
   ];
 
+  String _typeToCategory(String type) {
+    switch (type) {
+      case 'mood': return 'feelings';
+      case 'goingThrough': return 'goingThrough';
+      default: return 'topics';
+    }
+  }
+
   Future<void> _openSubjectVerses(
       BuildContext context, String subject, String type) async {
     if (_loading) {
@@ -52,31 +60,26 @@ class _NavPageState extends ConsumerState<NavPage> {
       return;
     }
     _loading = true;
-    if (mounted) {
-      setState(() {});
-    }
+    if (mounted) setState(() {});
     try {
       final api = getIt<ApiClient>();
-      final resp = await api.getSubjectChapters(subject: subject, type: type);
+      final category = _typeToCategory(type);
+      final resp = await api.getTagChapters(tag: subject, category: category);
       if (resp.statusCode == 200 &&
           (resp.data as Map<String, dynamic>)['success'] == true) {
         final data = resp.data as Map<String, dynamic>;
-
-        // New format: 1 chapter with background
         final chapter = data['chapter'] as Map<String, dynamic>?;
         final background = data['background'] as Map<String, dynamic>?;
 
         if (chapter != null && background != null) {
           if (!mounted) return;
-          final String? subtitle = null;
-
           await showModalBottomSheet(
             context: context,
             isScrollControlled: true,
             backgroundColor: Colors.transparent,
             builder: (_) => ChapterGuideBottomSheet(
               title: subject,
-              subtitle: subtitle,
+              subtitle: null,
               chapterRef: chapter['ref'] as String? ?? '',
               background: background,
             ),
@@ -84,16 +87,16 @@ class _NavPageState extends ConsumerState<NavPage> {
         } else {
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-                content: Text('Unable to fetch chapter. Please try again.')),
+            const SnackBar(content: Text('Unable to fetch chapter. Please try again.')),
           );
         }
       } else {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text('Unable to fetch chapter. Please try again.')),
-        );
+        final data = resp.data as Map<String, dynamic>?;
+        final msg = data?['message'] as String? ??
+            data?['error'] as String? ??
+            'Unable to fetch chapter. Please try again.';
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
       }
     } catch (e) {
       if (!mounted) return;
@@ -101,10 +104,7 @@ class _NavPageState extends ConsumerState<NavPage> {
         SnackBar(content: Text('Error: $e')),
       );
     } finally {
-      if (mounted)
-        setState(() {
-          _loading = false;
-        });
+      if (mounted) setState(() { _loading = false; });
     }
   }
 

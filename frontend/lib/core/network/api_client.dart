@@ -325,7 +325,18 @@ class ApiClient {
     });
   }
 
-  // Bible Nav - Subject chapters
+  // Bible Nav - Tag chapters (v2)
+  Future<Response> getTagChapters({
+    required String tag,
+    required String category,
+  }) async {
+    return _dio.post('/bible/v2/tag-chapters', data: {
+      'tag': tag,
+      'category': category,
+    });
+  }
+
+  // Bible Nav - Subject chapters (legacy, kept for fallback)
   Future<Response> getSubjectChapters({
     required String subject,
     String type = 'topic',

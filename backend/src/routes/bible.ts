@@ -204,7 +204,7 @@ router.post('/explore', authenticateToken, async (req, res, next) => {
  */
 const subjectChaptersSchema = z.object({
   subject: z.string().min(1).max(40).optional(),
-  type: z.enum(['topic', 'mood', 'challenge', 'lifeStage']).optional().default('topic'),
+  type: z.enum(['topic', 'mood', 'challenge', 'lifeStage', 'goingThrough']).optional().default('topic'),
 });
 
 router.post('/subject-chapters', authenticateToken, async (req, res, next) => {
@@ -240,6 +240,7 @@ router.post('/subject-chapters', authenticateToken, async (req, res, next) => {
       'mood': 'feelings',
       'challenge': 'challenges',
       'lifeStage': 'lifeStages',
+      'goingThrough': 'goingThrough',
     };
 
     const category = categoryMap[type || 'topic'];
@@ -440,7 +441,7 @@ router.post('/subject-verses', authenticateToken, async (req, res, next) => {
  */
 const chapterGuideDetailsSchema = z.object({
   subject: z.string().min(1).max(40).optional(),
-  type: z.enum(['topic', 'mood', 'challenge', 'lifeStage']).optional().default('topic'),
+  type: z.enum(['topic', 'mood', 'challenge', 'lifeStage', 'goingThrough']).optional().default('topic'),
   chapterRef: z.string().min(1, 'Chapter reference is required').max(50, 'Chapter reference too long'),
 });
 

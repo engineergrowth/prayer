@@ -348,8 +348,8 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
     final leading = (data['leadingUpToThis'] as String?)?.trim() ?? '';
     final hasBody = chapterSummary.isNotEmpty || leading.isNotEmpty;
 
-    // Compass flow: reflection questions + Take me there CTA
-    if (showReflection && questions.isNotEmpty) {
+    // Compass flow: reflection questions (if any) + Take me there CTA
+    if (showReflection) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -375,6 +375,7 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (questions.isNotEmpty) ...[
                   Text(
                     'Reflection questions',
                     style: theme.textTheme.titleMedium?.copyWith(
@@ -384,6 +385,7 @@ class ChapterGuideBottomSheet extends ConsumerWidget {
                         ) ?? const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 12),
+                  ],
                   ...questions.map(
                     (q) => Padding(
                       padding: const EdgeInsets.only(bottom: 12),
