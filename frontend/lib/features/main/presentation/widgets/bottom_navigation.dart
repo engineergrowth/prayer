@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 class BottomNavigation extends StatelessWidget {
   final int currentIndex;
@@ -60,33 +59,33 @@ class BottomNavigation extends StatelessWidget {
               BottomNavigationBarItem(
                 icon: Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: FaIcon(FontAwesomeIcons.cross, size: 22),
+                  child: Icon(Icons.bookmark_border, size: 22),
                 ),
                 activeIcon: Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: FaIcon(FontAwesomeIcons.cross, size: 22),
+                  child: Icon(Icons.bookmark, size: 22),
                 ),
                 label: 'Verse',
               ),
               BottomNavigationBarItem(
                 icon: Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: FaIcon(FontAwesomeIcons.compass, size: 22),
+                  child: Icon(Icons.explore_outlined, size: 22),
                 ),
                 activeIcon: Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: FaIcon(FontAwesomeIcons.solidCompass, size: 22),
+                  child: Icon(Icons.explore, size: 22),
                 ),
                 label: 'Compass',
               ),
               BottomNavigationBarItem(
                 icon: Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: FaIcon(FontAwesomeIcons.bookBible, size: 22),
+                  child: Icon(Icons.menu_book_outlined, size: 22),
                 ),
                 activeIcon: Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: FaIcon(FontAwesomeIcons.bookBible, size: 22),
+                  child: Icon(Icons.menu_book, size: 22),
                 ),
                 label: 'Bible',
               ),

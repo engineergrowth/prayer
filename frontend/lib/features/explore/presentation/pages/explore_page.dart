@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/di/injection.dart';
@@ -43,7 +42,7 @@ class ExplorePage extends StatelessWidget {
                   return Column(
                     children: [
                       MoreMenuCard(
-                        icon: const FaIcon(FontAwesomeIcons.featherPointed),
+                        icon: const Icon(Icons.edit_outlined),
                         title: 'Encouragement',
                         subtitle: 'Daily encouragement with Scripture',
                         onTap: () => context.go('/main/reflect'),
@@ -54,7 +53,7 @@ class ExplorePage extends StatelessWidget {
                 },
               ),
               MoreMenuCard(
-                icon: const FaIcon(FontAwesomeIcons.book),
+                icon: const Icon(Icons.auto_stories_outlined),
                 title: 'Books',
                 subtitle: 'Recommended reading',
                 onTap: () => context.go('/main/books'),
@@ -68,21 +67,21 @@ class ExplorePage extends StatelessWidget {
               // ),
               // const SizedBox(height: 16),
               MoreMenuCard(
-                icon: const FaIcon(FontAwesomeIcons.chalkboardUser),
+                icon: const Icon(Icons.school_outlined),
                 title: 'Mini-Courses',
                 subtitle: 'Intro lessons for beginners',
                 onTap: () => context.go('/main/mini-courses'),
               ),
               const SizedBox(height: 16),
               MoreMenuCard(
-                icon: const FaIcon(FontAwesomeIcons.user),
+                icon: const Icon(Icons.person_outline),
                 title: 'Account',
                 subtitle: 'Manage your profile',
                 onTap: () => context.go('/main/account'),
               ),
               const SizedBox(height: 16),
               MoreMenuCard(
-                icon: const FaIcon(FontAwesomeIcons.circleInfo),
+                icon: const Icon(Icons.info_outline),
                 title: 'About',
                 subtitle: 'App news and credits',
                 onTap: () => context.go('/main/about'),

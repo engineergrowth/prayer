@@ -38,7 +38,6 @@ dependencies:
   pull_to_refresh: ^2.0.0
   google_fonts: ^6.1.0
   flutter_html: ^3.0.0
-  font_awesome_flutter: ^10.7.0
   auto_size_text: ^3.0.0
   
   # Utils

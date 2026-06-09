@@ -60,7 +60,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             if (!hasAccess) {
               print('Redirecting to paywall - no subscription');
               // Link RevenueCat user to Firebase UID
-              await RevenueCatService.loginUser(user!.uid);
+              await RevenueCatService.loginUser(user!.id);
               return '/paywall';
             }
           }
