@@ -240,6 +240,16 @@ class _PrayerMilestoneShareSheetState extends State<PrayerMilestoneShareSheet> {
                                   letterSpacing: 1.5,
                                 ),
                               ),
+                              const SizedBox(height: 4),
+                              const Text(
+                                'www.christgrowth.com',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: Color(0x88FFFFFF),
+                                  fontSize: 11,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
                             ],
                           ),
                         ),
