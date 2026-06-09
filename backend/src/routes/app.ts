@@ -37,4 +37,17 @@ router.get('/attributions', async (_req, res, next) => {
   }
 });
 
+router.get('/version', (_req, res) => {
+  res.json({
+    ios: {
+      minVersion: process.env.APP_MIN_VERSION_IOS || '1.0.0',
+      storeUrl: process.env.APP_STORE_URL_IOS || '',
+    },
+    android: {
+      minVersion: process.env.APP_MIN_VERSION_ANDROID || '1.0.0',
+      storeUrl: process.env.APP_STORE_URL_ANDROID || '',
+    },
+  });
+});
+
 export { router as appRoutes };

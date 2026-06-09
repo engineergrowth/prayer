@@ -22,6 +22,11 @@ class ApiClient {
     return _dio.delete(path);
   }
 
+  // App endpoints
+  Future<Response> getAppVersion() async {
+    return _dio.get('/app/version');
+  }
+
   // Auth endpoints
   Future<Response> syncFirebaseUser({String? displayName}) async {
     return _dio.post('/auth/sync', data: {

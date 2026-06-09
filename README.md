@@ -47,7 +47,7 @@ The app uses a **monorepo** structure with:
 ## Architecture & Tech Stack
 
 ### Frontend (Flutter)
-- **Framework**: Flutter 3.x with Dart
+- **Framework**: Flutter 3.44.1 / Dart 3.12.1
 - **State Management**: Riverpod (ConsumerStatefulWidget, ref.watch, ref.read)
 - **Navigation**: GoRouter for deep linking and navigation
 - **HTTP Client**: Dio with interceptors for authentication
@@ -896,35 +896,96 @@ Content management system for admins to manage:
 
 ### 4. Chapter Compass (Nav Tab)
 
+The Compass is a DB-backed system that maps tags (e.g., "Anxiety", "Hope") to curated Bible chapters with reflection questions.
+
 **Flow:**
-1. User selects a lane (Topics, Feelings, Challenges, or Life Stages) from the pill selector
-2. Tapping a tile calls `/api/bible/subject-chapters`, which excludes the last 90 chapters in `ChapterGuideHistory`
-3. Backend returns one chapter reference plus the reflection questions tied to that subject
-4. Result is saved back to history (for deduping and the History sheet)
-5. `ChapterGuideBottomSheet` opens with the subject name, 3 reflection questions, and a single "Take me there" button
-6. Pressing "Take me there" resolves the chapter ID using cached book/chapter providers and navigates to `/main/bible/chapter/{chapterId}`
+1. User selects a lane (Topics, I'm Feeling, I'm Going Through) from the pill selector
+2. Tapping a tile calls `POST /api/bible/v2/tag-chapters` with `{ tag, category }`
+3. Backend queries `ChapterTag` table for the best chapter match, fetches `ChapterContent` (summary) + `TagChapterQuestion` (reflection questions)
+4. `ChapterGuideBottomSheet` opens — if questions exist they're shown, otherwise just the "Take me there" button
+5. Pressing "Take me there" navigates to `/main/bible/chapter/{chapterId}`
 
-**Compass Lanes:**
-- **Topics**: Faith, Grace, The Gospel, Love, Prayer, Worship, Obedience, Holiness, Humility, Service, Wisdom, Patience, Peace, Hope, Comfort, Perseverance, Suffering, Guidance, Community, Family, Unity, Encouragement, Justice, Mercy, God's Character, God's Promises, God's Will, Salvation, Redemption, Eternal Life, Forgiveness, Thankfulness, Contentment, Courage, Strength, Rest
-- **Feelings**: Joyful, Peaceful, Grateful, Hopeful, Encouraged, Content, Anxious, Sad, Angry, Frustrated, Overwhelmed, Discouraged, Confused, Lonely, Afraid, Numb, Restless, Uncertain
-- **Challenges**: Sobriety, Addiction, Temptation, Relapse, Depression, Anxiety, Trauma, Grief, Loss, Conflict, Loneliness, Divorce, Betrayal, Heartbreak, Financial Stress, Health Issues, Major Decisions, Doubt, Spiritual Dryness, Unanswered Prayer
-- **Life Stages**: New Believer, Seeking, Questioning Faith, Dating, Engaged, Newlywed, Marriage, Parenting, Career, Illness, Aging, Moving, Loss of Loved One, New Job, Crisis
+**Compass Lanes and categories:**
+| Lane label | `category` sent to backend |
+|------------|--------------------------|
+| Topics | `topics` |
+| I'm Feeling | `feelings` |
+| I'm Going Through | `goingThrough` |
 
-Tiles are sorted alphabetically within each lane and displayed as rounded white cards with a mint border so even long strings remain legible. The translation selector chip (top right) reuses the shared picker so Compass stays in sync with the reader and Reflect.
+**Database tables involved:**
+- `ChapterTag` — maps `(tag, category)` to a chapter with a relevance score
+- `ChapterContent` — stores chapter summary and leading context
+- `TagChapterQuestion` — stores reflection questions per `(tag, chapter)` pair
+
+**Adding or updating tags:**
+Tags and their chapter mappings live in the database, not hardcoded in the app. To add a new tag:
+1. Insert a row in `ChapterTag` with the tag name, category, chapter reference, and score
+2. Insert reflection questions in `TagChapterQuestion` for that `(tag, chapter)` pair
+3. The tag will automatically appear in the frontend tile grid (tiles come from `GET /api/bible/v2/tags/:category`)
+
+**Old system (still exists, not used by main Compass):**
+`POST /api/bible/subject-chapters` — AI-generated, still registered in case needed for fallback
 
 **History Drawer:**
 - History button opens a draggable sheet fed by `/api/bible/chapter-guide/history` (last 20 entries)
 - Tapping an item calls `/api/bible/chapter-guide/details` to rebuild the reflection sheet with the exact chapter
-- If that lookup fails (e.g., cache miss), Compass falls back to `_openSubjectVerses` to fetch a fresh chapter
 
 **Rate Limits:**
-- 50 subject lookups/day (same `bible-subject` key shared with Subject Verses)
+- 50 subject lookups/day (shared `bible-subject` key)
 
 **Explain vs Compass:**
-- Compass sheets always show reflection questions so intercessors can pause before tapping "Take me there"
-- The Bible reader exposes a separate `Explain` button (see Bible section) that calls `/api/bible/chapter-guide/details` for pure chapter summaries with no Compass subject attached
+- Compass sheets show reflection questions from `TagChapterQuestion`
+- The Bible reader's `Explain` button calls `/api/bible/chapter-guide/details` for a chapter summary with no tag context attached
 
-### 5. Bible 101
+### 5. Prayer Milestone Share
+
+After a user completes praying for someone, the backend checks their all-time prayer count. If it hits a milestone, a share card pops up automatically.
+
+**Milestones:** 1st, 5th, 10th, 25th, then every 50 (50, 100, 150, 200, 250...)
+
+**Card text example:**
+> "I prayed for James from Lagos, Nigeria. This was my 10th prayer on Christ Growth. Come pray with me."
+> www.christgrowth.com
+
+The card uses a random background from `assets/images/background/`, renders at 3x resolution, and shares via the system share sheet (WhatsApp, Instagram, etc.).
+
+**Backend:** The `POST /api/prayer/matches/:id/complete` response now includes:
+- `totalPrayed` — all-time count for that user
+- `isMilestone` — whether this count hits a threshold
+- `prayedForName` — first name of the person prayed for (from their profile)
+- `prayedForLocation` — formatted location ("city, state" for US; "city, Country" internationally)
+
+**Privacy:** Only the requester's first name and city/country are used — never their full name or email. Location is only shown if they filled it in during onboarding.
+
+**Milestone logic:**
+```typescript
+const isMilestone = [1, 5, 10, 25].includes(totalPrayed) || (totalPrayed >= 50 && totalPrayed % 50 === 0);
+```
+
+---
+
+### 6. Force Update / Version Gate
+
+On every app launch the app silently calls `GET /api/app/version` and compares the running version (from `package_info_plus`) against the backend-configured minimum.
+
+- If the app is up to date → nothing happens, user sees the normal app
+- If the app is out of date → a blocking full-screen "Update Required" screen appears with an "Update Now" button that opens the App Store / Play Store
+- On web → skipped entirely (web always serves latest)
+- If the network is down → user is let through (fail open, not closed)
+
+**Configuring minimum versions in Railway:**
+Set these 4 env vars on your backend service:
+```
+APP_MIN_VERSION_IOS=1.0.0
+APP_MIN_VERSION_ANDROID=1.0.0
+APP_STORE_URL_IOS=https://apps.apple.com/app/...
+APP_STORE_URL_ANDROID=https://play.google.com/store/apps/details?id=...
+```
+To force an update, bump `APP_MIN_VERSION_IOS` or `APP_MIN_VERSION_ANDROID` to the new minimum. Changes take effect immediately — no backend redeploy required.
+
+---
+
+### 7. Bible 101
 
 **Content:**
 - Static JSON file: `frontend/assets/bible101.json`
@@ -1104,6 +1165,16 @@ Tiles are sorted alphabetically within each lane and displayed as rounded white 
 - `GET /api/bible/notes` - List user's verse notes
 - `POST /api/bible/notes` - Create/update verse note
 
+### Chapter Compass v2
+- `POST /api/bible/v2/tag-chapters` - Get chapter for a tag+category (`{ tag, category }`)
+- `GET /api/bible/v2/tags` - Get all tags grouped by category
+- `GET /api/bible/v2/tags/:category` - Get tags for a specific category (`topics`, `feelings`, `goingThrough`)
+
+### App
+- `GET /api/app/news` - App news/announcements (public)
+- `GET /api/app/attributions` - Credits and Bible translation attributions (public)
+- `GET /api/app/version` - Minimum required app version for iOS and Android (public, no auth)
+
 ### Books & Concerts
 - `GET /api/books` - List books (query: `?featured=true` for featured)
 - `POST /api/books` - Create book (admin only, R2 image upload)
@@ -1203,72 +1274,247 @@ Specific codes for moderation errors:
 
 ## Development Workflow
 
-### Local Development
+### Prerequisites
 
-**Prerequisites:**
-- Docker & Docker Compose
-- Flutter SDK
-- Node.js 18+
-- Firebase project credentials
+Before you can run anything, make sure you have the following installed:
 
-**Setup:**
-1. `cd infra && docker compose up -d` (start PostgreSQL + Redis)
-2. `cd backend && npm install && npm run dev` (start API)
-3. `cd frontend && flutter pub get && flutter run -d web-server --web-port 3002` (start Flutter web)
-   - **WSL2 Note**: If you get snap errors, use direct Flutter installation: `$HOME/flutter/bin/flutter` or add to `~/.bashrc`: `export PATH="$HOME/flutter/bin:$PATH"`
-4. `cd admin && npm install && npm run dev` (start admin CMS)
+| Tool | Version | Install |
+|------|---------|---------|
+| Node.js | 18+ | https://nodejs.org |
+| Flutter | 3.44.1+ | See below |
+| Docker + Docker Compose | Any recent version | https://docs.docker.com/get-docker/ |
+| Git | Any | https://git-scm.com |
 
-### Environment Variables
+#### Installing Flutter
 
-**Backend (.env):**
-- `DATABASE_URL` - PostgreSQL connection string
-- `REDIS_URL` - Redis connection string
-- `FIREBASE_PROJECT_ID` - Firebase project ID
-- `FIREBASE_CLIENT_EMAIL` - Firebase service account email
-- `FIREBASE_PRIVATE_KEY` - Firebase service account private key
-- `VERTEX_AI_API_KEY` - Vertex AI API key
-- `BIBLE_API_KEY` - scripture.api.bible API key
-- `R2_*` - Cloudflare R2 credentials
+**Mac/Linux (recommended):**
+```bash
+git clone https://github.com/flutter/flutter.git ~/flutter
+echo 'export PATH="$HOME/flutter/bin:$PATH"' >> ~/.bashrc   # or ~/.zshrc
+source ~/.bashrc
+flutter doctor
+```
 
-**Frontend (assets/config.env):**
-- `API_BASE_URL` - Backend API URL
+**Windows WSL2 (Ubuntu):**
+Do NOT use `snap install flutter` — it fails with classic confinement errors on WSL2. Use the git clone method above instead.
 
-**Admin (.env):**
-- `VITE_API_URL` - Backend API URL
+**Verify Flutter works:**
+```bash
+flutter --version
+# Should show Flutter 3.44.1 or later
+```
+
+---
+
+### Step 1 — Clone and configure environment variables
+
+```bash
+git clone <your-repo-url>
+cd prayer
+```
+
+#### Backend environment variables
+
+Create a file at `backend/.env` (copy from the example):
+```bash
+cp backend/env.example backend/.env
+```
+
+Then open `backend/.env` and fill in the real values:
+
+| Variable | Where to get it |
+|----------|----------------|
+| `DATABASE_URL` | Railway → your Postgres service → Connect tab |
+| `REDIS_URL` | Railway → your Redis service → Connect tab |
+| `FIREBASE_PROJECT_ID` | Firebase Console → Project Settings |
+| `FIREBASE_CLIENT_EMAIL` | Firebase Console → Project Settings → Service Accounts → Generate new private key |
+| `FIREBASE_PRIVATE_KEY` | Same JSON file as above (include the full `-----BEGIN...-----END` block, wrapped in quotes) |
+| `VERTEX_AI_API_KEY` | Google Cloud Console → APIs & Services → Credentials |
+| `BIBLE_API_KEY` | https://scripture.api.bible → sign up for free tier |
+| `SENDGRID_API_KEY` | SendGrid dashboard → Settings → API Keys |
+| `R2_*` | Cloudflare dashboard → R2 → your bucket → Manage API tokens |
+| `OPENAI_API_KEY` | https://platform.openai.com → API Keys (used for prayer moderation) |
+
+**Force update env vars** (set these in Railway once your app is live in the stores):
+| Variable | Example | Purpose |
+|----------|---------|---------|
+| `APP_MIN_VERSION_IOS` | `1.0.0` | Minimum iOS version — bump to force update |
+| `APP_MIN_VERSION_ANDROID` | `1.0.0` | Minimum Android version |
+| `APP_STORE_URL_IOS` | `https://apps.apple.com/app/...` | Paste your App Store link |
+| `APP_STORE_URL_ANDROID` | `https://play.google.com/store/apps/details?id=...` | Paste your Play Store link |
+
+#### Frontend environment variables
+
+Create `frontend/assets/config.env`:
+```
+API_BASE_URL=http://localhost:3001
+```
+Change to your Railway backend URL for production builds.
+
+#### Admin environment variables
+
+Create `admin/.env`:
+```
+VITE_API_URL=http://localhost:3001
+```
+
+---
+
+### Step 2 — Start the database and cache (local only)
+
+The backend needs PostgreSQL and Redis. The easiest way locally is Docker:
+
+```bash
+cd infra
+docker compose up -d
+```
+
+This starts:
+- PostgreSQL on port 5432
+- Redis on port 6379
+
+> **Note:** If you're pointing at Railway's production database (using the Railway DATABASE_URL), skip this step. Just make sure you don't accidentally run migrations against prod.
+
+---
+
+### Step 3 — Start the backend
+
+```bash
+cd backend
+npm install          # first time only
+npm run dev
+```
+
+The API runs at `http://localhost:3001`. You'll see `Server running on port 3001` when it's ready.
+
+If it's your first time running against a fresh database:
+```bash
+npx prisma migrate deploy   # apply all migrations
+npx prisma generate         # regenerate the Prisma client
+```
+
+---
+
+### Step 4 — Start the Flutter frontend
+
+```bash
+cd frontend
+flutter pub get      # install packages (first time only)
+```
+
+> **IMPORTANT — Code generation step:** Any time you change a data model (`.dart` files that use `@freezed` or `@JsonSerializable`), you must run this or the app won't compile:
+> ```bash
+> flutter pub run build_runner build --delete-conflicting-outputs
+> ```
+> You only need to run this after model changes, not every time.
+
+Then start the app:
+```bash
+flutter run -d web-server --web-port 3002
+```
+
+Open `http://localhost:3002` in your browser. The app should load and show the login screen.
+
+---
+
+### Step 5 — Start the Admin CMS (optional)
+
+```bash
+cd admin
+npm install      # first time only
+npm run dev
+```
+
+Admin runs at `http://localhost:5173`. Log in with a Firebase account that has the `ADMIN` role in the database.
+
+---
+
+### Making changes
+
+**Changed a data model in Flutter?**
+Run `flutter pub run build_runner build --delete-conflicting-outputs` before running the app again.
+
+**Changed the Prisma schema?**
+```bash
+cd backend
+npx prisma migrate dev --name describe_your_change   # creates migration + updates client
+```
+
+**Added a new backend route?**
+Register it in `backend/src/index.ts` (see the existing `app.use(...)` lines as examples).
+
+---
 
 ### Database Migrations
 
 **Prisma:**
-- `npx prisma migrate dev` - Create migration (local)
-- `npx prisma migrate deploy` - Apply migrations (production)
-- `npx prisma generate` - Regenerate Prisma client
+- `npx prisma migrate dev` — create a new migration during development
+- `npx prisma migrate deploy` — apply pending migrations (used in production/Railway)
+- `npx prisma generate` — regenerate Prisma client after schema changes
 
-**Manual Migrations:**
-- Production database uses manual SQL migrations (see `migration_*.sql` files)
-- Run via database admin tool (Railway dashboard)
+**Production (Railway):**
+The backend Dockerfile runs `npx prisma migrate deploy` automatically on startup so migrations run on every deploy.
 
-### Code Generation
+---
 
-**Flutter:**
-- `flutter pub run build_runner build --delete-conflicting-outputs` - Generate Freezed models
+### Building for Release
 
-**Backend:**
-- `npx prisma generate` - Generate Prisma client
+#### Flutter Web
+```bash
+cd frontend
+flutter build web
+```
+Deploy the `frontend/build/web` folder to any static host (Netlify, Vercel, etc.).
 
-### Deployment
+#### iOS (App Store)
+Requires a Mac with Xcode installed.
+```bash
+cd frontend
+flutter build ios --release
+```
+Open `frontend/ios/Runner.xcworkspace` in Xcode, set your team and signing certificate, then Archive → Distribute App → App Store Connect.
 
-**Backend (Railway):**
-- Dockerfile builds TypeScript → JavaScript
-- Runs `npx prisma migrate deploy` on startup
-- Starts Node.js server
+#### Android (Play Store)
+You need a keystore file. If you haven't created one yet:
+```bash
+keytool -genkey -v -keystore ~/christgrowth.jks -keyAlias christgrowth -keyalg RSA -keysize 2048 -validity 10000
+```
 
-**Frontend (Flutter Web):**
-- `flutter build web`
-- Deploy output to static hosting
+Then build:
+```bash
+cd frontend
+flutter build appbundle --release
+```
+Upload the `.aab` file from `frontend/build/app/outputs/bundle/release/` to Google Play Console.
 
-**Admin (Netlify):**
-- `npm run build`
-- Deploy `dist/` folder
+#### Admin CMS (Netlify)
+```bash
+cd admin
+npm run build
+```
+Deploy the `admin/dist/` folder to Netlify.
+
+---
+
+### Deploying the Backend (Railway)
+
+Push to your connected branch — Railway auto-deploys. The Dockerfile handles everything:
+1. Installs dependencies
+2. Compiles TypeScript → JavaScript
+3. Runs `npx prisma migrate deploy`
+4. Starts the server
+
+---
+
+### Force Update — How to bump the minimum app version
+
+Once users have the app installed, you can force them to update by changing these env vars in Railway (no redeploy needed — they're read at runtime):
+
+1. Go to Railway → your backend service → Variables
+2. Set `APP_MIN_VERSION_IOS` and/or `APP_MIN_VERSION_ANDROID` to the new minimum version (e.g., `1.1.0`)
+3. Save — the next time a user opens the app on an older version, they'll see a blocking "Update Required" screen
+
+The version number in the app comes from `frontend/pubspec.yaml` line 6: `version: 1.0.3+7` (format: `versionName+versionCode`).
 
 ---
 

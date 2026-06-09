@@ -9,6 +9,7 @@ import 'core/theme/app_theme.dart';
 import 'core/di/injection.dart';
 import 'core/config/firebase_config.dart';
 import 'core/payments/revenuecat.dart';
+import 'core/widgets/version_gate.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -70,6 +71,7 @@ class PrayerApp extends ConsumerWidget {
       themeMode: ThemeMode.light,
       routerConfig: router,
       debugShowCheckedModeBanner: false,
+      builder: (context, child) => VersionGate(child: child ?? const SizedBox()),
     );
   }
 }
