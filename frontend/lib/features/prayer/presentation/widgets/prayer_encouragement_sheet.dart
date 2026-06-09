@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/api_error_handler.dart';
 import '../../../../core/providers/auth_provider.dart';
+import 'prayer_milestone_share_sheet.dart';
 
 class PrayerEncouragementSheet extends ConsumerStatefulWidget {
   final String matchId;
-  final VoidCallback onSubmitted;
-  final VoidCallback onSkip;
+  final Function(PrayerMilestoneData?) onSubmitted;
+  final Function(PrayerMilestoneData?) onSkip;
 
   const PrayerEncouragementSheet({
     super.key,
@@ -43,11 +44,14 @@ class _PrayerEncouragementSheetState extends ConsumerState<PrayerEncouragementSh
     try {
       final api = ref.read(apiClientProvider);
       final text = _messageController.text.trim();
-      await api.completePrayerMatch(widget.matchId, message: text);
+      final response = await api.completePrayerMatch(widget.matchId, message: text);
+      final milestone = PrayerMilestoneData.fromResponse(
+        response.data is Map<String, dynamic> ? response.data as Map<String, dynamic> : null,
+      );
 
       if (!mounted) return;
       Navigator.of(context).pop();
-      widget.onSubmitted();
+      widget.onSubmitted(milestone);
     } catch (e) {
       final errorInfo = ApiErrorHandler.parseError(e);
 
@@ -76,10 +80,13 @@ class _PrayerEncouragementSheetState extends ConsumerState<PrayerEncouragementSh
     setState(() => _isSubmitting = true);
     try {
       final api = ref.read(apiClientProvider);
-      await api.completePrayerMatch(widget.matchId);
+      final response = await api.completePrayerMatch(widget.matchId);
+      final milestone = PrayerMilestoneData.fromResponse(
+        response.data is Map<String, dynamic> ? response.data as Map<String, dynamic> : null,
+      );
       if (!mounted) return;
       Navigator.of(context).pop();
-      widget.onSkip();
+      widget.onSkip(milestone);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

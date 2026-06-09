@@ -14,6 +14,7 @@ import '../widgets/prayer_request_sheet.dart';
 import '../widgets/prayer_report_dialog.dart';
 import '../widgets/prayer_message_inbox_dialog.dart';
 import '../widgets/prayer_encouragement_sheet.dart';
+import '../widgets/prayer_milestone_share_sheet.dart';
 
 class PrayerPage extends ConsumerStatefulWidget {
   final bool isActive;
@@ -876,13 +877,12 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
           ),
           child: PrayerEncouragementSheet(
             matchId: task.id,
-            onSubmitted: () async {
+            onSubmitted: (milestone) async {
               await _loadAllLimits();
               if (!mounted) return;
               setState(() {
                 _isInDialogFlow = false;
               });
-              // Refresh availability independently of limits
               unawaited(_loadQueueAvailability());
               scaffoldMessenger.showSnackBar(
                 SnackBar(
@@ -891,14 +891,16 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                   duration: const Duration(seconds: 3),
                 ),
               );
+              if (milestone != null && mounted) {
+                await PrayerMilestoneShareSheet.show(context, milestone);
+              }
             },
-            onSkip: () async {
+            onSkip: (milestone) async {
               await _loadAllLimits();
               if (!mounted) return;
               setState(() {
                 _isInDialogFlow = false;
               });
-              // Refresh availability independently of limits
               unawaited(_loadQueueAvailability());
               scaffoldMessenger.showSnackBar(
                 SnackBar(
@@ -907,6 +909,9 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
                   duration: const Duration(seconds: 3),
                 ),
               );
+              if (milestone != null && mounted) {
+                await PrayerMilestoneShareSheet.show(context, milestone);
+              }
             },
           ),
         ),

@@ -378,7 +378,7 @@ router.post('/matches/:matchId/complete', authenticateToken, async (req, res, ne
                 email: true,
                 displayName: true,
                 profile: {
-                  select: { firstName: true, lastName: true, notifyOnPrayerMessage: true },
+                  select: { firstName: true, lastName: true, notifyOnPrayerMessage: true, city: true, state: true, country: true },
                 },
               },
             },
@@ -498,9 +498,46 @@ router.post('/matches/:matchId/complete', authenticateToken, async (req, res, ne
       }
     }
 
+    const totalPrayed = await prisma.prayerMatch.count({
+      where: { intercessorUserId: req.user!.id, status: 'COMPLETED' },
+    });
+
+    const milestoneSet = new Set([1, 5, 10, 25]);
+    const isMilestone = milestoneSet.has(totalPrayed) || (totalPrayed >= 50 && totalPrayed % 50 === 0);
+
+    const countryNames: Record<string, string> = {
+      US: 'USA', CA: 'Canada', GB: 'UK', UK: 'UK', AU: 'Australia',
+      NZ: 'New Zealand', IN: 'India', NG: 'Nigeria', ZA: 'South Africa',
+      KE: 'Kenya', GH: 'Ghana', BR: 'Brazil', MX: 'Mexico',
+      PH: 'Philippines', ID: 'Indonesia', SG: 'Singapore',
+      DE: 'Germany', FR: 'France', IT: 'Italy', ES: 'Spain',
+      JP: 'Japan', KR: 'South Korea', CN: 'China', ET: 'Ethiopia',
+      TZ: 'Tanzania', UG: 'Uganda', RW: 'Rwanda', ZW: 'Zimbabwe',
+    };
+
+    const requesterProfile = match.request.user.profile;
+    const city: string | null = (requesterProfile as any)?.city ?? null;
+    const state: string | null = (requesterProfile as any)?.state ?? null;
+    const country: string | null = (requesterProfile as any)?.country ?? null;
+
+    let prayedForLocation: string | null = null;
+    if (city && (country === 'US' || country === 'us') && state) {
+      prayedForLocation = `${city}, ${state}`;
+    } else if (city && country) {
+      prayedForLocation = `${city}, ${countryNames[country.toUpperCase()] ?? country}`;
+    } else if (city) {
+      prayedForLocation = city;
+    } else if (country) {
+      prayedForLocation = countryNames[country.toUpperCase()] ?? country;
+    }
+
     res.json({
       message: 'Prayer completed successfully',
-      unlocked: true, // This completion unlocks the ability to post a request
+      unlocked: true,
+      totalPrayed,
+      isMilestone,
+      prayedForName: isMilestone ? (requesterProfile?.firstName ?? null) : null,
+      prayedForLocation: isMilestone ? prayedForLocation : null,
     });
     return;
   } catch (error) {
