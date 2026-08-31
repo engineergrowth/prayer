@@ -1,7 +1,9 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../core/providers/subscription_provider.dart';
 import '../../core/theme/app_theme.dart';
 
@@ -13,9 +15,28 @@ class PaywallPage extends ConsumerStatefulWidget {
 }
 
 class _PaywallPageState extends ConsumerState<PaywallPage> {
+  static const _termsUrl = 'https://www.christgrowth.com/terms-of-service';
+  static const _privacyUrl = 'https://www.christgrowth.com/privacy-policy';
+
   Package? _selectedPackage;
   bool _isLoading = false;
   String? _errorMessage;
+  late final TapGestureRecognizer _termsRecognizer = TapGestureRecognizer()
+    ..onTap = () => _openLegalUrl(_termsUrl);
+  late final TapGestureRecognizer _privacyRecognizer = TapGestureRecognizer()
+    ..onTap = () => _openLegalUrl(_privacyUrl);
+
+  @override
+  void dispose() {
+    _termsRecognizer.dispose();
+    _privacyRecognizer.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openLegalUrl(String url) async {
+    final uri = Uri.parse(url);
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +122,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
 
           // Subtitle
           Text(
-            'Start your 7-day free trial',
+            'Start your 30-day free trial',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 18,
@@ -184,7 +205,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                     ),
                   )
                 : const Text(
-                    'Start 7-Day Free Trial',
+                    'Start 30-Day Free Trial',
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -211,8 +232,31 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
           const SizedBox(height: 24),
 
           // Terms text
-          Text(
-            'Free for 7 days, then ${_selectedPackage?.storeProduct.priceString ?? ''} per ${_selectedPackage == yearlyPackage ? 'year' : 'month'}. Cancel anytime. By continuing, you agree to our Terms of Service and Privacy Policy.',
+          Text.rich(
+            TextSpan(
+              text:
+                  'Free for 30 days, then ${_selectedPackage?.storeProduct.priceString ?? ''} per ${_selectedPackage == yearlyPackage ? 'year' : 'month'}. Cancel anytime. By continuing, you agree to our ',
+              children: [
+                TextSpan(
+                  text: 'Terms of Service',
+                  style: TextStyle(
+                    color: AppTheme.primaryColor,
+                    decoration: TextDecoration.underline,
+                  ),
+                  recognizer: _termsRecognizer,
+                ),
+                const TextSpan(text: ' and '),
+                TextSpan(
+                  text: 'Privacy Policy',
+                  style: TextStyle(
+                    color: AppTheme.primaryColor,
+                    decoration: TextDecoration.underline,
+                  ),
+                  recognizer: _privacyRecognizer,
+                ),
+                const TextSpan(text: '.'),
+              ],
+            ),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 12,

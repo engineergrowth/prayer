@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -29,17 +31,29 @@ void main() async {
     }
   }
 
-  // Initialize Firebase
+  // Initialize Firebase. iOS must use its own app registration — the iOS
+  // Firebase SDK rejects the web appId format and aborts on launch.
+  final useIosConfig = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
   await Firebase.initializeApp(
-    options: FirebaseOptions(
-      apiKey: FirebaseConfig.firebaseConfig['apiKey']!,
-      authDomain: FirebaseConfig.firebaseConfig['authDomain']!,
-      projectId: FirebaseConfig.firebaseConfig['projectId']!,
-      storageBucket: FirebaseConfig.firebaseConfig['storageBucket']!,
-      messagingSenderId: FirebaseConfig.firebaseConfig['messagingSenderId']!,
-      appId: FirebaseConfig.firebaseConfig['appId']!,
-      measurementId: FirebaseConfig.firebaseConfig['measurementId'],
-    ),
+    options: useIosConfig
+        ? FirebaseOptions(
+            apiKey: FirebaseConfig.iosConfig['apiKey']!,
+            projectId: FirebaseConfig.iosConfig['projectId']!,
+            storageBucket: FirebaseConfig.iosConfig['storageBucket']!,
+            messagingSenderId: FirebaseConfig.iosConfig['messagingSenderId']!,
+            appId: FirebaseConfig.iosConfig['appId']!,
+            iosBundleId: FirebaseConfig.iosConfig['iosBundleId'],
+            iosClientId: FirebaseConfig.iosConfig['iosClientId'],
+          )
+        : FirebaseOptions(
+            apiKey: FirebaseConfig.firebaseConfig['apiKey']!,
+            authDomain: FirebaseConfig.firebaseConfig['authDomain']!,
+            projectId: FirebaseConfig.firebaseConfig['projectId']!,
+            storageBucket: FirebaseConfig.firebaseConfig['storageBucket']!,
+            messagingSenderId: FirebaseConfig.firebaseConfig['messagingSenderId']!,
+            appId: FirebaseConfig.firebaseConfig['appId']!,
+            measurementId: FirebaseConfig.firebaseConfig['measurementId'],
+          ),
   );
 
   // Initialize Hive for local storage

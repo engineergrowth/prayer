@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { getPrismaClient } from '../lib/database';
+import { getFirebaseAuth } from '../lib/firebase';
 import { authenticateToken } from '../middleware/auth';
 import { NotFoundError, ValidationError } from '../middleware/errorHandler';
 
@@ -242,6 +243,80 @@ router.patch('/profile', authenticateToken, async (req, res, next) => {
       next(new ValidationError('Invalid input data', error.errors[0]?.path.join('.')));
       return;
     }
+    next(error);
+  }
+});
+
+/**
+ * @swagger
+ * /api/me:
+ *   delete:
+ *     summary: Permanently delete the current user's account and all data
+ *     tags: [User]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Account deleted
+ */
+router.delete('/', authenticateToken, async (req, res, next) => {
+  try {
+    const prisma = getPrismaClient();
+    const userId = req.user!.id;
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { firebaseUid: true },
+    });
+    if (!user) {
+      throw new NotFoundError('User not found');
+    }
+    const firebaseUid = user.firebaseUid;
+
+    // Delete dependent rows explicitly rather than relying on DB-level
+    // cascades, since the production schema was applied by hand and its FK
+    // actions aren't guaranteed to match schema.prisma.
+    await prisma.$transaction([
+      prisma.prayerMessageReport.deleteMany({
+        where: {
+          OR: [
+            { reporterId: userId },
+            { match: { OR: [{ intercessorUserId: userId }, { request: { userId } }] } },
+          ],
+        },
+      }),
+      prisma.prayerReport.deleteMany({
+        where: { OR: [{ reporterId: userId }, { request: { userId } }] },
+      }),
+      prisma.prayerSkip.deleteMany({
+        where: { OR: [{ intercessorUserId: userId }, { request: { userId } }] },
+      }),
+      prisma.prayerMatch.deleteMany({
+        where: { OR: [{ intercessorUserId: userId }, { request: { userId } }] },
+      }),
+      prisma.prayerRequest.deleteMany({ where: { userId } }),
+      prisma.reflectionResponse.deleteMany({ where: { reflection: { userId } } }),
+      prisma.reflection.deleteMany({ where: { userId } }),
+      prisma.verseNote.deleteMany({ where: { userId } }),
+      prisma.verseGuideHistory.deleteMany({ where: { userId } }),
+      prisma.chapterGuideHistory.deleteMany({ where: { userId } }),
+      prisma.prayerModerationLog.deleteMany({ where: { userId } }),
+      prisma.deviceToken.deleteMany({ where: { userId } }),
+      prisma.subscriptionConversion.deleteMany({ where: { userId } }),
+      prisma.userProfile.deleteMany({ where: { userId } }),
+      prisma.user.delete({ where: { id: userId } }),
+    ]);
+
+    // Remove the Firebase account so the login itself no longer exists. If
+    // this fails the data is already gone; signing in again would simply
+    // create a fresh empty account, so log and still report success.
+    try {
+      await getFirebaseAuth().deleteUser(firebaseUid);
+    } catch (error) {
+      console.error(`Failed to delete Firebase user ${firebaseUid}:`, error);
+    }
+
+    res.json({ success: true });
+  } catch (error) {
     next(error);
   }
 });

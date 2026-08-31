@@ -57,7 +57,7 @@ Future<bool> _checkPremiumAccess(ProviderRef ref) async {
 **File: `frontend/lib/features/subscription/paywall_page.dart`**
 
 Beautiful custom paywall with:
-- 7-day free trial messaging
+- 30-day free trial messaging
 - Monthly and yearly plan cards
 - "BEST VALUE" badge on yearly
 - Yearly shows monthly equivalent price
@@ -192,7 +192,7 @@ You still need to configure the stores:
 1. Go to [App Store Connect](https://appstoreconnect.apple.com)
 2. Navigate to: **My Apps** → **Christ Growth** → **Monetization** → **Subscriptions**
 3. For **BOTH** products (monthly + yearly):
-   - ❌ Add 7-day free trial as introductory offer
+   - ❌ Add 30-day free trial as introductory offer
    - ❌ Complete metadata (display name, description)
    - ❌ Add English localization
    - ❌ Set prices
@@ -203,8 +203,8 @@ You still need to configure the stores:
 1. Go to [Google Play Console](https://play.google.com/console)
 2. Navigate to: **Your App** → **Monetize** → **Products** → **Subscriptions**
 3. For product `cdproductid`:
-   - ❌ Add 7-day free trial to monthly base plan
-   - ❌ Add 7-day free trial to yearly base plan
+   - ❌ Add 30-day free trial to monthly base plan
+   - ❌ Add 30-day free trial to yearly base plan
    - ❌ Activate both base plans
    - ❌ Set prices (match Apple)
 
@@ -229,10 +229,10 @@ You still need to configure the stores:
 2. Signs in with Google/Apple → Firebase auth
 3. Router checks subscription → None found
 4. **Redirected to paywall** (can't go back)
-5. Sees monthly/yearly plans with 7-day free trial
-6. Taps "Start 7-Day Free Trial"
+5. Sees monthly/yearly plans with 30-day free trial
+6. Taps "Start 30-Day Free Trial"
 7. Apple/Google payment sheet appears
-8. Confirms (no charge for 7 days)
+8. Confirms (no charge for 30 days)
 9. App unlocks → Full access
 
 ### Whitelisted User (Team/Partner)
@@ -249,14 +249,14 @@ You still need to configure the stores:
 3. **Skips paywall** → Full access
 4. Can see subscription status in Account page
 
-### Trial User (Day 3 of 7)
+### Trial User (Day 3 of 30)
 
 1. Signs in
 2. Router checks RevenueCat → Trial active
 3. Full access to app
 4. Account page shows "Free Trial Active"
 5. Subscription dialog shows trial end date
-6. On day 8, automatically converts to paid (if not cancelled)
+6. On day 31, automatically converts to paid (if not cancelled)
 
 ### Expired Subscription
 
@@ -297,7 +297,7 @@ If subscription check fails (network error, etc.):
 
 - ✅ Full support with RevenueCat SDK
 - ✅ App Store subscriptions
-- ✅ 7-day free trial (when configured in App Store Connect)
+- ✅ 30-day free trial (when configured in App Store Connect)
 - ✅ Restore purchases
 - ✅ Cross-device sync
 
@@ -305,7 +305,7 @@ If subscription check fails (network error, etc.):
 
 - ✅ Full support with RevenueCat SDK
 - ✅ Google Play subscriptions
-- ✅ 7-day free trial (when configured in Play Console)
+- ✅ 30-day free trial (when configured in Play Console)
 - ✅ Restore purchases
 - ✅ Cross-device sync
 

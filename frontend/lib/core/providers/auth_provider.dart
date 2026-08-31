@@ -5,11 +5,13 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
+import '../config/firebase_config.dart';
 import '../models/user.dart';
 import '../network/api_client.dart';
 import '../storage/secure_storage_service.dart';
@@ -173,7 +175,13 @@ class AuthNotifier extends StateNotifier<AsyncValue<User?>> {
         userCredential = await _firebaseAuth.signInWithPopup(provider);
       } else {
         // Mobile: use google_sign_in to obtain tokens
-        final GoogleSignIn googleSignIn = GoogleSignIn();
+        final GoogleSignIn googleSignIn = GoogleSignIn(
+        // iOS reads the client ID from GoogleService-Info.plist only when it's
+        // bundled by Xcode; we pass it explicitly instead.
+        clientId: !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
+            ? FirebaseConfig.iosConfig['iosClientId']
+            : null,
+      );
         final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
         if (googleUser == null) {
           state = const AsyncValue.data(null);
@@ -313,7 +321,13 @@ class AuthNotifier extends StateNotifier<AsyncValue<User?>> {
       await _firebaseAuth.signOut();
 
       // Sign out from Google (if they signed in with Google)
-      final GoogleSignIn googleSignIn = GoogleSignIn();
+      final GoogleSignIn googleSignIn = GoogleSignIn(
+        // iOS reads the client ID from GoogleService-Info.plist only when it's
+        // bundled by Xcode; we pass it explicitly instead.
+        clientId: !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
+            ? FirebaseConfig.iosConfig['iosClientId']
+            : null,
+      );
       if (await googleSignIn.isSignedIn()) {
         await googleSignIn.signOut();
       }

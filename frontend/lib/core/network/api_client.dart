@@ -43,6 +43,10 @@ class ApiClient {
     return _dio.get('/me');
   }
 
+  Future<Response> deleteAccount() async {
+    return _dio.delete('/me');
+  }
+
   Future<Response> updatePreferences(Map<String, dynamic> preferences) async {
     return _dio.patch('/me/preferences', data: preferences);
   }

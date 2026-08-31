@@ -20,6 +20,7 @@ class AccountPage extends ConsumerStatefulWidget {
 class _AccountPageState extends ConsumerState<AccountPage> {
   int _currentNavIndex = 4;
   bool _isLoggingOut = false;
+  bool _isDeletingAccount = false;
 
   String _capitalizeFirstLetter(String text) {
     final trimmed = text.trim();
@@ -52,6 +53,112 @@ class _AccountPageState extends ConsumerState<AccountPage> {
       if (mounted) {
         setState(() {
           _isLoggingOut = false;
+        });
+      }
+    }
+  }
+
+  void _showManageAccountSheet() {
+    final theme = Theme.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 12),
+            Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.onSurface.withOpacity(0.2),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 8),
+            ListTile(
+              leading: Icon(Icons.logout, color: theme.colorScheme.onSurface),
+              title: const Text('Sign Out'),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _handleLogout();
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.delete_forever_outlined, color: theme.colorScheme.error),
+              title: Text(
+                'Delete Account',
+                style: TextStyle(color: theme.colorScheme.error),
+              ),
+              subtitle: const Text('Permanently erase your account and data'),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _handleDeleteAccount();
+              },
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _handleDeleteAccount() async {
+    if (_isDeletingAccount) return;
+
+    final theme = Theme.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Delete your account?'),
+        content: const Text(
+          'This permanently erases your profile, prayer requests, reflections, and notes. It cannot be undone.\n\n'
+          'If you have an active subscription, deleting your account does not cancel it — manage that in your App Store or Google Play settings.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(foregroundColor: theme.colorScheme.error),
+            child: const Text('Delete Account'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() {
+      _isDeletingAccount = true;
+    });
+
+    try {
+      await getIt<ApiClient>().deleteAccount();
+      // The server has removed both the account data and the Firebase user;
+      // clear the local session and return to login.
+      await ref.read(authStateProvider.notifier).logout();
+      if (mounted) {
+        context.go('/auth/login');
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Failed to delete account. Please try again or contact support@christgrowth.com.'),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isDeletingAccount = false;
         });
       }
     }
@@ -1284,29 +1391,37 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                 ],
                 Center(
                   child: OutlinedButton.icon(
-                    onPressed: _isLoggingOut ? null : _handleLogout,
+                    onPressed: (_isLoggingOut || _isDeletingAccount)
+                        ? null
+                        : _showManageAccountSheet,
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: theme.colorScheme.error,
-                      side: BorderSide(color: theme.colorScheme.error.withOpacity(0.5)),
+                      foregroundColor: theme.colorScheme.onSurface.withOpacity(0.8),
+                      side: BorderSide(color: theme.colorScheme.onSurface.withOpacity(0.25)),
                       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    icon: _isLoggingOut
+                    icon: (_isLoggingOut || _isDeletingAccount)
                         ? SizedBox(
                             height: 16,
                             width: 16,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(theme.colorScheme.error),
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                theme.colorScheme.onSurface.withOpacity(0.6),
+                              ),
                             ),
                           )
-                        : const Icon(Icons.logout, size: 20),
+                        : const Icon(Icons.manage_accounts_outlined, size: 20),
                     label: Text(
-                      _isLoggingOut ? 'Signing out…' : 'Sign Out',
+                      _isLoggingOut
+                          ? 'Signing out…'
+                          : _isDeletingAccount
+                              ? 'Deleting account…'
+                              : 'Manage Account',
                       style: textTheme.labelLarge?.copyWith(
-                        color: theme.colorScheme.error,
+                        color: theme.colorScheme.onSurface.withOpacity(0.8),
                         fontWeight: FontWeight.w600,
                       ),
                     ),
