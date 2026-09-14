@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
+import '../../../../core/config/app_flags.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/providers/auth_provider.dart';
@@ -1302,8 +1303,10 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                           ),
                         ),
                       ),
+                      // Subscription Management Card — hidden while the app
+                      // is free (see app_flags.dart)
+                      if (monetizationEnabled) ...[
                       const SizedBox(height: 16),
-                      // Subscription Management Card
                       FutureBuilder<bool>(
                         future: RevenueCatService.isInTrialPeriod(),
                         builder: (context, trialSnapshot) {
@@ -1369,6 +1372,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                           );
                         },
                       ),
+                      ],
                     ],
                   ),
                 ),

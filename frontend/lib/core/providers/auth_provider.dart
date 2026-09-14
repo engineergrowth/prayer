@@ -11,6 +11,7 @@ import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
+import '../config/app_flags.dart';
 import '../config/firebase_config.dart';
 import '../models/user.dart';
 import '../network/api_client.dart';
@@ -332,8 +333,10 @@ class AuthNotifier extends StateNotifier<AsyncValue<User?>> {
         await googleSignIn.signOut();
       }
 
-      // Sign out from RevenueCat
-      await RevenueCatService.logoutUser();
+      // Sign out from RevenueCat (no-op while the app is free)
+      if (monetizationEnabled) {
+        await RevenueCatService.logoutUser();
+      }
     } catch (e) {
       print('Logout error: $e');
     } finally {

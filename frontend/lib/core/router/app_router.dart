@@ -23,6 +23,7 @@ import '../../features/profile/presentation/pages/profile_edit_page.dart';
 import '../../features/explore/presentation/pages/about_page.dart';
 import '../../features/reflect/presentation/pages/reflect_page.dart';
 import '../../features/subscription/paywall_page.dart';
+import '../config/app_flags.dart';
 import '../payments/revenuecat.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -54,8 +55,9 @@ final routerProvider = Provider<GoRouter>((ref) {
             }
           }
 
-          // After profile is complete, check subscription (unless on paywall already)
-          if (isLoggedIn && state.uri.path != '/paywall' && state.uri.path != '/splash') {
+          // After profile is complete, check subscription (unless on paywall
+          // already). Skipped entirely while the app is free (app_flags.dart).
+          if (monetizationEnabled && isLoggedIn && state.uri.path != '/paywall' && state.uri.path != '/splash') {
             final hasAccess = await _checkPremiumAccess(ref);
             if (!hasAccess) {
               print('Redirecting to paywall - no subscription');

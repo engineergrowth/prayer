@@ -6,6 +6,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
+import 'core/config/app_flags.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/di/injection.dart';
@@ -62,8 +63,11 @@ void main() async {
   // Initialize dependency injection
   await setupDependencies();
 
-  // Initialize RevenueCat for purchases/subscriptions
-  await RevenueCatService.initialize();
+  // Initialize RevenueCat for purchases/subscriptions — skipped while the
+  // app is free (see app_flags.dart)
+  if (monetizationEnabled) {
+    await RevenueCatService.initialize();
+  }
 
   runApp(
     const ProviderScope(
