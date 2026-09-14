@@ -367,21 +367,17 @@ const Influencers = () => {
                 <TableRow>
                   <TableHead>Name</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>Total Referrals</TableHead>
-                  <TableHead>Conversions</TableHead>
-                  <TableHead>Active Trials</TableHead>
-                  <TableHead>Conversion Rate</TableHead>
+                  <TableHead>Signups</TableHead>
                   <TableHead>Created</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredInfluencers.map((item) => {
+                  // Signups = users who named this influencer at onboarding.
+                  // Subscription conversion columns were removed with the
+                  // free-app pivot (Sept 2026); the data and endpoint remain.
                   const totalReferrals = item.stats?.totalReferrals || 0;
-                  const totalConversions = item.stats?.totalConversions || 0;
-                  const conversionRate = totalReferrals > 0
-                    ? ((totalConversions / totalReferrals) * 100).toFixed(1)
-                    : '0.0';
 
                   return (
                     <TableRow key={item.id}>
@@ -394,9 +390,6 @@ const Influencers = () => {
                         )}
                       </TableCell>
                       <TableCell>{totalReferrals}</TableCell>
-                      <TableCell>{totalConversions}</TableCell>
-                      <TableCell>{item.stats?.activeTrials || 0}</TableCell>
-                      <TableCell>{conversionRate}%</TableCell>
                       <TableCell>{formatDate(item.createdAt)}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
